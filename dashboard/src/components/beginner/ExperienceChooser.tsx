@@ -19,10 +19,12 @@
  * the choice decides how much of that working is drawn.
  */
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { experienceHome, type ExperienceMode, setExperienceMode } from '@/lib/capabilities'
+import { type ExperienceMode, saveExperienceMode, type SaveFailure } from '@/lib/capabilities'
+import { chooseMode, OPENING_PATIENCE_MS, OPENING_SLOW } from '@/lib/experience-choice'
 
 const OPTIONS: Array<{
   mode: ExperienceMode
@@ -87,23 +89,63 @@ const OPTIONS: Array<{
 
 export default function ExperienceChooser({ onChosen }: { onChosen?: () => void }) {
   const router = useRouter()
-  const [saving, setSaving] = useState<ExperienceMode | null>(null)
-  const [failed, setFailed] = useState(false)
+  // `saving` while the server records the choice, `opening` from the moment
+  // navigation begins. The router reports no completion, so `opening` is left
+  // standing until this page unmounts. Clearing it straight after `push`
+  // returned the buttons to rest while the destination loaded, which read as
+  // a click that did nothing, and let it be clicked again.
+  const [phase, setPhase] = useState<{ at: 'idle' } | { at: 'saving' | 'opening'; mode: ExperienceMode }>({ at: 'idle' })
+  const [problem, setProblem] = useState<{ message: string; reason: SaveFailure | 'slow' } | null>(null)
+  // A second click can land before the first has re-rendered the buttons disabled.
+  const busy = useRef(false)
+  const alert = useRef<HTMLParagraphElement>(null)
+
+  function release() {
+    busy.current = false
+    setPhase({ at: 'idle' })
+  }
 
   async function choose(mode: ExperienceMode) {
-    setSaving(mode)
-    setFailed(false)
-    const ok = await setExperienceMode(mode)
-    setSaving(null)
-    if (!ok) {
+    if (busy.current) return
+    busy.current = true
+    setProblem(null)
+    setPhase({ at: 'saving', mode })
+    const choice = await chooseMode(mode, {
+      save: saveExperienceMode,
+      go: (path) => {
+        setPhase({ at: 'opening', mode })
+        router.push(path)
+      },
+    })
+    if (!choice.ok) {
       // Deliberately not navigated. Sending someone into a mode the server did
       // not record strands them there and re-prompts on the next load.
-      setFailed(true)
+      setProblem({ message: choice.message, reason: choice.reason })
+      release()
       return
     }
     onChosen?.()
-    router.push(experienceHome(mode))
   }
+
+  // The message sits below all three cards. On a phone they are stacked, so a
+  // tap on the first one would fail with its explanation a screen or two away.
+  useEffect(() => {
+    if (problem) alert.current?.scrollIntoView({ block: 'nearest' })
+  }, [problem])
+
+  // Navigation that never finishes must not leave every button dead.
+  const opening = phase.at === 'opening'
+  useEffect(() => {
+    if (!opening) return undefined
+    const timer = window.setTimeout(() => {
+      setProblem({ message: OPENING_SLOW, reason: 'slow' })
+      release()
+    }, OPENING_PATIENCE_MS)
+    return () => window.clearTimeout(timer)
+  }, [opening])
+
+  const active = phase.at === 'idle' ? null : phase.mode
+  const announcement = phase.at === 'saving' ? 'Saving your choice.' : phase.at === 'opening' ? 'Saved. Opening your workspace.' : ''
 
   return (
     <main id="main" className="xc">
@@ -130,18 +172,25 @@ export default function ExperienceChooser({ onChosen }: { onChosen?: () => void 
                 type="button"
                 className="xc__cta"
                 onClick={() => void choose(option.mode)}
-                disabled={saving !== null}
+                disabled={active !== null}
+                aria-busy={active === option.mode || undefined}
               >
-                {saving === option.mode ? 'Saving…' : option.cta}
+                {active === option.mode ? (phase.at === 'opening' ? 'Opening…' : 'Saving…') : option.cta}
               </button>
             </section>
           ))}
         </div>
 
-        {failed ? (
-          <p className="xc__error" role="alert">
-            That preference could not be saved, so nothing was changed. Check your
-            connection and try again.
+        <p className="visually-hidden" role="status">{announcement}</p>
+        {problem ? (
+          <p ref={alert} className="xc__error" role="alert">
+            {problem.message}
+            {problem.reason === 'signed-out' ? (
+              <>
+                {' '}
+                <Link href="/sign-in?redirect_url=%2Fstart" prefetch={false}>Sign in</Link>
+              </>
+            ) : null}
           </p>
         ) : null}
 

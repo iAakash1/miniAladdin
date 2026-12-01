@@ -187,6 +187,100 @@ def test_capabilities_survive_an_unavailable_database(client_as, monkeypatch):
     assert body["experience_mode"] == "advanced"
 
 
+class _Unreachable:
+    """A database whose host does not resolve: every call fails to connect.
+
+    This is what the preference store looked like when its project went away
+    (the hostname answered NXDOMAIN): the client is configured, so nothing
+    reports "not configured", and every query raises a transport error.
+    """
+
+    def table(self, *_a, **_k):
+        return self
+
+    select = upsert = eq = limit = lambda self, *_a, **_k: self
+
+    def execute(self):
+        import httpx
+
+        raise httpx.ConnectError("[Errno 8] nodename nor servname provided, or not known")
+
+
+@pytest.fixture()
+def unreachable_store():
+    database.set_client_for_testing(_Unreachable())
+    yield
+    database.set_client_for_testing(None)
+
+
+def test_an_unreadable_preference_store_does_not_send_a_user_to_a_selector_that_cannot_save(
+    client_as, unreachable_store,
+):
+    """The mode-selection dead end.
+
+    With the store unreachable the lookup failed, the failure was swallowed, and
+    the response said `experience_mode_chosen: false` — "this account has never
+    been asked". The browser then showed the mode selector to everyone, on every
+    visit, and every click on it failed to save. Not being able to read the
+    answer is not the same as there being no answer, and a question that cannot
+    be recorded must not be asked.
+    """
+    with client_as(USER_A) as client:
+        body = client.get("/api/me/capabilities").json()
+
+    assert body["preferences_available"] is False
+    assert body["experience_mode_chosen"] is True, "an unanswerable question was still being asked"
+    assert body["experience_mode"] == "advanced"
+    assert body["role"] == "user"
+
+
+def test_capabilities_say_the_store_is_available_when_it_is(client_as, store):
+    with client_as(USER_A) as client:
+        assert client.get("/api/me/capabilities").json()["preferences_available"] is True
+
+
+def test_capabilities_say_the_store_is_unavailable_when_it_is_not_configured(client_as, monkeypatch):
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    database.set_client_for_testing(None)
+    with client_as(USER_A) as client:
+        body = client.get("/api/me/capabilities").json()
+    assert body["preferences_available"] is False
+    assert body["experience_mode_chosen"] is True
+
+
+def test_saving_a_mode_with_an_unreachable_store_is_a_structured_503_not_a_bare_500(
+    client_as, unreachable_store,
+):
+    """The reader is told what happened, and that trying again can work."""
+    with client_as(USER_A) as client:
+        response = client.patch("/api/preferences", json={"experience_mode": "beginner"})
+
+    assert response.status_code == 503
+    detail = response.json()["detail"]
+    assert detail["code"] == "PREFERENCES_UNAVAILABLE"
+    assert detail["retryable"] is True
+    assert "message" in detail
+
+
+def test_a_programming_error_in_the_save_path_is_still_a_500(client_as, monkeypatch):
+    """Only a transport failure is "unavailable". A bug must not be dressed as an outage."""
+
+    class _Broken(_Unreachable):
+        def execute(self):
+            raise KeyError("a bug, not an outage")
+
+    database.set_client_for_testing(_Broken())
+    try:
+        with client_as(USER_A) as client:
+            client = TestClient(api_module.app, raise_server_exceptions=False)
+            api_module.app.dependency_overrides[require_clerk_user] = lambda: USER_A
+            response = client.patch("/api/preferences", json={"experience_mode": "beginner"})
+    finally:
+        database.set_client_for_testing(None)
+    assert response.status_code == 500
+
+
 def test_capabilities_carry_no_credential(client_as, store):
     with client_as(USER_A) as client:
         blob = client.get("/api/me/capabilities").text.lower()

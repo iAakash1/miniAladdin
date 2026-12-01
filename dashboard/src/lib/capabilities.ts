@@ -27,6 +27,11 @@ export interface Capabilities {
    *  Distinct from the mode itself: "never asked" and "answered advanced"
    *  produce the same mode and must not produce the same first run. */
   experience_mode_chosen: boolean
+  /** Whether the backend could read the stored preference, and so could keep a
+   *  new one. False when its store is unreachable or not configured, in which
+   *  case a mode selector would ask a question whose answer cannot be saved.
+   *  A backend that predates the field is taken to have a working store. */
+  preferences_available: boolean
   /** null means the backend cannot say, not that the account is free. */
   is_pro: boolean | null
 }
@@ -38,6 +43,7 @@ export const FALLBACK_CAPABILITIES: Capabilities = {
   permissions: [],
   experience_mode: 'advanced',
   experience_mode_chosen: true,
+  preferences_available: false,
   is_pro: null,
 }
 
@@ -54,6 +60,7 @@ export async function fetchCapabilities(): Promise<Capabilities | null> {
       permissions: Array.isArray(body.permissions) ? body.permissions : [],
       experience_mode: mode,
       experience_mode_chosen: body.experience_mode_chosen === true,
+      preferences_available: body.preferences_available !== false,
       is_pro: typeof body.is_pro === 'boolean' ? body.is_pro : null,
     }
   } catch {
@@ -61,16 +68,62 @@ export async function fetchCapabilities(): Promise<Capabilities | null> {
   }
 }
 
-export async function setExperienceMode(mode: ExperienceMode): Promise<boolean> {
+/** Why a mode could not be saved. Each reads differently to the person who
+ *  clicked and asks for a different next step. */
+export type SaveFailure = 'signed-out' | 'storage' | 'network' | 'failed'
+export type SaveResult = { ok: true } | { ok: false; reason: SaveFailure }
+
+/**
+ * What a save request's outcome means.
+ *
+ * A boolean threw this away: a session that had ended, a preference store that
+ * was down and a request that never arrived all read "could not be saved, check
+ * your connection", which sent a reader to debug a network that was fine.
+ * `response` is null when the request itself failed to go out.
+ */
+export async function classifySave(response: Response | null): Promise<SaveResult> {
+  if (response === null) return { ok: false, reason: 'network' }
+  if (response.ok) return { ok: true }
+  if (response.status === 401) return { ok: false, reason: 'signed-out' }
+  if (response.status === 503) {
+    try {
+      const body = (await response.clone().json()) as { detail?: { code?: string } }
+      if (body?.detail?.code === 'PREFERENCES_UNAVAILABLE') return { ok: false, reason: 'storage' }
+    } catch {
+      /* a 503 with no readable body is still the service being unavailable */
+    }
+    return { ok: false, reason: 'storage' }
+  }
+  return { ok: false, reason: 'failed' }
+}
+
+export async function saveExperienceMode(mode: ExperienceMode): Promise<SaveResult> {
+  let response: Response | null
   try {
-    const res = await authFetch('/api/preferences', {
+    response = await authFetch('/api/preferences', {
       method: 'PATCH',
       body: JSON.stringify({ experience_mode: mode }),
     })
-    return res.ok
   } catch {
-    return false
+    response = null
   }
+  return classifySave(response)
+}
+
+export async function setExperienceMode(mode: ExperienceMode): Promise<boolean> {
+  return (await saveExperienceMode(mode)).ok
+}
+
+/**
+ * Whether this account should be asked how much detail it wants.
+ *
+ * Only an account that has never answered, on a backend that can keep the
+ * answer. The second condition is what stopped a down preference store from
+ * sending every account to a selector on every visit: the answer to "have they
+ * chosen?" was unknowable, and was reported as "no".
+ */
+export function needsModeChoice(caps: Capabilities | null): boolean {
+  return Boolean(caps && !caps.experience_mode_chosen && caps.preferences_available)
 }
 
 /** Canonical landing page for each presentation mode. */

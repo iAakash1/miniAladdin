@@ -36,6 +36,31 @@ logger = logging.getLogger("omnisignal.persistence")
 router = APIRouter(prefix="/api", tags=["persistence"])
 
 
+def _store_unreachable(exc: BaseException) -> bool:
+    """Whether a database fault means the store cannot be reached at all.
+
+    A name that does not resolve, a refused or timed-out connection and a
+    failed TLS handshake are all transport faults: the question was never
+    answered, which is a different fact from the answer being "no". Anything
+    else is not claimed to be an outage, because a bug dressed as one would be
+    retried forever by a client told that trying again can work.
+    """
+    import httpx
+
+    return isinstance(exc, (httpx.TransportError, OSError))
+
+
+def _preferences_unavailable() -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={
+            "code": "PREFERENCES_UNAVAILABLE",
+            "message": "Preference storage is unavailable, so your choice could not be saved. Nothing was changed.",
+            "retryable": True,
+        },
+    )
+
+
 def _client() -> Any:
     client = database.get_client()
     if client is None:
@@ -310,6 +335,9 @@ def patch_preferences(
             user, body.model_dump(exclude_unset=True)
         ) or {}
     except Exception as exc:  # noqa: BLE001 — translated into a stable API contract
+        if _store_unreachable(exc):
+            logger.error("preference store unreachable (%s): %s", type(exc).__name__, exc)
+            raise _preferences_unavailable() from exc
         code = getattr(exc, "code", None)
         if code is None and exc.args and isinstance(exc.args[0], dict):
             code = exc.args[0].get("code")
@@ -349,10 +377,12 @@ def get_capabilities(
     """
     experience_mode = DEFAULT_EXPERIENCE_MODE
     chosen = False
+    available = False
     client = database.get_client()
     if client is not None:
         try:
             stored = (PreferencesRepository(client).get(user) or {}).get("experience_mode")
+            available = True
         except Exception:  # noqa: BLE001 — navigation must survive a db fault
             logger.exception("preference lookup failed; using the default experience")
             stored = None
@@ -361,10 +391,17 @@ def get_capabilities(
             chosen = True
 
     payload = authz.capabilities_for(user, experience_mode)
-    # `chosen` is what the onboarding prompt keys off. It is distinct from the
-    # mode itself: "never asked" and "asked, answered advanced" produce the
-    # same mode and must not produce the same first-run experience.
-    payload["experience_mode_chosen"] = chosen
+    # Whether the stored answer could be read at all, and so whether a new one
+    # could be kept. Distinct from "no answer stored".
+    payload["preferences_available"] = available
+    # `experience_mode_chosen` is the gate the mode selector keys off, and the
+    # selector asks a question whose answer must be saved. "Never asked" and
+    # "asked, answered advanced" produce the same mode and must not produce the
+    # same first-run experience, so for a store that can be read it is true only
+    # once an answer exists. For one that cannot be read, "never asked" is not
+    # known and nothing can be saved, so the gate stays shut: reporting false
+    # there sent every account to a selector that could not record a click.
+    payload["experience_mode_chosen"] = chosen or not available
 
     # Entitlement is Clerk's to assert, not ours to infer. It is read from the
     # verified token when the session template carries it, and reported as

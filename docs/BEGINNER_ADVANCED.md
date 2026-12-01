@@ -53,6 +53,26 @@ when unset, but only one means "never asked"; keying off the mode would
 re-prompt every advanced user on every visit. Existing accounts default to
 `advanced` so nobody is moved out of the terminal they already use.
 
+The selector asks a question whose answer has to be saved, so it is shown only
+when the answer can be kept. `GET /api/me/capabilities` therefore also reports
+`preferences_available`: whether the stored preference could be read at all. When
+it could not (the preference store is unreachable, or not configured), the
+service reports `experience_mode_chosen: true` and the default mode, so the
+account goes straight to the working app instead of to a selector whose click
+cannot be recorded. "No answer stored" and "could not look" are different
+facts, and only the first means the question is owed. A backend that predates
+the flag is treated as having a store.
+
+Choosing saves first and navigates second. `PATCH /api/preferences` carries
+exactly `{"experience_mode": <mode>}`, and the reader is sent to the mode's home
+(`/beginner`, `/intermediate`, `/terminal/command`) only once the server has
+recorded it. An unreachable store answers `503 PREFERENCES_UNAVAILABLE` rather
+than a bare 500, and the selector says which thing went wrong: the session
+ended (with a sign-in link), storage is unavailable, the request never
+arrived, or the save was refused. The buttons stay busy through navigation and
+are released, with a message, if it does not complete or the save fails, so a
+click is never silently ignored and never leaves the page permanently inert.
+
 The question asked is **"How much detail would you like?"** — about the
 presentation, never about the person. Nothing labels a reader a beginner, and
 the choice is reversible from every mode.

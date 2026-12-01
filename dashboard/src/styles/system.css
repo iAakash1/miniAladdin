@@ -2961,7 +2961,7 @@ a.tape:hover .tape__sym { color: var(--accent); }
   font-size: var(--t-body);
   margin-top: auto;
   padding: 10px 16px;
-  min-height: 42px;
+  min-height: 44px;
   border-radius: var(--r-sm);
   border: 1px solid var(--accent);
   background: var(--accent);
@@ -2972,8 +2972,11 @@ a.tape:hover .tape__sym { color: var(--accent); }
 .xc__cta:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
 .xc__cta:focus-visible { outline: 2px solid var(--rule-focus); outline-offset: 2px; }
 .xc__cta:disabled { opacity: 0.6; cursor: default; }
+/* The button that was chosen stays fully drawn while the rest step back. */
+.xc__cta[aria-busy='true'] { opacity: 1; cursor: progress; }
 
-.xc__error { font-size: var(--t-meta); color: var(--e-neg); margin-top: var(--gap); }
+.xc__error { max-width: 40rem; margin: var(--gap) auto 0; padding: var(--d-2) var(--d-3); border: 1px solid var(--rule); border-left: 2px solid var(--e-neg); border-radius: var(--r-sm); background: var(--p-panel); font-size: var(--t-body); line-height: 1.5; color: var(--ink); text-align: left; }
+.xc__error a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .xc__note { font-size: var(--t-meta); color: var(--ink-muted); margin-top: var(--gap); }
 
 @media (max-width: 640px) {

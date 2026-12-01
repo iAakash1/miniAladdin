@@ -18,7 +18,7 @@ import PerformanceLeaders from '@/components/beginner/PerformanceLeaders'
 import TopIdeas from '@/components/beginner/TopIdeas'
 import TrendingNow from '@/components/beginner/TrendingNow'
 import { Panel, Prose, StateBlock } from '@/components/system'
-import { useCapabilities } from '@/lib/capabilities'
+import { needsModeChoice, useCapabilities } from '@/lib/capabilities'
 
 const CATEGORIES: Array<{ key: string; label: string; blurb: string }> = [
   { key: 'performance', label: 'Performance', blurb: 'Strongest risk-adjusted history.' },
@@ -43,7 +43,7 @@ export default function BeginnerHome() {
 
   // A reader who has never chosen is sent to the selector rather than shown a
   // second copy of it here. One onboarding surface, one place to change it.
-  if (resolved && caps && !caps.experience_mode_chosen) {
+  if (resolved && needsModeChoice(caps)) {
     router.replace('/start')
     return null
   }

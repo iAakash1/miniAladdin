@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 
 import ExperienceChooser from '@/components/beginner/ExperienceChooser'
-import { experienceHome, useCapabilities } from '@/lib/capabilities'
+import { experienceHome, needsModeChoice, useCapabilities } from '@/lib/capabilities'
 
 /**
  * Short transition between the public site and the product.
@@ -56,9 +56,11 @@ function TerminalBoot({
  * Where a signed-in reader arrives.
  *
  * Three outcomes:
- * - first visit -> experience selector
+ * - first visit, on a service that can keep the answer -> experience selector
  * - known mode -> that workspace
- * - unavailable preference service -> advanced terminal fallback
+ * - unavailable preference service -> advanced terminal fallback. This includes
+ *   a service that answered but could not read the stored preference: a
+ *   selector whose answer cannot be saved is a dead end, not a question.
  */
 export default function StartPage() {
   const router = useRouter()
@@ -72,7 +74,7 @@ export default function StartPage() {
       return
     }
 
-    if (!caps.experience_mode_chosen) return
+    if (needsModeChoice(caps)) return
 
     router.replace(experienceHome(caps.experience_mode))
   }, [caps, resolved, router])
@@ -86,7 +88,7 @@ export default function StartPage() {
     )
   }
 
-  if (caps && !caps.experience_mode_chosen) {
+  if (needsModeChoice(caps)) {
     return <ExperienceChooser />
   }
 
