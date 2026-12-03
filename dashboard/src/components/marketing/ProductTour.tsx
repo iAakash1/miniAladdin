@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 
 import { Claims } from '@/components/company/Claims'
 import { FactorTable } from '@/components/company/Conclusion'
@@ -12,20 +12,20 @@ import { RECORDED_LABEL, recordedAnalysis as a } from './recordedRun'
 
 const VIEWS = [
   {
-    key: 'signal',
-    label: 'Signal',
-    title: 'What the signal is made of',
-    lede: 'Every measurement: its value, its score, and how far it pushed the result.',
-  },
-  {
     key: 'evidence',
     label: 'Evidence',
     title: 'Every number keeps its sources',
     lede: 'You can see where sources agree, where they differ, and where only one answered. Anything missing is named, with the reason.',
   },
   {
+    key: 'signal',
+    label: 'Signal',
+    title: 'What the signal is made of',
+    lede: 'Every measurement: its value, its score, and how far it pushed the result.',
+  },
+  {
     key: 'synthesis',
-    label: 'Synthesis',
+    label: 'Explanation',
     title: 'An explanation that has to cite',
     lede: 'An AI explains the result and must name the facts it uses. It never sets the signal. Passages that fail the check are kept back, and the page says which.',
   },
@@ -41,12 +41,23 @@ type View = (typeof VIEWS)[number]['key']
 
 /** The workspace's main panels, rendered from the same recorded run. */
 export default function ProductTour() {
-  const [view, setView] = useState<View>('signal')
+  const [view, setView] = useState<View>('evidence')
   const current = VIEWS.find((v) => v.key === view) ?? VIEWS[0]
+
+  /** One tab stop; the arrow keys move between the tabs and open them. */
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const at = VIEWS.findIndex((v) => v.key === view)
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: VIEWS.length - 1 }[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    const next = VIEWS[(to + VIEWS.length) % VIEWS.length]
+    setView(next.key)
+    e.currentTarget.querySelector<HTMLElement>(`#tour-${next.key}`)?.focus()
+  }
 
   return (
     <div className="lp-tour">
-      <div className="lp-tour__tabs" role="tablist" aria-label="Product views">
+      <div className="lp-tour__tabs" role="tablist" aria-label="Product views" onKeyDown={onKey}>
         {VIEWS.map((v) => (
           <button
             key={v.key}
@@ -54,6 +65,7 @@ export default function ProductTour() {
             role="tab"
             id={`tour-${v.key}`}
             aria-selected={view === v.key}
+            tabIndex={view === v.key ? 0 : -1}
             aria-controls="tour-panel"
             className="lp-tour__tab"
             onClick={() => setView(v.key)}

@@ -13,7 +13,7 @@ import WeightRule from '@/components/marketing/WeightRule'
 import { RECORDED_LABEL, recordedAnalysis as run } from '@/components/marketing/recordedRun'
 import MarketNews from '@/components/terminal/home/MarketNews'
 import ScoreWalk from '@/components/visual/ScoreWalk'
-import { FREE_DAILY_LIMIT } from '@/lib/usage'
+import { FREE_DAILY_LIMIT } from '@/lib/limits'
 
 export const metadata: Metadata = {
   // Inherits the root default title; the template would double the brand here.
@@ -155,7 +155,7 @@ export default function LandingPage() {
           <header className="lp-head">
             <h2 className="lp-h2">Market news, <em>with its sources.</em></h2>
           </header>
-          <MarketNews count={5} />
+          <MarketNews count={5} lines />
         </div>
       </section>
 
@@ -176,26 +176,26 @@ export default function LandingPage() {
             <tbody>
               {PLANS.map(([what, free, pro]) => (
                 <tr key={what}>
-                  <th scope="row">{what}</th>
-                  <td data-plan="Free">{free}</td>
-                  <td data-plan="Pro">{pro}</td>
+                  <th scope="row" className="ln">{what}</th>
+                  <td>{free}</td>
+                  <td>{pro}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row">Price</th>
-                <td data-plan="Free"><b>₹0</b></td>
-                <td data-plan="Pro"><b>₹100</b><small>once</small></td>
+                <th scope="row" className="ln">Price</th>
+                <td><b>₹0</b></td>
+                <td><b>₹100</b><small>once</small></td>
               </tr>
               <tr className="lp-plans__go">
                 <td />
                 <td><Link href="/sign-up" className="lp-btn">Start free</Link></td>
-                <td><Link href="/start" prefetch={false} className="lp-btn">Go Pro in the terminal</Link></td>
+                <td><Link href="/start" prefetch={false} className="lp-btn">Go Pro</Link></td>
               </tr>
             </tfoot>
           </table>
-          <p className="lp-note">Paid through Razorpay. One payment, and it doesn’t renew.</p>
+          <p className="lp-note">You pay inside the terminal, through Razorpay. One payment, and it doesn’t renew.</p>
         </div>
       </section>
 

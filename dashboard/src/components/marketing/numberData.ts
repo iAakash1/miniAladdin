@@ -28,7 +28,7 @@ const PLAIN: Record<string, string> = {
   r63: 'Price change over 63 trading days',
   r21: 'Price change over 21 trading days',
   vol_confirm: 'Trading volume behind the move',
-  high52_prox: 'Closeness to the 52-week high',
+  high52_prox: 'Closeness to the 52‑week high',
   rel21_vs_spy: '21 days compared with the S&P 500',
 }
 

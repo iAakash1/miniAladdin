@@ -5,6 +5,7 @@
 
 import Tick from '@/components/ui/Tick'
 
+import { SINGLE_SOURCE } from './numberData'
 import { recordedAnalysis as a } from './recordedRun'
 
 const VENDOR: Record<string, string> = {
@@ -12,6 +13,23 @@ const VENDOR: Record<string, string> = {
 }
 const vendors = (source: string | null) =>
   (source ?? '').split(',').map((v) => v.trim()).filter(Boolean).map((v) => VENDOR[v] ?? v).join(', ')
+
+/** Plain names for what a run asks for. The run's own labels are shorter. */
+const ASKED: Record<string, string> = {
+  'Daily price history': 'Daily prices',
+  'Company profile': 'Company details',
+  'Consensus quote': 'Latest price',
+  'Reported statements': 'Company accounts',
+  'Series integrity': 'A second price history, to compare',
+  'Ownership & short interest': 'Who owns it, and who bets against it',
+  'Price targets': 'Price targets from several sources',
+  'Analyst targets': 'Average analyst target',
+  'Point-in-time filings': 'Filings as they were first published',
+  'XBRL reported facts': 'Figures tagged in the filings',
+  'News & headlines': 'News headlines',
+  'Street & insider activity': 'Analyst and insider activity',
+  'SPY benchmark series': 'S&P 500 prices, to compare',
+}
 
 /** Plain names for the passages the writer is asked for. */
 const PASSAGE: Record<string, string> = {
@@ -40,10 +58,13 @@ export default function LeftOut() {
         <p className="left__count"><b>{ANSWERED}</b> of {INPUTS.length} answered</p>
         <ul className="left__list">
           {INPUTS.map((i) => (
-            <li key={i.label} className="left__row" data-missing={i.health === 'ok' ? undefined : ''}>
+            <li key={i.label} className="left__row ln" data-missing={i.health === 'ok' ? undefined : ''}>
               {i.health === 'ok' ? null : <Tick kind="missing" />}
-              <span>{i.label}</span>
-              <small>{i.health === 'ok' ? vendors(i.source) : 'No answer. Nothing was put in its place.'}</small>
+              <span>{ASKED[i.label] ?? i.label}</span>
+              <small>
+                {i.health !== 'ok' ? 'No answer. Nothing was put in its place.'
+                  : `${vendors(i.source)}${i.label === 'Series integrity' && SINGLE_SOURCE ? ' only' : ''}`}
+              </small>
               <span className="sys-sr-only">{i.health === 'ok' ? 'answered' : 'missing'}</span>
             </li>
           ))}

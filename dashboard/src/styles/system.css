@@ -4619,10 +4619,10 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
    is written stands on the rules. Nothing is boxed: rules, space and the two
    typefaces do the work. Every figure on it is drawn from one recorded run. */
 
-.lp { --sheet-pad: clamp(24px, 4vw, 40px); --margin: clamp(16px, 2.4vw, 32px); counter-reset: line; color: var(--ink); overflow: clip; }
+.lp { --sheet-pad: clamp(24px, 4vw, 40px); --margin: clamp(16px, 2.4vw, 32px); --ln-gap: 34px; counter-reset: line; color: var(--ink); overflow: clip; }
 .lp-container { width: min(1240px, 100%); margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
 .lp-sheet {
-  --ln-left: calc(var(--sheet-pad) - 34px);
+  --ln-left: calc(var(--sheet-pad) - var(--ln-gap));
   position: relative;
   width: min(1240px, 100%);
   margin: 0 auto;
@@ -4689,7 +4689,7 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
   text-shadow: 4px 0 var(--p-base), -4px 0 var(--p-base), 0 4px var(--p-base);
 }
 .lp-title em { font: italic 400 1.06em / 1 var(--font-serif); letter-spacing: var(--tracking-display); color: var(--accent); }
-.lp-notes { grid-area: 1 / 2; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.lp-notes { grid-area: 1 / 2; display: grid; grid-template-rows: repeat(3, calc(var(--hero) * 1.26)); }
 .lp-notes p { align-self: end; margin: 0; padding-bottom: calc(var(--hero) * 0.19 + 12px); font: 400 var(--t-value) / 1.5 var(--font-sans); color: var(--ink-muted); }
 .lp-notes .lp-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .lp-cta small { font-size: var(--t-small); color: var(--ink-faint); }
@@ -4714,7 +4714,7 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 .trace__count .tick { color: var(--accent); }
 
 .trace__body {
-  --ln-left: calc(0px - var(--margin) - 34px);
+  --ln-left: calc(0px - var(--margin) - var(--ln-gap));
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 372px);
@@ -4801,7 +4801,7 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 
 /* ── one number, traced ──────────────────────────────────────────────── */
 
-.one { --say: 300px; --one-gap: clamp(40px, 6vw, 96px); position: relative; }
+.one { --ln-left: calc(0px - var(--margin) - var(--ln-gap)); --say: 300px; --one-gap: clamp(40px, 6vw, 96px); position: relative; }
 .one__step { display: grid; grid-template-columns: minmax(0, var(--say)) minmax(0, 1fr); column-gap: var(--one-gap); padding: 26px 0 40px; border-top: 1px solid var(--rule); }
 .one__say { --ln-top: 6px; }
 .one__say h3 { margin: 0; font: 500 var(--t-lead) / 28px var(--font-sans); letter-spacing: var(--tracking-display); color: var(--ink); }
@@ -4816,7 +4816,7 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 
 .calc { width: 100%; border-collapse: collapse; font-size: var(--t-body-lg); font-variant-numeric: tabular-nums; }
 .calc th, .calc td { padding: 8px 0 8px 20px; text-align: right; font-weight: 400; line-height: 1.4; white-space: nowrap; }
-.calc th:first-child { padding-left: 0; text-align: left; white-space: normal; color: var(--ink-muted); }
+.calc th:first-child { padding-left: 0; text-align: left; white-space: normal; font-variant-numeric: normal; color: var(--ink-muted); }
 .calc thead th { padding-top: 4px; font-size: var(--t-small); color: var(--ink-faint); }
 .calc tbody tr { border-top: 1px solid var(--rule); }
 .calc tbody td { color: var(--ink-muted); }
@@ -4833,8 +4833,8 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 .one__sum { margin: 0; font-size: var(--t-body-lg); font-variant-numeric: tabular-nums; }
 .one__sum > div { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 8px 0; line-height: 1.4; border-bottom: 1px solid var(--rule); }
 .one__sum > div:first-child { padding-top: 4px; }
-.one__sum dt { color: var(--ink-muted); }
-.one__sum dt small { margin-left: 8px; font-size: var(--t-small); color: var(--ink-faint); }
+.one__sum dt { font-variant-numeric: normal; color: var(--ink-muted); }
+.one__sum dt small { margin-left: 8px; font-size: var(--t-small); white-space: nowrap; color: var(--ink-faint); }
 .one__sum dd { margin: 0; color: var(--ink); }
 .one__sum > .one__sum-total { border-bottom: 0; border-top: 1px solid var(--rule-control); margin-top: -1px; }
 .one__sum-total dd { font-size: var(--t-lead); }
@@ -4850,7 +4850,7 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .one__thread { animation-name: one-thread; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 70% exit 40%; }
+    .one__thread { animation-name: one-thread; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 25% exit 25%; }
   }
 }
 @keyframes one-thread { from { scale: 1 0; } to { scale: 1 1; } }
@@ -4864,7 +4864,10 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 .wr__label { padding-top: 10px; font: 500 var(--t-body-lg) / 1.3 var(--font-sans); color: var(--ink); white-space: nowrap; }
 .wr__pct { font-size: var(--t-body); line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 .wr__part:last-child :is(.wr__label, .wr__pct) { justify-self: end; }
-.wr__reads { display: none; font-size: var(--t-small); line-height: 1.5; text-wrap: pretty; color: var(--ink-faint); }
+.wr__reads { max-width: 27ch; margin-top: 6px; padding-right: 20px; font-size: var(--t-small); line-height: 1.5; text-wrap: pretty; color: var(--ink-faint); }
+/* the last group is too narrow for its sentence, which leans back over the one before */
+.wr__part:nth-last-child(2) .wr__reads { max-width: 17ch; }
+.wr__part:last-child .wr__reads { justify-self: end; width: 17ch; padding-right: 0; text-align: right; }
 
 /* ── the score walk ──────────────────────────────────────────────────── */
 
@@ -4887,9 +4890,9 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 .walk__cut--zero { background: var(--rule-control); }
 .walk__rows { position: relative; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule-strong); }
 .walk__row { --ln-top: 7px; align-items: center; height: 32px; border-bottom: 1px solid color-mix(in srgb, var(--rule) 62%, transparent); }
-.lp .walk__field { --ln-left: calc(0px - var(--margin) - 34px); }
+.lp .walk__field { --ln-left: calc(0px - var(--margin) - var(--ln-gap)); }
 .walk__row.ln::before, .walk__total.ln::before { margin-top: 0; }
-.walk__label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; font-size: var(--t-body-lg); line-height: 1.3; color: var(--ink-muted); }
+.walk__label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; font-size: var(--t-body-lg); font-variant-numeric: normal; line-height: 1.3; color: var(--ink-muted); }
 .walk__label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .walk__label small { flex: none; font-size: var(--t-small); color: var(--ink-faint); }
 .walk__row .walk__axis { height: 100%; }
@@ -4941,11 +4944,23 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 .lp-tour__panel { min-width: 0; }
 .lp-tour__cap { margin: 14px 0 0; font-size: var(--t-small); color: var(--ink-faint); }
 
+/* ── the news, as ruled lines ────────────────────────────────────────── */
+
+.wire { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule-strong); }
+.wire li { border-bottom: 1px solid var(--rule); }
+.wire__line { --ln-top: 6px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px) 76px; column-gap: 24px; align-items: baseline; min-height: 60px; padding: 18px 0; text-decoration: none; }
+.wire__title { font: 400 var(--t-lead) / 1.4 var(--font-sans); text-wrap: pretty; color: var(--ink); }
+.wire__line:hover .wire__title { text-decoration: underline 1px var(--rule-control); text-underline-offset: 4px; }
+.wire__source { font-size: var(--t-body-lg); color: var(--ink-muted); }
+.wire__when { font-size: var(--t-body); text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-faint); }
+.wire__more { display: inline-block; margin-top: 18px; font-size: var(--t-body-lg); color: var(--ink-muted); text-underline-offset: 4px; }
+.wire__more:hover { color: var(--ink); }
+
 /* ── price ───────────────────────────────────────────────────────────── */
 
 .lp-plans { width: 100%; border-collapse: collapse; font-size: var(--t-value); }
 .lp-plans th, .lp-plans td { width: 30%; padding: 14px 20px 14px 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; line-height: 1.5; color: var(--ink-muted); }
-.lp-plans tbody th, .lp-plans tfoot th { width: 40%; color: var(--ink-faint); }
+.lp-plans tbody th, .lp-plans tfoot th { --ln-top: 4px; width: 40%; color: var(--ink-faint); }
 .lp-plans thead th { border-bottom-color: var(--rule-strong); font: 500 var(--t-lead) / 1.4 var(--font-sans); letter-spacing: var(--tracking-display); color: var(--ink); }
 .lp-plans tfoot tr:first-child > * { border-top: 1px solid var(--rule-control); }
 .lp-plans tfoot b { font: 500 clamp(28px, 3vw, 40px) / 1.2 var(--font-sans); letter-spacing: var(--tracking-figure); font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -4979,6 +4994,7 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
   .trace__under .tick { color: var(--accent); }
   .lp-head, .lp-faq, .lp-tour__head { grid-template-columns: minmax(0, 1fr); }
   .lp-head p { max-width: 60ch; }
+  .trace__say p { max-width: 64ch; }
 }
 @media (max-width: 900px) {
   .lp-hero__grid { grid-template-columns: minmax(0, 1fr); }
@@ -4997,10 +5013,11 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
   .wr__rule { display: none; }
   .wr__label { grid-column: 2; padding-top: 0; }
   .wr__pct { grid-area: 1 / 1; font-size: var(--t-body-lg); color: var(--ink); }
-  .wr__part:last-child :is(.wr__label, .wr__pct) { justify-self: start; }
-  .wr__reads { display: block; grid-column: 2; }
+  .wr__part:last-child :is(.wr__label, .wr__pct, .wr__reads) { justify-self: start; width: auto; text-align: left; }
+  .wr__part .wr__reads { grid-column: 2; max-width: none; margin-top: 0; }
 }
 @media (max-width: 640px) {
+  .lp { --ln-gap: 28px; }
   .trace__line { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .trace__count { margin-left: 0; }
   .walk { --walk-cols: minmax(0, 1fr) 64px; }
@@ -5014,18 +5031,18 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
   .calc th, .calc td { padding-left: 10px; }
   .calc th:nth-child(3), .calc td:nth-child(3) { display: none; }
   .calc__mark { display: flex; margin: 4px 0 0; }
-  .lp-plans, .lp-plans tbody, .lp-plans tfoot, .lp-plans tr, .lp-plans th, .lp-plans td { display: block; width: auto; }
-  .lp-plans thead { display: none; }
-  .lp-plans th, .lp-plans td { padding: 4px 0; border: 0; }
-  .lp-plans tr { padding: 12px 0; border-top: 1px solid var(--rule); }
-  .lp-plans tfoot tr:first-child > * { border-top: 0; }
-  .lp-plans td[data-plan]::before { content: attr(data-plan) ': '; color: var(--ink-faint); }
-  .lp-plans__go td:empty { display: none; }
-  .lp-plans__go .lp-btn { width: 100%; }
-  .left__row { flex-wrap: wrap; }
-  .left__row small { flex: 1 0 100%; margin-left: 0; text-align: left; }
-  .left__row--cut > span:first-child { flex: 1 0 100%; }
-  .left__bar { flex: 1 0 100%; }
+  .wire__line { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 14px 0; }
+  .wire__title { grid-column: 1 / 3; }
+  .lp-plans { font-size: var(--t-body-lg); }
+  .lp-plans th, .lp-plans td { width: 31%; padding: 12px 10px 12px 0; vertical-align: top; }
+  .lp-plans tbody th, .lp-plans tfoot th { --ln-top: 2px; width: 38%; }
+  .lp-plans thead th { font-size: var(--t-value); }
+  .lp-plans tfoot small { display: block; margin-left: 0; }
+  .lp-plans__go .lp-btn { height: 40px; padding: 0 14px; font-size: var(--t-body-lg); }
+  .left__row { flex-wrap: wrap; gap: 0 10px; }
+  .left__row[data-missing] small { flex: 1 0 100%; margin: 0 0 2px 20px; text-align: left; }
+  .left__row--cut { flex-wrap: nowrap; }
+  .left__row--cut > span:first-child { flex: 0 0 64%; }
 }
 
 /* ── how a run is assembled (the methodology page) ───────────────────── */

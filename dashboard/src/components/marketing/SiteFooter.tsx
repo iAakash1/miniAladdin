@@ -53,8 +53,8 @@ export default function SiteFooter() {
           <div style={{ gridColumn: 'span 1', maxWidth: 280 }}>
             <Logo size={20} />
             <p style={{ fontSize: 'var(--t-body-lg)', color: 'var(--ink-muted)', lineHeight: 1.65, marginTop: 14 }}>
-              Evidence-grounded equity research. A deterministic engine sets
-              the signal; every input is traced to the provider that supplied it.
+              Stock research you can check. Fixed rules set the signal, and
+              every number links to the source it came from.
             </p>
           </div>
 

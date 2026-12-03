@@ -5,7 +5,9 @@
 
 import { useSyncExternalStore } from 'react'
 
-export const FREE_DAILY_LIMIT = 5
+import { FREE_DAILY_LIMIT } from './limits'
+
+export { FREE_DAILY_LIMIT }
 
 const DATE_KEY = 'omni_date'
 const COUNT_KEY = 'omni_count'

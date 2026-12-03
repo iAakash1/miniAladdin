@@ -9,8 +9,12 @@ import { timeAgo } from '@/lib/format'
 import { readResource } from '@/lib/resource'
 import type { NewsItem, NewsResponse } from '@/lib/types'
 
-/** Market headlines from the aggregated public feeds, with publisher images. */
-export default function MarketNews({ count = 5 }: { count?: number }) {
+/**
+ * Market headlines from the aggregated public feeds, with publisher images.
+ * `lines` draws them as plain ruled lines, headline, source and age, which is
+ * what the public page shows.
+ */
+export default function MarketNews({ count = 5, lines = false }: { count?: number; lines?: boolean }) {
   const [answer, setAnswer] = useState<{ items?: NewsItem[]; error?: string } | null>(null)
 
   useEffect(() => {
@@ -22,6 +26,33 @@ export default function MarketNews({ count = 5 }: { count?: number }) {
   }, [count])
 
   const items = (answer?.items ?? []).slice(0, count)
+
+  if (lines) {
+    if (answer && (answer.error || !items.length)) {
+      return <p className="lp-note">The news feeds did not answer just now. News about one company is still read inside each run.</p>
+    }
+    return (
+      <>
+        <ul className="wire" aria-busy={answer === null}>
+          {(answer === null ? Array.from({ length: count }, () => null) : items).map((n, i) => (
+            <li key={n?.id ?? i}>
+              {n ? (
+                <a className="wire__line ln" href={n.url} target="_blank" rel="noreferrer">
+                  <span className="wire__title">{n.title}</span>
+                  <span className="wire__source">{n.source}</span>
+                  <span className="wire__when">{n.publishedAt ? timeAgo(n.publishedAt) : ''}</span>
+                </a>
+              ) : (
+                <span className="wire__line ln" aria-hidden><span className="sys-skeleton" style={{ width: `${72 - i * 6}%`, height: 16 }} /></span>
+              )}
+            </li>
+          ))}
+        </ul>
+        <Link className="wire__more" href="/news">All news</Link>
+      </>
+    )
+  }
+
   // Lead with a story that carries its own image, when one does.
   const leadIndex = Math.max(0, items.findIndex((i) => i.image && /^https:/i.test(i.image)))
   const lead = items[leadIndex]
