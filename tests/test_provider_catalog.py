@@ -231,14 +231,22 @@ def test_a_library_error_is_redacted_before_it_is_recorded():
 # ── the registry view ────────────────────────────────────────────────────────
 
 def test_the_view_merges_instances_and_reports_the_worst_state():
-    busy, quiet = _Vendor(session=_session(200)), _Vendor(session=_session(500))
+    # The view merges every live instance of a name, and instances live until
+    # they are collected. The shared `_Vendor` name is also used by the tests
+    # that make a vendor fail on purpose (a 401, a 429), whose leftovers would
+    # be merged in and outrank this test's 500. A name of its own means the
+    # instances merged are exactly the two made here, in any order.
+    class Merged(_Vendor):
+        NAME = "catalog_merged"
+
+    busy, quiet = Merged(session=_session(200)), Merged(session=_session(500))
     busy._get_json("https://example.test/q", operation="quote")
     with pytest.raises(VendorError):
         quiet._get_json("https://example.test/q", operation="quote")
     view = registry_view.build({"market": [busy, quiet]})
-    (record,) = [p for p in view["providers"] if p["id"] == "catalog_test"]
-    assert record["instances"] >= 2
-    assert record["health"]["requests"] >= 2
+    (record,) = [p for p in view["providers"] if p["id"] == "catalog_merged"]
+    assert record["instances"] == 2
+    assert record["health"]["requests"] == 2
     assert record["health"]["state"] == "UNAVAILABLE"
     assert record["catalogued"] is False
     assert any(a["kind"] == "catalog" for a in record["advisories"])
