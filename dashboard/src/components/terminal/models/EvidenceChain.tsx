@@ -210,8 +210,8 @@ export default function EvidenceChain() {
         ]}
         actions={
           <>
-            <Link href="/terminal/gates" className="sys-btn">gates</Link>
-            <Link href="/terminal/compare" className="sys-btn">compare</Link>
+            <Link href="/terminal/gates" className="sys-btn">Gates</Link>
+            <Link href="/terminal/compare" className="sys-btn">Compare</Link>
           </>
         }
       />
@@ -255,13 +255,13 @@ export default function EvidenceChain() {
           ]}
           actions={
             <>
-              <Link href="/terminal/gates" className="sys-btn">gate matrix</Link>
-              <Link href="/terminal/compare" className="sys-btn">compare</Link>
+              <Link href="/terminal/gates" className="sys-btn">Gate matrix</Link>
+              <Link href="/terminal/compare" className="sys-btn">Compare</Link>
               <Link
                 href={`/terminal/provenance?label=${encodeURIComponent(inspectedEntry.label)}&model=${encodeURIComponent(inspectedEntry.model_id)}`}
                 className="sys-btn"
               >
-                provenance
+                Provenance
               </Link>
             </>
           }
@@ -276,9 +276,9 @@ export default function EvidenceChain() {
         </ToolbarGroup>
         <ToolbarSpacer />
         <ToolbarGroup label="trace">
-          <Link href="/terminal/gates" className="sys-btn">gate matrix</Link>
-          <Link href="/terminal/experiments" className="sys-btn">experiments</Link>
-          <Link href="/terminal/provenance" className="sys-btn">provenance</Link>
+          <Link href="/terminal/gates" className="sys-btn">Gate matrix</Link>
+          <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
+          <Link href="/terminal/provenance" className="sys-btn">Provenance</Link>
         </ToolbarGroup>
       </Toolbar>
 
@@ -290,8 +290,8 @@ export default function EvidenceChain() {
         flush
         actions={
           <div style={{ display: 'flex', gap: 'var(--d-1)' }}>
-            <Link href="/terminal/gates" className="sys-btn">gate matrix</Link>
-            <Link href="/terminal/compare" className="sys-btn">compare</Link>
+            <Link href="/terminal/gates" className="sys-btn">Gate matrix</Link>
+            <Link href="/terminal/compare" className="sys-btn">Compare</Link>
           </div>
         }
       >
@@ -300,7 +300,7 @@ export default function EvidenceChain() {
           rows={registry.leaderboard}
           rowKey={(r) => r.key}
           density="compact"
-          filterPlaceholder="filter models"
+          filterPlaceholder="Filter models"
           initialSort={{ key: 't', direction: 'desc' }}
           selectedKey={selected ?? undefined}
           onSelect={(r) => {

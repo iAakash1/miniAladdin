@@ -191,7 +191,7 @@ export default function EvidenceAudit({
             rows={data.agents}
             rowKey={(a) => a.agent}
             density="compact"
-            filterPlaceholder="filter agents"
+            filterPlaceholder="Filter agents"
             empty="No agent reported."
             columns={[
               { key: 'agent', header: 'Agent', sort: (a) => a.agent, render: (a) => a.agent },

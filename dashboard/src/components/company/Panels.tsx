@@ -174,7 +174,7 @@ export function EvidenceCondition({ a, links = true }: { a: Analysis; links?: bo
         <div>
           <dt>Confidence</dt>
           <dd>
-            {a.engineConfidence !== null ? <>100 → <b className="sys-num">{a.engineConfidence}</b></> : '—'}
+            {a.engineConfidence !== null ? <span style={{ flex: 'none' }}>100 → <b className="sys-num">{a.engineConfidence}</b></span> : '—'}
             {losses.length ? <span className="cw-kv__sub"> · {losses.slice(0, 3).map((l) => `−${l.points} ${l.component.toLowerCase()}`).join(', ')}</span> : null}
           </dd>
         </div>

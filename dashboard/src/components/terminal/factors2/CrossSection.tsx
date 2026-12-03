@@ -153,7 +153,7 @@ export default function CrossSection({
         >
           <DataTable
             columns={rankColumns} rows={ranks} rowKey={(r) => r.symbol}
-            density="compact" filterPlaceholder="filter names"
+            density="compact" filterPlaceholder="Filter names"
             initialSort={{ key: 'rank', direction: 'asc' }}
             onSelect={(r) => recordVisit({ kind: 'security', id: r.symbol, label: r.symbol })}
           />
@@ -205,7 +205,7 @@ export default function CrossSection({
           <Panel title="Screen" subtitle={screen.date} flush>
             <DataTable
               columns={screenColumns} rows={screen.rows} rowKey={(r) => r.symbol}
-              density="compact" filterPlaceholder="filter names"
+              density="compact" filterPlaceholder="Filter names"
               initialSort={{ key: 'rank', direction: 'asc' }}
               onSelect={(r) => recordVisit({ kind: 'security', id: r.symbol, label: r.symbol, detail: r.conviction })}
             />

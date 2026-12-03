@@ -46,7 +46,7 @@ export interface RowAction<T> {
 
 export function DataTable<T>({
   columns, rows, rowKey, density = 'compact', onSelect, selectedKey,
-  filterPlaceholder = 'filter', empty, initialSort, toolbar, actions, focusKey,
+  filterPlaceholder = 'Filter', empty, initialSort, toolbar, actions, focusKey,
 }: {
   columns: DataColumn<T>[]
   rows: T[]
@@ -142,7 +142,7 @@ export function DataTable<T>({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={filterPlaceholder}
           aria-label="Filter rows"
-          style={{ width: 150 }}
+          style={{ width: 'min(220px, 100%)' }}
         />
         <span className="sys-meta">
           {sorted.length === rows.length ? `${rows.length} rows` : `${sorted.length} of ${rows.length}`}
@@ -153,16 +153,16 @@ export function DataTable<T>({
           </span>
         ) : null}
         {sort ? (
-          <button className="sys-btn" onClick={() => setSort(null)}>clear sort</button>
+          <button className="sys-btn" onClick={() => setSort(null)}>Clear sort</button>
         ) : null}
         {query ? (
-          <button className="sys-btn" onClick={() => setQuery('')}>clear filter</button>
+          <button className="sys-btn" onClick={() => setQuery('')}>Clear filter</button>
         ) : null}
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 'var(--d-2)', alignItems: 'center', position: 'relative' }}>
           {toolbar}
           {columns.some((c) => c.optional) || columns.length > 4 ? (
             <button className="sys-btn" aria-expanded={columnsOpen} onClick={() => setColumnsOpen((v) => !v)}>
-              columns
+              Columns
             </button>
           ) : null}
           {columnsOpen ? (

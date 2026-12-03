@@ -192,7 +192,7 @@ export default function SignalLab() {
       <Panel title="Finalists" subtitle={`${finalists.length} survived the search`} flush>
         <DataTable
           columns={columns} rows={finalists} rowKey={(f) => f.config_id}
-          density="compact" filterPlaceholder="filter configurations"
+          density="compact" filterPlaceholder="Filter configurations"
           initialSort={{ key: 'ic', direction: 'desc' }}
           selectedKey={selected ?? undefined}
           onSelect={(f) => {

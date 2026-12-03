@@ -213,13 +213,13 @@ export default function ModelLab() {
       </Panel>
 
       <Panel title="Declared model universe" subtitle="blocked families stay visible" flush>
-        <DataTable columns={familyColumns} rows={data.declared_families} rowKey={(row) => row.model_name} density="compact" filterPlaceholder="filter model families" />
+        <DataTable columns={familyColumns} rows={data.declared_families} rowKey={(row) => row.model_name} density="compact" filterPlaceholder="Filter model families" />
       </Panel>
 
       {data.campaign_results ? (
         <>
           <Panel title="Complete outer-OOS model cards" subtitle="eight folds · frozen 21-session economics" flush>
-            <DataTable columns={cardColumns} rows={modelCards} rowKey={(row) => row.model} density="compact" filterPlaceholder="compare completed model cards" />
+            <DataTable columns={cardColumns} rows={modelCards} rowKey={(row) => row.model} density="compact" filterPlaceholder="Compare completed model cards" />
           </Panel>
           <Panel title="Multiple-testing context" subtitle="selection evidence, not a significance badge">
             <Strip metrics={[
@@ -236,7 +236,7 @@ export default function ModelLab() {
             </Prose>
           </Panel>
           <Panel title="Prediction diversity" subtitle="pairwise rank correlation on identical outer-OOS rows" flush>
-            <DataTable columns={diversityColumns} rows={diversityRows} rowKey={(row) => row.model} density="compact" filterPlaceholder="filter prediction families" />
+            <DataTable columns={diversityColumns} rows={diversityRows} rowKey={(row) => row.model} density="compact" filterPlaceholder="Filter prediction families" />
           </Panel>
         </>
       ) : (
@@ -245,7 +245,7 @@ export default function ModelLab() {
 
       <Panel title="Outer-fold evidence" subtitle="no best-seed selection" flush>
         {outer.length ? (
-          <DataTable columns={trialColumns} rows={outer} rowKey={(row) => row.trial_id} density="compact" filterPlaceholder="filter trial evidence" />
+          <DataTable columns={trialColumns} rows={outer} rowKey={(row) => row.trial_id} density="compact" filterPlaceholder="Filter trial evidence" />
         ) : (
           <StateBlock state="unknown" title="No outer evaluations published" detail="The declared universe remains visible; no result is invented." />
         )}
@@ -253,7 +253,7 @@ export default function ModelLab() {
 
       <Panel title="Retained failures and invalid trials" subtitle="nothing disappears from the ledger" flush>
         {data.retained_noncomplete_trials.length ? (
-          <DataTable columns={retainedColumns} rows={data.retained_noncomplete_trials} rowKey={(row) => row.trial_id} density="compact" filterPlaceholder="filter retained trial evidence" />
+          <DataTable columns={retainedColumns} rows={data.retained_noncomplete_trials} rowKey={(row) => row.trial_id} density="compact" filterPlaceholder="Filter retained trial evidence" />
         ) : (
           <StateBlock state="unknown" title="No failed or invalid trials" detail="Future failures and invalidations will remain visible here." />
         )}

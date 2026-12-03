@@ -206,7 +206,7 @@ export default function ExperimentEvidence({
         <Panel title="Fold geometry" subtitle={plan?.scheme} flush>
           <DataTable
             columns={foldColumns} rows={folds} rowKey={(f) => String(f.index)}
-            density="compact" filterPlaceholder="filter folds"
+            density="compact" filterPlaceholder="Filter folds"
             initialSort={{ key: 'i', direction: 'asc' }}
           />
           <p style={{ margin: 0, padding: 'var(--d-2) var(--d-3)', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', borderTop: '1px solid var(--rule)' }}>

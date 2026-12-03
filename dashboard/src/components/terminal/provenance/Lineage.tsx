@@ -111,8 +111,8 @@ export default function Lineage({ label, model }: { label: string; model: string
         ]}
         actions={
           <>
-            <Link href="/terminal/evidence" className="sys-btn">evidence</Link>
-            <Link href="/terminal/data" className="sys-btn">datasets</Link>
+            <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
+            <Link href="/terminal/data" className="sys-btn">Datasets</Link>
           </>
         }
       />

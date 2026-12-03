@@ -90,7 +90,7 @@ export default function MarketBand() {
             : d?.generated_at ? `as of ${d.generated_at.slice(0, 16).replace('T', ' ')} UTC${d.status === 'partial' ? ' · partial' : ''}`
               : 'reading…'}
         </span>
-        <Link href="/terminal/market" className="band__more">open market</Link>
+        <Link href="/terminal/market" className="band__more">Open market</Link>
       </div>
 
       {failed ? (

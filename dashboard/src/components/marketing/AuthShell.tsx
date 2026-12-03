@@ -9,7 +9,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-shell">
       <header style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-        <div className="container" style={{ display: 'flex', alignItems: 'center', height: 64 }}>
+        <div className="lp-container" style={{ display: 'flex', alignItems: 'center', height: 64 }}>
           <Link href="/" aria-label="OmniSignal home" style={{ textDecoration: 'none' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink)' }}>
               <svg width="21" height="21" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="auth-logo">

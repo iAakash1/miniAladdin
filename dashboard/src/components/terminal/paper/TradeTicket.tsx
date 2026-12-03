@@ -22,7 +22,7 @@
  * from the broker at the review step, not from here.
  */
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 
 import { Prose, Status, Value } from '@/components/system'
 import CompanyMark from '@/components/ui/CompanyMark'
@@ -117,6 +117,8 @@ export default function TradeTicket({
   const [active, setActive] = useState(0)
   const [found, setFound] = useState<{ for: string; rows: Match[] } | null>(null)
   const [named, setNamed] = useState<Match | null>(null)
+  /** The last symbol whose name has been looked up, found or not. */
+  const [looked, setLooked] = useState('')
   const [quoted, setQuoted] = useState<{ for: string; quote: Quote | null } | null>(null)
 
   const [side, setSide] = useState<'buy' | 'sell'>(initialSide)
@@ -157,9 +159,10 @@ export default function TradeTicket({
 
   // The company's name, for a symbol that arrived pre-filled (a row's Buy or
   // Sell) rather than being picked from the list. Only an exact match counts:
-  // a near match would label one company with another's name.
+  // a near match would label one company with another's name. While someone
+  // is typing, the suggestions above already carry the names, so this waits.
   useEffect(() => {
-    if (!symbol) return
+    if (!symbol || typing) return
     const ctl = new AbortController()
     const timer = setTimeout(() => {
       api.search(symbol, ctl.signal)
@@ -170,15 +173,18 @@ export default function TradeTicket({
           }
         })
         .catch(() => { /* a missing name is not a missing price */ })
+        .finally(() => { if (!ctl.signal.aborted) setLooked(symbol) })
     }, 300)
     return () => { clearTimeout(timer); ctl.abort() }
-  }, [symbol, api])
+  }, [symbol, typing, api])
 
   const options = typing && found && found.for === query.trim() ? found.rows : []
   const showList = options.length > 0
   const quote = symbol && quoted && quoted.for === symbol ? quoted.quote : null
   const quoteReading = Boolean(symbol) && !(quoted && quoted.for === symbol)
-  const picked = named && named.symbol === symbol ? named : null
+  const picked = named && named.symbol === symbol
+    ? named
+    : (found?.rows.find((r) => r.symbol === symbol) ?? null)
 
   const pick = (row: Match) => {
     setQuery(row.symbol)
@@ -277,6 +283,17 @@ export default function TradeTicket({
     setThesisOpen(false)
   }
 
+  // Said before the order and again after it: a closed market is why an order
+  // that went through still reads as unfilled.
+  const held: ReactNode = closed ? (
+    <p className="tt__session" role="status">
+      <span className="tt__session-k">Market closed</span>
+      {clock?.next_open
+        ? <> · reopens {formatMoment(clock.next_open)}. A day order is held by the broker until then.</>
+        : <>. A day order is held by the broker until the next session.</>}
+    </p>
+  ) : null
+
   return (
     <section className="tt" aria-label="Paper trade ticket">
       <header className="tt__head">
@@ -286,14 +303,14 @@ export default function TradeTicket({
       </header>
 
       {stage.at === 'placed' ? (
-        <Placed order={stage.order} symbol={stage.symbol} hadThesis={stage.hadThesis} onAnother={again} />
+        <Placed order={stage.order} symbol={stage.symbol} hadThesis={stage.hadThesis} note={held} onAnother={again} />
       ) : stage.at === 'failed' ? (
         <div className="ticket__body">
           <Status state="unavailable" label="NOT PLACED" />
           <Prose size="tight">{stage.reason}</Prose>
           <div className="ticket__acts">
             <button type="button" className="sys-btn" onClick={() => setStage({ at: 'intent' })}>
-              back to the ticket
+              Back to the ticket
             </button>
           </div>
         </div>
@@ -353,7 +370,7 @@ export default function TradeTicket({
                 </ul>
               ) : null}
             </div>
-            <SecurityCard symbol={symbol} match={picked} quote={quote} reading={quoteReading} />
+            <SecurityCard symbol={symbol} match={picked} quote={quote} reading={quoteReading} naming={typing || looked !== symbol} />
           </div>
 
           <div className="tt__field">
@@ -459,14 +476,7 @@ export default function TradeTicket({
           </div>
 
           <div className="tt__act">
-            {closed ? (
-              <p className="tt__session" role="status">
-                <span className="tt__session-k">Market closed</span>
-                {clock?.next_open
-                  ? <> · reopens {formatMoment(clock.next_open)}. A day order is held by the broker until then.</>
-                  : <>. A day order is held by the broker until the next session.</>}
-              </p>
-            ) : null}
+            {held}
             <button
               type="submit"
               className="sys-btn sys-btn--primary sys-btn--lg tt__submit"
@@ -493,8 +503,15 @@ export default function TradeTicket({
  * thing being bought, with the honest reason when there is no price.
  */
 function SecurityCard({
-  symbol, match, quote, reading,
-}: { symbol: string; match: Match | null; quote: Quote | null; reading: boolean }) {
+  symbol, match, quote, reading, naming,
+}: {
+  symbol: string
+  match: Match | null
+  quote: Quote | null
+  reading: boolean
+  /** The name is still being looked up, so nothing is claimed about it yet. */
+  naming: boolean
+}) {
   if (!symbol) {
     return <p className="tt__quote tt__quote--idle">Any US stock or ETF the broker lists, by ticker or company name.</p>
   }
@@ -508,7 +525,7 @@ function SecurityCard({
             <span className="tt__sec-sym">{symbol}</span>
             {match?.exchange ? <span className="tt__sec-ex">{match.exchange}</span> : null}
           </span>
-          <span className="tt__sec-name">{match?.name ?? <span className="tt__sec-none">name not reported</span>}</span>
+          <span className="tt__sec-name">{match?.name ?? <span className="tt__sec-none">{naming ? '…' : 'name not reported'}</span>}</span>
         </div>
         {priced ? (
           <div className="tt__sec-px">

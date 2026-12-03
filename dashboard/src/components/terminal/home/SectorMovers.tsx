@@ -62,13 +62,15 @@ export default function SectorMovers() {
   if (failed || (answer && !rows.length)) return null
 
   return (
-    <section className="movers" aria-label="Sector movement">
-      <div className="movers__head">
-        <h2 className="band__title">Sectors</h2>
-        <span className="band__when">
-          {answer ? '11 SPDR sector funds · 21 and 63 sessions · lines rebased to 100' : 'reading…'}
-        </span>
-      </div>
+    <section className="sys-panel" aria-label="Sector movement">
+      <header className="sys-panel-head">
+        <div className="sys-panel-head__title">
+          <h2 className="sys-panel-title">Sectors</h2>
+          <span className="sys-panel-sub">
+            {answer ? '11 SPDR sector funds · 21 and 63 sessions · lines rebased to 100' : 'reading…'}
+          </span>
+        </div>
+      </header>
 
       <div className="sys-scroll-x">
         <table className="sys-table sys-table--compact movers__t">

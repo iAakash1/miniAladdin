@@ -347,7 +347,7 @@ export function TimeSeries({
                 windowed · {n} of {total} observations · axis rescaled
               </span>
               <button type="button" className="sys-btn sys-btn--micro" onClick={() => setView(null)}>
-                full range
+                Full range
               </button>
             </span>
           ) : null}
@@ -762,7 +762,7 @@ export function Matrix({
 /* ── horizontal contribution bars ──────────────────────────────────────── */
 
 export function BarRows({
-  rows, unit, title, max, kind = 'ratio',
+  rows, unit, title, max, kind = 'ratio', plain = false,
 }: {
   rows: {
     label: string
@@ -774,6 +774,8 @@ export function BarRows({
   unit?: string
   title?: string
   max?: number
+  /** A size rather than a gain: drawn in ink, because more is not better. */
+  plain?: boolean
   /**
    * How the row values should read. A count of 129 configurations printed as
    * "129.0000" claims a precision the quantity does not have, and four decimals
@@ -809,7 +811,7 @@ export function BarRows({
                       position: 'absolute', top: 0, bottom: 0,
                       left: hasNegative ? (v >= 0 ? '50%' : `${50 - pct}%`) : 0,
                       width: `${pct}%`,
-                      background: v >= 0 ? 'var(--e-pos)' : 'var(--e-neg)',
+                      background: plain ? 'var(--ink-muted)' : v >= 0 ? 'var(--e-pos)' : 'var(--e-neg)',
                       opacity: 0.65,
                     }}
                   />

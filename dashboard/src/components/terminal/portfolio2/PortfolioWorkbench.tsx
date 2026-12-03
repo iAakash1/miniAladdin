@@ -205,7 +205,7 @@ export default function PortfolioWorkbench() {
                 </select>
               </label>
             ) : null}
-            <Link href="/terminal/risk" className="sys-btn">risk</Link>
+            <Link href="/terminal/risk" className="sys-btn">Risk</Link>
           </>
         }
       />
@@ -258,7 +258,7 @@ export default function PortfolioWorkbench() {
       >
         <DataTable
           columns={columns} rows={weights} rowKey={(w) => w.symbol}
-          density="compact" filterPlaceholder="filter positions"
+          density="compact" filterPlaceholder="Filter positions"
           initialSort={{ key: 'abs', direction: 'desc' }}
           onSelect={(w) => recordVisit({ kind: 'security', id: w.symbol, label: w.symbol, detail: w.side })}
         />

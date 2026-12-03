@@ -306,10 +306,10 @@ export default function RiskWorkbench() {
 
       <Toolbar>
         <ToolbarGroup label="trace">
-          <Link href="/terminal/covariance" className="sys-btn">covariance</Link>
-          <Link href="/terminal/book" className="sys-btn">book</Link>
-          <Link href="/terminal/performance" className="sys-btn">path</Link>
-          <Link href="/terminal/handbook" className="sys-btn">handbook</Link>
+          <Link href="/terminal/covariance" className="sys-btn">Covariance</Link>
+          <Link href="/terminal/book" className="sys-btn">Book</Link>
+          <Link href="/terminal/performance" className="sys-btn">Path</Link>
+          <Link href="/terminal/handbook" className="sys-btn">Handbook</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
         <span className="sys-meta">

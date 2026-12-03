@@ -53,6 +53,7 @@ export default function ResearchStatus() {
           ? (verdict.passed ? 'candidate' : 'blocked')
           : state.s === 'reading' ? 'waking' : 'unavailable'
       }
+      actions={<Link href="/terminal/evidence" className="cw-more">Open the archive</Link>}
     >
       <div className="home-research">
         <Status
@@ -70,9 +71,6 @@ export default function ResearchStatus() {
               ? 'the selection artifact could not be read'
               : 'reading the selection artifact'}
         </span>
-        <Link href="/terminal/evidence" className="sys-meta sys-meta--strong">
-          open the research archive →
-        </Link>
       </div>
       <Prose size="fine">
         No model is deployed, so nothing here scores a security. The archive

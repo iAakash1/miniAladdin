@@ -94,7 +94,7 @@ export default function ResearchHistory() {
       subtitle={`${data.experiments.length} studies · ${data.promoted_models} models promoted · holdout ${data.experiments.some((r) => r.holdout_touched) ? 'spent' : 'untouched'} (${data.holdout.window})`}
       flush
     >
-      <DataTable columns={columns} rows={data.experiments} rowKey={(r) => r.id} density="compact" filterPlaceholder="filter studies" />
+      <DataTable columns={columns} rows={data.experiments} rowKey={(r) => r.id} density="compact" filterPlaceholder="Filter studies" />
     </Panel>
   )
 }

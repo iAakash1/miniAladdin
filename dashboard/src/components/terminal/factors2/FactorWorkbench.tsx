@@ -221,8 +221,8 @@ export default function FactorWorkbench() {
         </ToolbarGroup>
         <ToolbarSpacer />
         <ToolbarGroup label="trace">
-          <Link href="/terminal/signals" className="sys-btn">signals</Link>
-          <Link href="/terminal/data" className="sys-btn">features</Link>
+          <Link href="/terminal/signals" className="sys-btn">Signals</Link>
+          <Link href="/terminal/data" className="sys-btn">Features</Link>
         </ToolbarGroup>
       </Toolbar>
 
@@ -252,7 +252,7 @@ export default function FactorWorkbench() {
       <Panel title="Factor evaluations" subtitle={`${factors.length} factors`} flush>
         <DataTable
           columns={columns} rows={factors} rowKey={(f) => f.factor}
-          density="compact" filterPlaceholder="filter factors"
+          density="compact" filterPlaceholder="Filter factors"
           initialSort={{ key: 't', direction: 'desc' }}
           selectedKey={selected ?? undefined}
           onSelect={(f) => {
@@ -267,7 +267,7 @@ export default function FactorWorkbench() {
           title="Comparison"
           subtitle={`${picked[0]} is the baseline`}
           flush
-          actions={<button className="sys-btn" onClick={() => setPicked([])}>clear</button>}
+          actions={<button className="sys-btn" onClick={() => setPicked([])}>Clear</button>}
         >
           <Compare
             subjects={picked

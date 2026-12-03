@@ -164,9 +164,9 @@ export default function GateMatrix() {
 
       <Toolbar>
         <ToolbarGroup label="trace">
-          <Link href="/terminal/evidence" className="sys-btn">evidence</Link>
-          <Link href="/terminal/experiments" className="sys-btn">experiments</Link>
-          <Link href="/terminal/compare" className="sys-btn">compare</Link>
+          <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
+          <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
+          <Link href="/terminal/compare" className="sys-btn">Compare</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
         <span className="sys-meta">absent evidence is not passing evidence</span>
@@ -186,7 +186,7 @@ export default function GateMatrix() {
       >
         <DataTable
           columns={columns} rows={tally} rowKey={(r) => r.gate}
-          density="normal" filterPlaceholder="filter gates"
+          density="normal" filterPlaceholder="Filter gates"
           initialSort={{ key: 'met', direction: 'asc' }}
         />
       </Panel>

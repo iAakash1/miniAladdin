@@ -41,7 +41,7 @@ const COLUMNS = [
 export default function SiteFooter() {
   return (
     <footer className="site-footer" style={{ background: 'var(--glass-chrome)' }}>
-      <div className="container" style={{ padding: '56px clamp(20px, 4vw, 32px) 0' }}>
+      <div className="lp-container" style={{ paddingTop: 56 }}>
         <div
           style={{
             display: 'grid',

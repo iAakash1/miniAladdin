@@ -558,7 +558,8 @@ export default function PortfolioView() {
                           {latest ? timeAgo(latest.ts) : 'never analyzed'}
                         </span>
                       </td>
-                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <td>
+                        <span className="u-row" style={{ justifyContent: 'flex-end', gap: 4, flexWrap: 'nowrap' }}>
                         <Link
                           href={`/company/${encodeURIComponent(ticker)}`}
                           className="sys-btn sys-btn--ghost sys-btn--xs"
@@ -576,6 +577,7 @@ export default function PortfolioView() {
                         >
                           ✕
                         </ConfirmButton>
+                        </span>
                       </td>
                     </tr>
                   ))}

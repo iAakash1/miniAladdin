@@ -269,7 +269,7 @@ export default function CommandCenter() {
 
       <Panel title="Experiments" subtitle={experiments ? `${experiments.length} recorded` : undefined} flush>
         {experiments
-          ? <DataTable columns={expColumns} rows={experiments} rowKey={(r) => r.experiment_id} density="compact" filterPlaceholder="filter" />
+          ? <DataTable columns={expColumns} rows={experiments} rowKey={(r) => r.experiment_id} density="compact" filterPlaceholder="Filter" />
           : <StateBlock state="waking" title="Reading experiments" />}
       </Panel>
 

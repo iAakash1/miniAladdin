@@ -203,10 +203,10 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
 
       <Toolbar>
         <ToolbarGroup label="trace">
-          <Link href="/terminal/evidence" className="sys-btn">evidence</Link>
-          <Link href="/terminal/experiments" className="sys-btn">experiment</Link>
-          <Link href="/terminal/risk" className="sys-btn">risk</Link>
-          <Link href="/terminal/handbook" className="sys-btn">handbook</Link>
+          <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
+          <Link href="/terminal/experiments" className="sys-btn">Experiment</Link>
+          <Link href="/terminal/risk" className="sys-btn">Risk</Link>
+          <Link href="/terminal/handbook" className="sys-btn">Handbook</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
         <span className="sys-meta">rank points, not returns</span>
@@ -228,7 +228,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
                 <button key={w} className="sys-btn" aria-pressed={window_ === w} onClick={() => setWindow(w)}>{w}</button>
               ))}
             </div>
-            <button className="sys-btn" aria-pressed={showGross} onClick={() => setShowGross((v) => !v)}>gross</button>
+            <button className="sys-btn" aria-pressed={showGross} onClick={() => setShowGross((v) => !v)}>Gross</button>
           </div>
         }
       >

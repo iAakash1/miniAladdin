@@ -171,7 +171,7 @@ function PipelineFlow() {
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'stretch',
-        gap: 0,
+        rowGap: 12,
       }}
       role="list"
       aria-label="Scoring pipeline stages, in order"
@@ -250,6 +250,7 @@ export default function MethodologyView() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <div>
         <PageHeader
+          nested
           eyebrow="Learn"
           title="Methodology"
           lede="What OmniSignal actually computes, where every number comes from, and where it stops — in the same amount of detail a research desk would expect before trusting a signal."

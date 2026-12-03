@@ -118,9 +118,9 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
 
       <Toolbar>
         <ToolbarGroup label="trace">
-          <Link href="/terminal/risk" className="sys-btn">risk</Link>
-          <Link href="/terminal/evidence" className="sys-btn">evidence</Link>
-          <Link href="/terminal/signals" className="sys-btn">signals</Link>
+          <Link href="/terminal/risk" className="sys-btn">Risk</Link>
+          <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
+          <Link href="/terminal/signals" className="sys-btn">Signals</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
         <span className="sys-meta">generated from the engine, so it cannot drift</span>
@@ -133,7 +133,7 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
       >
         <DataTable
           columns={columns} rows={rows} rowKey={(e) => e.name}
-          density="compact" filterPlaceholder="filter measures"
+          density="compact" filterPlaceholder="Filter measures"
           selectedKey={selected ?? undefined}
           onSelect={(e) => {
             setSelected(e.name)

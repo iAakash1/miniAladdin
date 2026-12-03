@@ -120,7 +120,7 @@ export default function PaperLine() {
           {state.d.positions} {state.d.positions === 1 ? 'position' : 'positions'}
         </span>
       </div>
-      <Link href="/terminal/paper" className="band__more">open paper account</Link>
+      <Link href="/terminal/paper" className="band__more">Open paper account</Link>
     </section>
   )
 }

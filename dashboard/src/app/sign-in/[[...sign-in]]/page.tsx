@@ -11,9 +11,14 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic'
 
+/** The product's name as the product writes it. */
+const LOCALIZATION = {
+  signIn: { start: { title: 'Sign in to OmniSignal', titleCombined: 'Continue to OmniSignal' } },
+}
+
 export default function SignInPage() {
   return (
-    <NonceClerkProvider>
+    <NonceClerkProvider localization={LOCALIZATION}>
       <AuthShell>
         <SignIn appearance={clerkAppearance} />
       </AuthShell>

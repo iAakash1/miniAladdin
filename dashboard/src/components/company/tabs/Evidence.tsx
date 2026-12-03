@@ -37,7 +37,7 @@ function Summary({ a }: { a: Analysis }) {
     .reduce((s, l) => s + l.points, 0)
   const cells: Array<[string, React.ReactNode, string?]> = [
     ['Evidence quality', a.decisionQuality ? a.decisionQuality.grade.toLowerCase() : '—', a.decisionQuality?.summary],
-    ['Inputs', p ? `${p.ok} ok · ${p.degraded} degraded · ${p.missing} missing` : '—'],
+    ['Inputs', p ? `${p.ok} of ${p.ok + p.degraded + p.missing} ok` : '—', p ? `${p.degraded} degraded · ${p.missing} missing` : undefined],
     ['Providers contributing', String(vendors.length), vendors.join(', ')],
     ['Data completeness', q ? `${Math.round(q.dataCompleteness * 100)}%` : '—', 'Share of the engine’s factors that could be computed'],
     ['Confidence lost to data', q ? `−${dataLoss} pts` : '—', 'Completeness and freshness deductions'],

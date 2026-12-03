@@ -136,9 +136,9 @@ export default function ModelCompare() {
         ]}
         actions={
           <>
-            <Link href="/terminal/evidence" className="sys-btn">evidence</Link>
-            <Link href="/terminal/gates" className="sys-btn">gates</Link>
-            <Link href="/terminal/diff" className="sys-btn">difference</Link>
+            <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
+            <Link href="/terminal/gates" className="sys-btn">Gates</Link>
+            <Link href="/terminal/diff" className="sys-btn">Difference</Link>
           </>
         }
       />
@@ -147,11 +147,11 @@ export default function ModelCompare() {
         title="Select models"
         subtitle={picked.length ? `${picked.length} selected` : 'choose two or more'}
         flush
-        actions={picked.length ? <button className="sys-btn" onClick={() => setPicked([])}>clear</button> : null}
+        actions={picked.length ? <button className="sys-btn" onClick={() => setPicked([])}>Clear</button> : null}
       >
         <DataTable
           columns={columns} rows={rows} rowKey={(r) => r.key}
-          density="compact" filterPlaceholder="filter models"
+          density="compact" filterPlaceholder="Filter models"
           initialSort={{ key: 'ic', direction: 'desc' }}
           onSelect={(r) => {
             recordVisit({ kind: 'model', id: r.model_id, label: r.model_id, detail: r.label, state: r.status })

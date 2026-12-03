@@ -78,7 +78,7 @@ export default function Ideas() {
         <StateBlock state="unavailable" title="Rankings unavailable" detail={`${readerError(answer.error)}.`} />
       ) : rows.length ? (
         <div className="sys-scroll-x">
-          <table className="sys-table">
+          <table className="sys-table home-ideas__t">
             <thead>
               <tr>
                 <th scope="col">Company</th>

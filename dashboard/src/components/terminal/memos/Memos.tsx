@@ -78,9 +78,9 @@ export default function Memos({ initialId }: { initialId?: string }) {
 
       <Toolbar>
         <ToolbarGroup label="trace">
-          <Link href="/terminal/evidence" className="sys-btn">evidence</Link>
-          <Link href="/terminal/experiments" className="sys-btn">experiments</Link>
-          <Link href="/terminal/timeline" className="sys-btn">timeline</Link>
+          <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
+          <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
+          <Link href="/terminal/timeline" className="sys-btn">Timeline</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
         <span className="sys-meta">stored in this browser only</span>
@@ -96,7 +96,7 @@ export default function Memos({ initialId }: { initialId?: string }) {
               className="sys-btn"
               onClick={() => { const m = createMemo(); setSelectedId(m.id); setEditing(true) }}
             >
-              new
+              New
             </button>
           }
         >
@@ -136,11 +136,11 @@ export default function Memos({ initialId }: { initialId?: string }) {
                 <div style={{ display: 'flex', gap: 'var(--d-1)' }}>
                   <div className="sys-seg">
                     {(['draft', 'open', 'resolved'] as const).map((s) => (
-                      <button key={s} className="sys-btn" aria-pressed={selected.status === s} onClick={() => updateMemo(selected.id, { status: s })}>{s}</button>
+                      <button key={s} className="sys-btn" aria-pressed={selected.status === s} onClick={() => updateMemo(selected.id, { status: s })}>{s[0].toUpperCase() + s.slice(1)}</button>
                     ))}
                   </div>
-                  <button className="sys-btn" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>{editing ? 'read' : 'edit'}</button>
-                  <button className="sys-btn" onClick={() => { deleteMemo(selected.id); setSelectedId(null) }}>delete</button>
+                  <button className="sys-btn" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>{editing ? 'Read' : 'Edit'}</button>
+                  <button className="sys-btn" onClick={() => { deleteMemo(selected.id); setSelectedId(null) }}>Delete</button>
                 </div>
               }
             >
@@ -196,7 +196,7 @@ export default function Memos({ initialId }: { initialId?: string }) {
                         </td>
                         <td><span className="sys-meta sys-meta--strong">{KINDS[r.kind].workspace}</span></td>
                         <td className="num">
-                          <button className="sys-btn" onClick={() => removeReference(selected.id, r)}>remove</button>
+                          <button className="sys-btn" onClick={() => removeReference(selected.id, r)}>Remove</button>
                         </td>
                       </tr>
                     ))}

@@ -124,7 +124,7 @@ export default function RegimePerformance({
       >
         <DataTable
           columns={columns} rows={rows} rowKey={(r) => r.regime}
-          density="compact" filterPlaceholder="filter regimes"
+          density="compact" filterPlaceholder="Filter regimes"
           initialSort={{ key: 'share', direction: 'desc' }}
         />
       </Panel>

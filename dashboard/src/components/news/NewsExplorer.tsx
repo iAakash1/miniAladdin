@@ -224,7 +224,7 @@ export default function NewsExplorer() {
                       textUnderlineOffset: 3,
                     }}
                   >
-                    clear filters
+                    Clear filters
                   </button>
                 </>
               )}

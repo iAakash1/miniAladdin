@@ -24,6 +24,7 @@ import { Grid, Panel, Prose, StateBlock, Status, Value, type ResearchState } fro
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
+import { formatMoment } from '@/lib/quantity'
 import { ObjectHeader, StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import WhatChanged from './WhatChanged'
 import MarketMap from './MarketMap'
@@ -239,7 +240,7 @@ export default function MarketWorkspace() {
         name="Market"
         kind="live vendor data, not point-in-time"
         state={data.status === 'unavailable' ? 'unavailable' : data.status === 'partial' ? 'warning' : 'live'}
-        detail={data.generated_at ? `generated ${data.generated_at.slice(0, 19)}${data.cached ? ', cached' : ''}` : undefined}
+        detail={data.generated_at ? `generated ${formatMoment(data.generated_at)}${data.cached ? ', cached' : ''}` : undefined}
         facts={[
           { label: 'Breadth', value: n(b.breadth_score), kind: 'percent', digits: 0, title: b.explain ?? undefined },
           { label: 'Above 50d', value: above, digits: 0, kind: 'count' },
@@ -342,7 +343,7 @@ export default function MarketWorkspace() {
       <Panel title="Sectors" subtitle={`${sectors.length} tracked`} flush>
         <DataTable
           columns={columns} rows={sectors} rowKey={(s) => s.symbol}
-          density="compact" filterPlaceholder="filter sectors"
+          density="compact" filterPlaceholder="Filter sectors"
           initialSort={{ key: 'm63', direction: 'desc' }}
           onSelect={(s) => recordVisit({ kind: 'security', id: s.symbol, label: s.symbol, detail: s.name })}
         />
@@ -367,6 +368,7 @@ export default function MarketWorkspace() {
         <Panel title="Volatility by sector">
           <BarRows
             kind="percent"
+            plain
             unit="annualised volatility"
             rows={[...sectors]
               .sort((a, b2) => (n(b2.volatility) ?? 0) - (n(a.volatility) ?? 0))

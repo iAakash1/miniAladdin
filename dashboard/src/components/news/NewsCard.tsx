@@ -61,7 +61,7 @@ export default function NewsCard({ item, lead = false }: NewsCardProps) {
           display: 'flex',
           flexDirection: lead ? 'column' : 'row',
           gap: lead ? 18 : 20,
-          padding: lead ? '0 0 28px' : '20px 0',
+          padding: lead ? '16px 0 28px' : '20px 0',
           textDecoration: 'none',
         }}
         aria-label={`${item.title} — ${item.source}, opens in a new tab`}

@@ -25,7 +25,7 @@
  * the fundamentals and presented as what they thought.
  */
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Prose, Status, Value } from '@/components/system'
 import {
@@ -102,7 +102,7 @@ export default function OrderTicket({
         </h3>
         <Status state="paper" label="paper order" />
         <button type="button" className="sys-btn sys-btn--micro ticket__close" onClick={onClose}>
-          close
+          Close
         </button>
       </header>
 
@@ -114,7 +114,7 @@ export default function OrderTicket({
           <Prose size="tight">{stage.reason}</Prose>
           <div className="ticket__acts">
             <button type="button" className="sys-btn" onClick={() => setStage({ at: 'intent' })}>
-              back to the ticket
+              Back to the ticket
             </button>
           </div>
         </div>
@@ -193,7 +193,7 @@ export default function OrderTicket({
               onClick={review}
               disabled={stage.at === 'previewing' || !qty || Number(qty) <= 0}
             >
-              {stage.at === 'previewing' ? 'checking…' : 'review order'}
+              {stage.at === 'previewing' ? 'Checking…' : 'Review order'}
             </button>
           </div>
         </div>
@@ -265,13 +265,13 @@ export function Review({
 
       <div className="ticket__acts">
         <button type="button" className="sys-btn" onClick={onBack} disabled={placing}>
-          back
+          Back
         </button>
         <button
           type="button" className="sys-btn sys-btn--primary"
           onClick={onPlace} disabled={!preview.ok || placing}
         >
-          {placing ? 'placing…' : 'Confirm paper order'}
+          {placing ? 'Placing…' : 'Confirm paper order'}
         </button>
       </div>
     </div>
@@ -286,8 +286,15 @@ export function Review({
  * to the page being read, so the next action is another order instead.
  */
 export function Placed({
-  order, symbol, hadThesis, onAnother,
-}: { order: PaperOrder; symbol: string; hadThesis: boolean; onAnother?: () => void }) {
+  order, symbol, hadThesis, note, onAnother,
+}: {
+  order: PaperOrder
+  symbol: string
+  hadThesis: boolean
+  /** Why the order may sit unfilled, when the surface knows. */
+  note?: ReactNode
+  onAnother?: () => void
+}) {
   return (
     <div className="ticket__body">
       <div className="ticket__summary">
@@ -309,8 +316,10 @@ export function Placed({
           <dt>Fill price</dt>
           <dd>{order.filled_avg_price ? <Value value={Number(order.filled_avg_price)} kind="currency" /> : <span className="sys-null">not yet filled</span>}</dd>
         </div>
-        <div><dt>Order id</dt><dd className="ticket__id">{order.id}</dd></div>
+        <div className="ticket__ref"><dt>Order ID</dt><dd className="ticket__id">{order.id}</dd></div>
       </dl>
+
+      {note}
 
       <p className="ticket__basis">
         Placed in the paper account. {hadThesis
@@ -320,9 +329,9 @@ export function Placed({
 
       <div className="ticket__acts">
         {onAnother ? (
-          <button type="button" className="sys-btn" onClick={onAnother}>place another order</button>
+          <button type="button" className="sys-btn" onClick={onAnother}>Place another order</button>
         ) : (
-          <a className="sys-btn" href="/terminal/paper">open the paper account</a>
+          <a className="sys-btn" href="/terminal/paper">Open the paper account</a>
         )}
       </div>
     </div>

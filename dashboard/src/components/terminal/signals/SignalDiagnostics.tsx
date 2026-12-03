@@ -198,7 +198,7 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
         subtitle={`${ic.length} dated observations`}
         actions={
           <button className="sys-btn" aria-pressed={smooth} onClick={() => setSmooth((v) => !v)}>
-            block mean
+            Block mean
           </button>
         }
       >
@@ -250,7 +250,7 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
       <Panel title="Folds" subtitle={`${folds.length} expanding windows`} flush>
         <DataTable
           columns={foldColumns} rows={folds} rowKey={(f) => String(f.fold)}
-          density="compact" filterPlaceholder="filter folds"
+          density="compact" filterPlaceholder="Filter folds"
           initialSort={{ key: 'fold', direction: 'asc' }}
         />
       </Panel>

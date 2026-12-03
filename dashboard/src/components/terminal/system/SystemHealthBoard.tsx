@@ -4,7 +4,7 @@ import { formatTimestamp } from '@/lib/quantity'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { Grid, Panel, Prose, StateBlock, Status, Strip, type ResearchState } from '@/components/system'
+import { Grid, Panel, Prose, StateBlock, Strip, type ResearchState } from '@/components/system'
 
 type HealthState = 'READY' | 'DEGRADED' | 'BLOCKED' | 'UNAVAILABLE' | 'NOT_CONFIGURED'
 
@@ -49,6 +49,7 @@ const LABEL: Record<string, string> = {
   persistence: 'Persistence',
   authentication: 'Authentication',
   agent_graph: 'Agent graph',
+  narrative_pipeline: 'Narrative pipeline',
   research_registry: 'Research registry',
   data_registry: 'PIT data registry',
   final_holdout: 'Final holdout',
@@ -147,11 +148,9 @@ export default function SystemHealthBoard({ compact = false }: { compact?: boole
             key={row.component}
             title={LABEL[row.component] ?? row.component}
             subtitle={row.critical ? 'critical' : 'optional'}
-            state={STATE[row.status]}
             badge={row.status}
             badgeTone={row.status === 'READY' ? 'pass' : row.status === 'BLOCKED' ? 'warn' : 'muted'}
           >
-            <Status state={STATE[row.status]} label={row.status} />
             <Prose size="tight">{row.reason}</Prose>
             {row.version ? <Prose size="fine"><span className="sys-mono">{row.version}</span></Prose> : null}
           </Panel>

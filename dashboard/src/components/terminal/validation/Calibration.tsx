@@ -143,10 +143,10 @@ export default function Calibration({ symbol }: { symbol: string }) {
 
       <Toolbar>
         <ToolbarGroup label="trace">
-          <Link href={`/company/${encodeURIComponent(symbol)}`} className="sys-btn">security</Link>
-          <Link href={`/terminal/relationships?symbol=${encodeURIComponent(symbol)}`} className="sys-btn">relationships</Link>
-          <Link href="/terminal/evidence" className="sys-btn">model evidence</Link>
-          <Link href="/terminal/handbook" className="sys-btn">handbook</Link>
+          <Link href={`/company/${encodeURIComponent(symbol)}`} className="sys-btn">Security</Link>
+          <Link href={`/terminal/relationships?symbol=${encodeURIComponent(symbol)}`} className="sys-btn">Relationships</Link>
+          <Link href="/terminal/evidence" className="sys-btn">Model evidence</Link>
+          <Link href="/terminal/handbook" className="sys-btn">Handbook</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
         <span className="sys-meta">{data.samples ? `${data.samples} samples` : ''}</span>

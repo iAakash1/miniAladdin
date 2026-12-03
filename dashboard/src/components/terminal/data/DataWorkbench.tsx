@@ -262,9 +262,9 @@ export default function DataWorkbench() {
 
       <Toolbar>
         <ToolbarGroup label="trace">
-          <Link href="/terminal/provenance" className="sys-btn">provenance</Link>
-          <Link href="/terminal/providers" className="sys-btn">providers</Link>
-          <Link href="/terminal/evidence" className="sys-btn">models</Link>
+          <Link href="/terminal/provenance" className="sys-btn">Provenance</Link>
+          <Link href="/terminal/providers" className="sys-btn">Providers</Link>
+          <Link href="/terminal/evidence" className="sys-btn">Models</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
         <span className="sys-meta">point-in-time contracts, as published</span>
@@ -302,7 +302,7 @@ export default function DataWorkbench() {
             rows={datasets.datasets}
             rowKey={(d) => d.dataset_id}
             density="compact"
-            filterPlaceholder="filter datasets"
+            filterPlaceholder="Filter datasets"
             selectedKey={selected ?? undefined}
             onSelect={(d) => {
               setSelected(d.dataset_id)
@@ -317,7 +317,7 @@ export default function DataWorkbench() {
             rows={features.features}
             rowKey={(f) => f.name}
             density="compact"
-            filterPlaceholder="filter features"
+            filterPlaceholder="Filter features"
             initialSort={{ key: 'lookback', direction: 'desc' }}
             selectedKey={selected ?? undefined}
             onSelect={(f) => {
@@ -376,7 +376,7 @@ export default function DataWorkbench() {
               { label: 'Ingestion', value: selectedDataset.ingestion ?? null, digits: 0, kind: 'count' },
             ]}
             actions={
-              <button className="sys-btn" onClick={() => setSelected(null)}>clear</button>
+              <button className="sys-btn" onClick={() => setSelected(null)}>Clear</button>
             }
           />
         <Panel title="Contract" subtitle={selectedDataset.dataset_id} state={pitState(selectedDataset.point_in_time)}>
@@ -427,7 +427,7 @@ export default function DataWorkbench() {
               { label: 'Direction', value: selectedFeature.direction ?? null, digits: 0, kind: 'count' },
             ]}
             actions={
-              <button className="sys-btn" onClick={() => setSelected(null)}>clear</button>
+              <button className="sys-btn" onClick={() => setSelected(null)}>Clear</button>
             }
           />
         <Panel

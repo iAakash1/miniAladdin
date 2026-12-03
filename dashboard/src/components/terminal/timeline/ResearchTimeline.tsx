@@ -170,9 +170,9 @@ export default function ResearchTimeline() {
 
       <Toolbar>
         <ToolbarGroup label="trace">
-          <Link href="/terminal/evidence" className="sys-btn">registry</Link>
-          <Link href="/terminal/experiments" className="sys-btn">experiments</Link>
-          <Link href="/terminal/memos" className="sys-btn">memos</Link>
+          <Link href="/terminal/evidence" className="sys-btn">Registry</Link>
+          <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
+          <Link href="/terminal/memos" className="sys-btn">Memos</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
         <span className="sys-meta">recorded timestamps only</span>
@@ -199,7 +199,7 @@ export default function ResearchTimeline() {
                 {KINDS[k].plural}
               </button>
             ))}
-            {kinds.size ? <button className="sys-btn" onClick={() => setKinds(new Set())}>all</button> : null}
+            {kinds.size ? <button className="sys-btn" onClick={() => setKinds(new Set())}>All</button> : null}
           </div>
         }
       >

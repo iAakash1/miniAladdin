@@ -133,9 +133,9 @@ export default function CovarianceLab() {
         <StripSkeleton items={6} />
         <Toolbar>
         <ToolbarGroup label="trace">
-          <Link href="/terminal/risk" className="sys-btn">risk</Link>
-          <Link href="/terminal/book" className="sys-btn">book</Link>
-          <Link href="/terminal/handbook" className="sys-btn">handbook</Link>
+          <Link href="/terminal/risk" className="sys-btn">Risk</Link>
+          <Link href="/terminal/book" className="sys-btn">Book</Link>
+          <Link href="/terminal/handbook" className="sys-btn">Handbook</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
         <span className="sys-meta">the estimator is a choice, not a property of the book</span>
@@ -222,7 +222,7 @@ export default function CovarianceLab() {
           columns={columns} rows={rows} rowKey={(r) => r.estimator}
           density="normal" selectedKey={selected ?? undefined}
           onSelect={(r) => setSelected(r.estimator === selected ? null : r.estimator)}
-          filterPlaceholder="filter estimators"
+          filterPlaceholder="Filter estimators"
           initialSort={{ key: 'cond', direction: 'asc' }}
         />
       </Panel>

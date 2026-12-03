@@ -152,7 +152,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                 className="sys-input" value={query} onChange={(e) => setQuery(e.target.value)}
                 placeholder="symbol" aria-label="Root symbol" style={{ width: 96 }}
               />
-              <button className="sys-btn" type="submit">load</button>
+              <button className="sys-btn" type="submit">Load</button>
             </form>
             <div className="sys-seg">
               {[1, 2, 3].map((h) => (
@@ -208,7 +208,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
             ]}
             actions={
               <Link href={`/company/${encodeURIComponent(symbol)}`} className="sys-btn">
-                open security
+                Open security
               </Link>
             }
           />
@@ -267,7 +267,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                     href={`/company/${encodeURIComponent(selected.id.split(':')[1] ?? '')}`}
                     className="sys-btn"
                   >
-                    open security
+                    Open security
                   </Link>
                 ) : null
               }
@@ -331,7 +331,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
           <Panel title="Nodes" subtitle={`${nodes.length} in view`} flush>
             <DataTable
               columns={nodeColumns} rows={nodes} rowKey={(x) => x.id}
-              density="compact" filterPlaceholder="filter nodes"
+              density="compact" filterPlaceholder="Filter nodes"
               initialSort={{ key: 'deg', direction: 'desc' }}
               selectedKey={selected?.id}
               onSelect={(x) => setSelected(x)}
@@ -342,7 +342,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
             <DataTable
               columns={edgeColumns} rows={edges}
               rowKey={(e) => `${e.source_id}|${e.target_id}|${e.type}`}
-              density="compact" filterPlaceholder="filter relationships"
+              density="compact" filterPlaceholder="Filter relationships"
               initialSort={{ key: 'conf', direction: 'desc' }}
             />
           </Panel>

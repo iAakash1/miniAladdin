@@ -66,7 +66,7 @@ export default function Inspector({
         </div>
         {state ? <Status state={state} /> : null}
         <button className="sys-btn" onClick={() => togglePin(object)} aria-pressed={pinned}>
-          {pinned ? 'pinned' : 'pin'}
+          {pinned ? 'Pinned' : 'Pin'}
         </button>
         <button className="sys-btn" onClick={onClose} aria-label="Close inspector">esc</button>
       </header>

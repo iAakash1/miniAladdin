@@ -19,7 +19,7 @@ const SOURCE_ORDER: LearnSource[] = ['technical', 'street', 'metric', 'factor']
 export default function LearnIndexPage() {
   const topics = allTopics()
   return (
-    <div className="container" style={{ padding: 'clamp(48px, 7vw, 80px) 0 96px' }}>
+    <div className="lp-container" style={{ paddingTop: 'clamp(48px, 7vw, 80px)', paddingBottom: 96 }}>
       <p className="eyebrow" style={{ marginBottom: 12 }}>Knowledge center</p>
       <h1 className="h-section" style={{ marginBottom: 14 }}>Learn the language of the terminal</h1>
       <p className="lede" style={{ marginBottom: 40 }}>

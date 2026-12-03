@@ -35,7 +35,7 @@ export default function SiteHeader() {
 
   return (
     <header className="site-header">
-      <div className="container site-header__bar">
+      <div className="lp-container site-header__bar">
         <Link href="/" className="site-header__home" aria-label="OmniSignal home">
           <Logo size={22} />
         </Link>

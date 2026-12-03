@@ -150,7 +150,7 @@ export default function ExperimentRegistry() {
       <Panel title="Registry" subtitle={`${rows.length} recorded`} flush>
         <DataTable
           columns={columns} rows={rows} rowKey={(r) => r.experiment_id}
-          density="compact" filterPlaceholder="filter experiments"
+          density="compact" filterPlaceholder="Filter experiments"
           selectedKey={selected ?? undefined}
           onSelect={(r) => {
             setSelected(r.experiment_id)

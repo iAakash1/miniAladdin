@@ -56,8 +56,8 @@ function Tile({ r, href }: { r: ExploreRow; href: string }) {
       </span>
       {plus || minus ? (
         <span className="sl-tile__why">
-          {plus ? <span data-tone="pos"><i aria-hidden>+</i><span className="visually-hidden">Strongest support: </span>{plus}</span> : null}
-          {minus ? <span data-tone="neg"><i aria-hidden>−</i><span className="visually-hidden">Main caution: </span>{minus}</span> : null}
+          {plus ? <span data-tone="pos"><i aria-hidden>+</i><span className="visually-hidden">Strongest support: </span><span className="sl-tile__txt">{plus}</span></span> : null}
+          {minus ? <span data-tone="neg"><i aria-hidden>−</i><span className="visually-hidden">Main caution: </span><span className="sl-tile__txt">{minus}</span></span> : null}
         </span>
       ) : null}
     </Link>
