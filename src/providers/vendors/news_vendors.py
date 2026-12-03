@@ -6,11 +6,16 @@ News vendors: NewsAPI (delegates to the existing client), GNews, Yahoo RSS
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import logging
 import math
+import os
+import time
 from typing import Optional
 
 from src.providers.base import FailureClass, VendorClient, VendorError, read_rows
 from src.providers.schemas import NewsHeadline
+
+logger = logging.getLogger(__name__)
 
 
 def _text(value, default: str = "") -> str:
@@ -177,22 +182,69 @@ class MarketauxVendor(VendorClient):
     DEFAULT_RPM = 5
     BASE = "https://api.marketaux.com/v1/news/all"
 
+    #: A second key, asked only when the first reports its usage spent.
+    FALLBACK_KEY_ENV = "MARKETAUX_API_KEY_FALLBACK"
+    #: How long a key that reported itself spent is left alone. The allowance
+    #: renews daily, so asking again on every request would only spend calls
+    #: on a refusal that is already known.
+    SPENT_REST_SECONDS = 1800.0
+
+    def __init__(self, session=None):
+        super().__init__(session)
+        self._rested_until: dict[str, float] = {}
+
+    def _candidate_keys(self) -> list[tuple[str, str]]:
+        """Keys to try, in order: ready ones first, a resting one only as a last resort."""
+        now = time.monotonic()
+        seen: set[str] = set()
+        found: list[tuple[str, str]] = []
+        for label, key in (("primary", self.api_key),
+                           ("fallback", os.getenv(self.FALLBACK_KEY_ENV, ""))):
+            key = key.strip()
+            if key and key not in seen:
+                seen.add(key)
+                found.append((label, key))
+        ready = [c for c in found if self._rested_until.get(c[0], 0.0) <= now]
+        resting = [c for c in found if c not in ready]
+        return (ready + resting) or [("primary", self.api_key)]
+
+    @staticmethod
+    def _usage_spent(error: VendorError) -> bool:
+        """The vendor itself said this key has no usage left.
+
+        Only a status the vendor sent counts. The app's own throttle carries no
+        status and says nothing about the key, so a second key would not help.
+        """
+        return error.status_code in (402, 429) and error.failure_class in (
+            FailureClass.NOT_ENTITLED.value, FailureClass.RATE_LIMITED.value,
+        )
+
+    def _news_json(self, params: dict) -> dict:
+        candidates = self._candidate_keys()
+        for position, (label, key) in enumerate(candidates):
+            try:
+                return self._get_json(
+                    self.BASE, params={**params, "api_token": key},
+                    operation="news", expect=dict,
+                )
+            except VendorError as error:
+                if not self._usage_spent(error) or position == len(candidates) - 1:
+                    raise
+                self._rested_until[label] = time.monotonic() + self.SPENT_REST_SECONDS
+                logger.warning("marketaux: %s key reports its usage spent (HTTP %s); "
+                               "trying the next key", label, error.status_code)
+        raise AssertionError("unreachable: the last candidate either returns or raises")
+
     def get_news(self, query: str, company_name: str = "", limit: int = 12) -> Optional[list[NewsHeadline]]:
         symbol = query.strip().upper()
         if not symbol:
             return None
-        data = self._get_json(
-            self.BASE,
-            params={
-                "symbols": symbol,
-                "filter_entities": "true",
-                "language": "en",
-                "limit": min(max(limit, 1), 20),
-                "api_token": self.api_key,
-            },
-            operation="news",
-            expect=dict,
-        )
+        data = self._news_json({
+            "symbols": symbol,
+            "filter_entities": "true",
+            "language": "en",
+            "limit": min(max(limit, 1), 20),
+        })
         rows = data.get("data")
         if not isinstance(rows, list):
             return None
