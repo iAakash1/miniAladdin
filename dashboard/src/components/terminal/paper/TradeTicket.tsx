@@ -25,27 +25,52 @@
 import { useEffect, useId, useState } from 'react'
 
 import { Prose, Status, Value } from '@/components/system'
+import CompanyMark from '@/components/ui/CompanyMark'
 import { Placed, Review } from './OrderTicket'
 import {
-  placeOrder, previewOrder,
-  type OrderIntent, type OrderPreview, type PaperOrder,
+  placeOrder, previewOrder, searchPaperAssets,
+  type OrderIntent, type OrderPreview, type PaperClock, type PaperOrder,
 } from '@/lib/paper'
+import { formatMoment } from '@/lib/quantity'
 import {
   fetchQuotes, searchSecurities, typedSymbol,
-  type Quote, type SecurityIdentity,
+  type Quote,
 } from '@/lib/security'
 import { recordThesis } from '@/lib/thesis'
 
+/** A suggestion for the symbol box. Exchange and lot size only the broker knows. */
+export interface Match {
+  symbol: string
+  name: string | null
+  exchange?: string | null
+  fractionable?: boolean | null
+}
+
 /** Everything the ticket reads or sends, so a test or a preview can stand in. */
 export interface TradeApi {
-  search: (query: string, signal: AbortSignal) => Promise<SecurityIdentity[]>
+  search: (query: string, signal: AbortSignal) => Promise<Match[]>
   quote: (symbol: string, signal: AbortSignal) => Promise<Quote | null>
   preview: (intent: OrderIntent) => Promise<OrderPreview>
   place: (intent: OrderIntent) => Promise<{ order: PaperOrder }>
 }
 
+/**
+ * Search the broker's own list of tradable stocks, so nothing it will sell is
+ * missing from the box. Only if that list cannot be read does it fall back to
+ * the research symbol database, which covers far fewer names: a smaller answer
+ * beats an empty one, and the order is still checked by the broker on review.
+ */
+async function searchEverything(query: string, signal: AbortSignal): Promise<Match[]> {
+  try {
+    return await searchPaperAssets(query, signal)
+  } catch (error) {
+    if (signal.aborted) throw error
+    return searchSecurities(query, signal)
+  }
+}
+
 export const LIVE_API: TradeApi = {
-  search: searchSecurities,
+  search: searchEverything,
   quote: async (symbol, signal) => (await fetchQuotes([symbol], signal))[symbol] ?? null,
   preview: previewOrder,
   place: placeOrder,
@@ -69,7 +94,7 @@ const QUICK_SIZES = [1, 10, 25, 100]
 
 export default function TradeTicket({
   buyingPower, initialSymbol = '', initialSide = 'buy', initialQty, researchState = null,
-  api = LIVE_API, onPlaced,
+  clock = null, api = LIVE_API, onPlaced,
 }: {
   /** The account's buying power as the broker reported it, or null. */
   buyingPower: number | null
@@ -78,6 +103,8 @@ export default function TradeTicket({
   /** A share count to start from, as the broker wrote it. */
   initialQty?: string
   researchState?: string | null
+  /** The market's session as the broker reports it, or null when it did not say. */
+  clock?: PaperClock | null
   api?: TradeApi
   /** Called with the broker's order once it has been placed. */
   onPlaced?: (order: PaperOrder) => void
@@ -88,8 +115,8 @@ export default function TradeTicket({
   const [query, setQuery] = useState(initialSymbol)
   const [typing, setTyping] = useState(false)
   const [active, setActive] = useState(0)
-  const [found, setFound] = useState<{ for: string; rows: SecurityIdentity[] } | null>(null)
-  const [named, setNamed] = useState<{ symbol: string; name: string | null } | null>(null)
+  const [found, setFound] = useState<{ for: string; rows: Match[] } | null>(null)
+  const [named, setNamed] = useState<Match | null>(null)
   const [quoted, setQuoted] = useState<{ for: string; quote: Quote | null } | null>(null)
 
   const [side, setSide] = useState<'buy' | 'sell'>(initialSide)
@@ -110,7 +137,7 @@ export default function TradeTicket({
     const ctl = new AbortController()
     const timer = setTimeout(() => {
       api.search(text, ctl.signal)
-        .then((rows) => { if (!ctl.signal.aborted) { setFound({ for: text, rows: rows.slice(0, 6) }); setActive(0) } })
+        .then((rows) => { if (!ctl.signal.aborted) { setFound({ for: text, rows: rows.slice(0, 8) }); setActive(0) } })
         .catch(() => { if (!ctl.signal.aborted) setFound({ for: text, rows: [] }) })
     }, 220)
     return () => { clearTimeout(timer); ctl.abort() }
@@ -139,7 +166,7 @@ export default function TradeTicket({
         .then((rows) => {
           const hit = rows.find((r) => r.symbol === symbol)
           if (hit && !ctl.signal.aborted) {
-            setNamed((prev) => (prev && prev.symbol === symbol ? prev : { symbol, name: hit.name }))
+            setNamed((prev) => (prev && prev.symbol === symbol ? prev : hit))
           }
         })
         .catch(() => { /* a missing name is not a missing price */ })
@@ -151,11 +178,11 @@ export default function TradeTicket({
   const showList = options.length > 0
   const quote = symbol && quoted && quoted.for === symbol ? quoted.quote : null
   const quoteReading = Boolean(symbol) && !(quoted && quoted.for === symbol)
-  const name = named && named.symbol === symbol ? named.name : null
+  const picked = named && named.symbol === symbol ? named : null
 
-  const pick = (row: SecurityIdentity) => {
+  const pick = (row: Match) => {
     setQuery(row.symbol)
-    setNamed({ symbol: row.symbol, name: row.name })
+    setNamed(row)
     setTyping(false)
   }
 
@@ -181,6 +208,11 @@ export default function TradeTicket({
     : (quote?.price ?? null)
   const estimate = sizeNumber > 0 && reference ? sizeNumber * reference : null
   const aboveBuyingPower = side === 'buy' && estimate !== null && buyingPower !== null && estimate > buyingPower
+  // How much of what the account can spend this order would use, as a share.
+  const share = side === 'buy' && estimate !== null && buyingPower ? (estimate / buyingPower) * 100 : null
+  // Some listings trade in whole shares only; the broker would refuse a part of one.
+  const wholeOnly = picked?.fractionable === false && sizeNumber > 0 && !Number.isInteger(sizeNumber)
+  const closed = clock?.is_open === false
 
   const problem =
     !symbol ? 'Enter a symbol'
@@ -315,12 +347,13 @@ export default function TradeTicket({
                     >
                       <span className="tt__opt-sym">{o.symbol}</span>
                       <span className="tt__opt-name">{o.name ?? ''}</span>
+                      {o.exchange ? <span className="tt__opt-ex">{o.exchange}</span> : null}
                     </li>
                   ))}
                 </ul>
               ) : null}
             </div>
-            <QuoteLine symbol={symbol} name={name} quote={quote} reading={quoteReading} />
+            <SecurityCard symbol={symbol} match={picked} quote={quote} reading={quoteReading} />
           </div>
 
           <div className="tt__field">
@@ -383,13 +416,27 @@ export default function TradeTicket({
               <dt>Buying power</dt>
               <dd><Value value={buyingPower} kind="currency" /></dd>
             </div>
+            {share !== null ? (
+              <div>
+                <dt>Share of buying power</dt>
+                <dd><Value value={share} kind="percent" digits={1} /></dd>
+              </div>
+            ) : null}
           </dl>
+          {share !== null ? (
+            <span className="tt__meter" aria-hidden data-over={share > 100 ? 'true' : undefined}>
+              <span className="tt__meter-fill" style={{ width: `${Math.min(100, share)}%` }} />
+            </span>
+          ) : null}
           <p className="tt__basis">
             {orderType === 'limit' ? 'At your limit price.' : 'At the last price; a market order may fill elsewhere.'}{' '}
             The broker confirms the real figure on review.
           </p>
           {aboveBuyingPower ? (
             <p className="tt__warn" role="status">This estimate is above the account&apos;s buying power, so the broker is likely to refuse it.</p>
+          ) : null}
+          {wholeOnly ? (
+            <p className="tt__warn" role="status">{symbol} trades in whole shares only, so the broker will refuse a part of one.</p>
           ) : null}
 
           <div className="tt__thesis">
@@ -412,6 +459,14 @@ export default function TradeTicket({
           </div>
 
           <div className="tt__act">
+            {closed ? (
+              <p className="tt__session" role="status">
+                <span className="tt__session-k">Market closed</span>
+                {clock?.next_open
+                  ? <> · reopens {formatMoment(clock.next_open)}. A day order is held by the broker until then.</>
+                  : <>. A day order is held by the broker until the next session.</>}
+              </p>
+            ) : null}
             <button
               type="submit"
               className="sys-btn sys-btn--primary sys-btn--lg tt__submit"
@@ -431,21 +486,44 @@ export default function TradeTicket({
   )
 }
 
-/** What the symbol in the box is trading at, or the honest reason there is no price. */
-function QuoteLine({
-  symbol, name, quote, reading,
-}: { symbol: string; name: string | null; quote: Quote | null; reading: boolean }) {
-  if (!symbol) return <p className="tt__quote tt__quote--idle">Search by ticker or company name.</p>
-  if (reading) return <p className="tt__quote tt__quote--idle">Reading the last price…</p>
-  if (!quote || quote.price === null) {
-    return <p className="tt__quote tt__quote--idle">No price for {symbol}. The broker will say whether it can be traded.</p>
+/**
+ * The security in the box: who it is, and what it last traded at.
+ *
+ * Before a symbol is typed this is one line of direction. After, it is the
+ * thing being bought, with the honest reason when there is no price.
+ */
+function SecurityCard({
+  symbol, match, quote, reading,
+}: { symbol: string; match: Match | null; quote: Quote | null; reading: boolean }) {
+  if (!symbol) {
+    return <p className="tt__quote tt__quote--idle">Any US stock or ETF the broker lists, by ticker or company name.</p>
   }
+  const priced = quote !== null && quote.price !== null
   return (
-    <p className="tt__quote">
-      {name ? <span className="tt__quote-name">{name}</span> : null}
-      <span className="tt__quote-px"><Value value={quote.price} kind="currency" /></span>
-      <span className="tt__quote-chg"><Value value={quote.change_1d} kind="percent" digits={2} signed tone /></span>
-      {quote.stale ? <Status state="stale" label="LAST CLOSE" /> : null}
-    </p>
+    <>
+      <div className="tt__sec">
+        <CompanyMark ticker={symbol} name={match?.name} size={32} />
+        <div className="tt__sec-id">
+          <span className="tt__sec-top">
+            <span className="tt__sec-sym">{symbol}</span>
+            {match?.exchange ? <span className="tt__sec-ex">{match.exchange}</span> : null}
+          </span>
+          <span className="tt__sec-name">{match?.name ?? <span className="tt__sec-none">name not reported</span>}</span>
+        </div>
+        {priced ? (
+          <div className="tt__sec-px">
+            <span className="tt__quote-px"><Value value={quote.price} kind="currency" /></span>
+            <span className="tt__quote-chg"><Value value={quote.change_1d} kind="percent" digits={2} signed tone /></span>
+          </div>
+        ) : null}
+      </div>
+      {reading ? <p className="tt__quote tt__quote--idle">Reading the last price…</p> : null}
+      {!reading && !priced ? (
+        <p className="tt__quote tt__quote--idle">No price for {symbol}. The broker will say whether it can be traded.</p>
+      ) : null}
+      {priced && quote.stale ? (
+        <p className="tt__quote"><Status state="stale" label="LAST CLOSE" /></p>
+      ) : null}
+    </>
   )
 }

@@ -7,10 +7,12 @@ import {
   cancelOrder,
   fetchPaperAccess,
   fetchPaperAccount,
+  fetchPaperClock,
   fetchPaperOrders,
   fetchPaperPositions,
   placeOrder,
   previewOrder,
+  searchPaperAssets,
 } from '../src/lib/paper'
 import { clearResourceCache } from '../src/lib/resource'
 
@@ -42,7 +44,18 @@ function installFetch(): void {
       method: init.method ?? 'GET',
       authorization: headers.get('Authorization'),
     })
-    const payload = url.endsWith('/access')
+    const payload = url.includes('/assets/search')
+      ? {
+          results: [
+            { symbol: 'PLTR', name: 'Palantir Technologies Inc. Class A', exchange: 'NASDAQ', fractionable: true },
+            // A row without a usable symbol is dropped, not shown as a blank suggestion.
+            { symbol: 5, name: 'Broken' },
+            { name: 'No symbol' },
+          ],
+        }
+      : url.endsWith('/clock')
+        ? { is_open: false, timestamp: null, next_open: '2026-12-04T14:30:00Z', next_close: null }
+        : url.endsWith('/access')
       ? { authenticated: true, authorized: true, environment: 'paper' }
       : url.endsWith('/account') ? { account: { equity: '100000' } }
         : url.endsWith('/positions') ? { positions: [] }
@@ -163,4 +176,25 @@ test('a mutation clears only the current private session cache', async () => {
   assert.equal(calls.filter((call) => call.url.endsWith('/account')).length, 2)
 
   clearAuthResourceCache()
+})
+
+test('the broker-wide search and the market clock are protected reads too', async () => {
+  const controller = new AbortController()
+  const found = await searchPaperAssets('palantir & co', controller.signal)
+  const clock = await fetchPaperClock()
+
+  assert.deepEqual(
+    calls.map((call) => [call.method, call.url]),
+    [
+      ['GET', '/api/paper/assets/search?q=palantir%20%26%20co&limit=8'],
+      ['GET', '/api/paper/clock'],
+    ],
+    'the query must be encoded so a name cannot add parameters of its own',
+  )
+  assert.ok(calls.every((call) => call.authorization === 'Bearer token-a'))
+  assert.deepEqual(found, [
+    { symbol: 'PLTR', name: 'Palantir Technologies Inc. Class A', exchange: 'NASDAQ', fractionable: true },
+  ])
+  assert.equal(clock.is_open, false)
+  assert.equal(clock.next_open, '2026-12-04T14:30:00Z')
 })

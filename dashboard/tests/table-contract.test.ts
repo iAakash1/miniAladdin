@@ -181,11 +181,18 @@ test('every hand-built table in the product is accounted for', () => {
      DOM-checked, because this session was asked not to open a browser; that
      check is owed.
 
+     54 -> 55 for the paper desk's market board: the product's own ranking of
+     stocks beside the order ticket. Six headers against six cells, read in the
+     rendered DOM across all eight rows of each of its four orderings (trending,
+     top ranked, momentum, in the news), with every header scoped to its column.
+     The column set is fixed; only the third and fourth headers' wording changes
+     with the ordering, so a lens cannot add a cell without a header.
+
      Every other one was read in the rendered DOM before this number moved,
      and the eight times it did not. */
   assert.equal(
-    handBuilt.length, 54,
-    `hand-built tables changed from 54 to ${handBuilt.length}. Route the new one ` +
+    handBuilt.length, 55,
+    `hand-built tables changed from 55 to ${handBuilt.length}. Route the new one ` +
     'through DataTable, or check its alignment in the rendered DOM and update ' +
     'this count deliberately.',
   )

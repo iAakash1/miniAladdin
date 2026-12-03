@@ -1993,8 +1993,9 @@ a.tape:hover .tape__sym { color: var(--accent); }
   grid-template-columns: minmax(0, 1fr) minmax(300px, 320px);
   grid-template-areas:
     'acct aside'
+    'market aside'
     'book aside';
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   gap: var(--d-5);
   padding-top: var(--d-3);
 }
@@ -2034,8 +2035,16 @@ a.tape:hover .tape__sym { color: var(--accent); }
 
 .acct__note { font: 400 var(--t-meta) / 1 var(--font-sans); color: var(--ink-faint); }
 
+/* Whether the market is open. A filled dot is open, a ring is closed: ink
+   either way, because open is not good news and closed is not bad. */
+.acct__session { display: inline-flex; align-items: center; gap: var(--d-2); font: 400 var(--t-meta) / 1 var(--font-sans); color: var(--ink-muted); }
+.acct__session-dot { width: 6px; height: 6px; border: 1px solid var(--ink-faint); border-radius: 50%; }
+.acct__session[data-open='true'] .acct__session-dot { border-color: var(--ink); background: var(--ink); }
+.acct__session-k { font-weight: 500; color: var(--ink); }
+.acct__session-next { font-family: var(--font-mono); color: var(--ink-faint); }
+
+.acct__meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--d-2) var(--d-4); margin-left: auto; }
 .acct__state {
-  margin-left: auto;
   font: 500 var(--t-meta) / 1 var(--font-mono);
   color: var(--ink-muted);
 }
@@ -2063,6 +2072,10 @@ a.tape:hover .tape__sym { color: var(--accent); }
   letter-spacing: var(--tracking-figure);
   color: var(--ink);
 }
+
+.acct__cur { margin-right: var(--d-1); font-size: calc(1em * 0.6); vertical-align: 0.3em; color: var(--ink-faint); }
+.acct__cur--after { margin: 0 0 0 var(--d-2); vertical-align: baseline; }
+.acct__cents { font-size: calc(1em * 0.62); color: var(--ink-faint); }
 
 .acct__day {
   display: flex;
@@ -2096,6 +2109,59 @@ a.tape:hover .tape__sym { color: var(--accent); }
   font-variant-numeric: tabular-nums slashed-zero;
   color: var(--ink);
 }
+
+/* ── the market board ────────────────────────────────────────────────────── */
+
+.mb {
+  grid-area: market;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--p-panel);
+}
+
+/* Title, tabs and freshness share one bar. The tabs carry the bar's rule, so
+   the other two draw the same line to meet it. */
+.mb__bar { display: flex; align-items: stretch; padding: 0 var(--d-3); }
+.mb__title {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-right: var(--d-4);
+  border-bottom: 1px solid var(--rule);
+  font: 500 var(--t-label) / 1 var(--font-sans);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.mb__tabs { flex: 1; min-width: 0; }
+.mb__asof {
+  display: flex;
+  align-items: center;
+  gap: var(--d-2);
+  padding-left: var(--d-3);
+  border-bottom: 1px solid var(--rule);
+  font: 400 var(--t-meta) / 1 var(--font-mono);
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+.mb__about {
+  margin: 0;
+  padding: var(--d-3) var(--d-4);
+  border-bottom: 1px solid var(--rule);
+  font: 400 var(--t-small) / 1.5 var(--font-sans);
+  color: var(--ink-muted);
+}
+.mb__body { min-height: 120px; }
+.mb__state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--d-2); padding: var(--d-4); }
+
+.mb__score { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--d-2); }
+.mb__meter { width: 40px; height: 4px; border-radius: var(--r-xs); background: var(--rule); overflow: hidden; }
+.mb__meter-fill { display: block; height: 100%; background: var(--ink-muted); }
+.mb__sector { color: var(--ink-muted); }
+.mb__dir { font: 500 var(--t-meta) / 1 var(--font-sans); color: var(--ink-muted); }
+.mb__dir[data-tone='up'] { color: var(--e-pos); }
+.mb__dir[data-tone='down'] { color: var(--e-neg); }
 
 /* ── the book ────────────────────────────────────────────────────────────── */
 
@@ -2188,6 +2254,7 @@ a.tape:hover .tape__sym { color: var(--accent); }
 .tt__opt { display: flex; align-items: baseline; gap: var(--d-3); padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; }
 .tt__opt[aria-selected='true'] { background: var(--p-hover); }
 .tt__opt-sym { min-width: 5ch; font: 600 var(--t-small) / 1 var(--font-mono); color: var(--ink); }
+.tt__opt-ex { margin-left: auto; flex: none; font: 500 var(--t-micro) / 1 var(--font-mono); letter-spacing: var(--tracking-label); color: var(--ink-faint); }
 .tt__opt-name {
   min-width: 0;
   overflow: hidden;
@@ -2207,7 +2274,24 @@ a.tape:hover .tape__sym { color: var(--accent); }
   font: 400 var(--t-small) / 1.4 var(--font-sans);
 }
 .tt__quote--idle { color: var(--ink-faint); }
-.tt__quote-name { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); }
+/* The security in the box: its mark, its name and exchange, its last price. */
+.tt__sec {
+  display: flex;
+  align-items: center;
+  gap: var(--d-3);
+  min-width: 0;
+  padding: var(--d-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  background: var(--p-sunken);
+}
+.tt__sec-id { display: flex; flex: 1; flex-direction: column; gap: var(--d-1); min-width: 0; }
+.tt__sec-sym { font: 600 var(--t-body-lg) / 1 var(--font-mono); letter-spacing: 0.02em; color: var(--ink); }
+.tt__sec-top { display: flex; align-items: baseline; gap: var(--d-2); }
+.tt__sec-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--t-small) / 1.2 var(--font-sans); color: var(--ink-muted); }
+.tt__sec-none { color: var(--ink-faint); }
+.tt__sec-ex { flex: none; font: 500 var(--t-micro) / 1 var(--font-mono); letter-spacing: var(--tracking-label); color: var(--ink-faint); }
+.tt__sec-px { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: var(--d-1); }
 .tt__quote-px { font: 500 var(--t-value) / 1 var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; color: var(--ink); }
 .tt__quote-chg { font: 500 var(--t-small) / 1 var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; }
 
@@ -2258,8 +2342,14 @@ a.tape:hover .tape__sym { color: var(--accent); }
 .tt__sums dt { font: 400 var(--t-small) / 1.2 var(--font-sans); color: var(--ink-muted); }
 .tt__sums dd { margin: 0; font: 500 var(--t-value) / 1 var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; color: var(--ink); }
 .tt__approx { margin-right: var(--d-1); color: var(--ink-faint); }
+.tt__meter { display: block; height: 4px; margin-top: calc(var(--d-2) * -1); border-radius: var(--r-xs); background: var(--rule); overflow: hidden; }
+.tt__meter-fill { display: block; height: 100%; background: var(--ink); }
+.tt__meter[data-over='true'] .tt__meter-fill { background: var(--e-neg); }
 .tt__basis { margin: calc(var(--d-2) * -1) 0 0; font: 400 var(--t-meta) / 1.45 var(--font-sans); color: var(--ink-faint); }
 .tt__warn { margin: 0; padding-left: var(--d-3); border-left: 2px solid var(--e-neg); font: 400 var(--t-small) / 1.45 var(--font-sans); color: var(--ink); }
+
+.tt__session { margin: 0; padding-left: var(--d-3); border-left: 2px solid var(--rule-strong); font: 400 var(--t-small) / 1.45 var(--font-sans); color: var(--ink-muted); }
+.tt__session-k { font-weight: 600; color: var(--ink); }
 
 .tt__thesis { display: flex; flex-direction: column; gap: var(--d-2); }
 .tt__more {
@@ -2303,6 +2393,7 @@ a.tape:hover .tape__sym { color: var(--accent); }
     grid-template-areas:
       'acct'
       'aside'
+      'market'
       'book';
     grid-template-rows: auto;
   }
@@ -2312,7 +2403,7 @@ a.tape:hover .tape__sym { color: var(--accent); }
   .acct__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .acct__fact:nth-child(odd) { border-left: 0; }
   .acct__fact:nth-child(n + 3) { border-top: 1px solid var(--rule); }
-  .acct__state { margin-left: 0; }
+  .acct__meta { margin-left: 0; }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

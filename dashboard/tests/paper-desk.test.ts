@@ -103,7 +103,69 @@ test('the book scrolls rather than wrapping, and its actions stay in reach', () 
   assert.match(SYSTEM_CSS, /\.desk__panel td\.desk__acts \{[^}]*position: sticky/)
 })
 
-test('the desk stacks the ticket above the book on a narrow screen', () => {
+test('the desk stacks the ticket above the market and the book on a narrow screen', () => {
   const narrow = /@media \(max-width: 1100px\) \{\s*\.desk \{[\s\S]*?\}\s*\.desk__aside/.exec(SYSTEM_CSS)?.[0] ?? ''
-  assert.match(narrow, /'acct'\s*'aside'\s*'book'/)
+  assert.match(narrow, /'acct'\s*'aside'\s*'market'\s*'book'/)
+})
+
+/* ── the market board and the wider search ─────────────────────────────────── */
+
+const BOARD = read('components/terminal/paper/MarketBoard.tsx')
+
+test('a market row fills in the ticket and nothing else', () => {
+  const src = code(BOARD)
+  // The board cannot reach the broker: no order, no preview, no cancel, no authed fetch.
+  assert.doesNotMatch(src, /placeOrder|previewOrder|cancelOrder|authFetch|@\/lib\/paper|api\.place/,
+    'the board can place or change an order')
+  // Its only way out is the callback the desk gave it, called from one button.
+  assert.equal(src.match(/onBuy\(/g)?.length, 1, 'the board has more than one way to act')
+  assert.match(src, /onClick=\{\(\) => onBuy\(row\.symbol\)\}/)
+  // And the desk's handler for it only fills in the ticket, the same as a position row.
+  assert.match(code(DESK), /<MarketBoard onBuy=\{\(symbol\) => trade\(symbol, 'buy'\)\}/)
+})
+
+test('trending is never shown without the model signal beside it', () => {
+  const src = code(BOARD)
+  // The signal is a column of every ordering, not an option of one.
+  const head = src.slice(src.indexOf('<thead>'), src.indexOf('</thead>'))
+  assert.match(head, /Model signal/)
+  assert.match(src, /signalTone\(row\.model_signal\)/)
+  // The caution about what trending means is the text of the ordering itself.
+  const trending = src.slice(src.indexOf("key: 'trending'"), src.indexOf("key: 'overall'"))
+  assert.match(trending, /Not a recommendation/)
+})
+
+test('the board is built from the product\'s own rankings, not from the broker', () => {
+  assert.match(BOARD, /from '@\/lib\/explore'/)
+  assert.match(BOARD, /fetchExplore\(\{ category, limit: ROWS \}\)/)
+})
+
+test('a slow answer for the ordering someone just left is never shown under the new one', () => {
+  const src = code(BOARD)
+  assert.match(src, /let alive = true/)
+  assert.match(src, /if \(alive\) setRead\(\{ lens: lensKey, attempt, response \}\)/)
+  assert.match(src, /read\.lens === lensKey && read\.attempt === attempt/)
+})
+
+test('the ticket searches everything the broker lists, and falls back only when it cannot', () => {
+  const src = code(TICKET)
+  const search = src.slice(src.indexOf('async function searchEverything'), src.indexOf('export const LIVE_API'))
+  assert.match(search, /searchPaperAssets\(query, signal\)/)
+  assert.match(search, /searchSecurities\(query, signal\)/)
+  // Cancelling a search is not a failure to fall back from.
+  assert.match(search, /if \(signal\.aborted\) throw error/)
+  assert.match(src, /search: searchEverything/)
+})
+
+test('not knowing whether the market is open never takes the account down with it', () => {
+  const src = code(DESK)
+  assert.match(src, /fetchPaperClock\(\)\.catch\(\(\) => null\)/)
+  // Said nowhere when it is unknown, rather than guessed.
+  assert.match(src, /if \(!clock \|\| clock\.is_open === null\) return null/)
+})
+
+test('a closed market and a whole-share listing are said before the order is reviewed', () => {
+  assert.match(TICKET, /Market closed/)
+  assert.match(TICKET, /A day order is held by the broker/)
+  assert.match(TICKET, /trades in whole shares only/)
 })

@@ -25,6 +25,8 @@ ACCOUNT_ROUTES = [
     ("get", "/api/paper/account", None),
     ("get", "/api/paper/positions", None),
     ("get", "/api/paper/orders", None),
+    ("get", "/api/paper/assets/search?q=aapl", None),
+    ("get", "/api/paper/clock", None),
 ]
 #: A well-formed order, so a refusal is about authorisation and not about the
 #: body. `qty`, not `quantity` — the wrong field name 422s before the handler

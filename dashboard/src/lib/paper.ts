@@ -40,6 +40,8 @@ export interface PaperAccount {
   cash?: string
   buying_power?: string
   portfolio_value?: string
+  /** What the long positions are worth now, as the broker values them. */
+  long_market_value?: string
   status?: string
   currency?: string
   account_number?: string
@@ -144,6 +146,54 @@ export function fetchPaperOrders(): Promise<{ orders: PaperOrder[] }> {
 /** One protected probe before the three broker reads, so denial is rendered once. */
 export function fetchPaperAccess(): Promise<PaperAccess> {
   return readAuthResource<PaperAccess>('/api/paper/access', 'snapshot')
+}
+
+/** One stock or ETF the paper broker will trade. */
+export interface PaperAsset {
+  symbol: string
+  name: string | null
+  exchange: string | null
+  /** Whether a part of a share can be bought. False means whole shares only. */
+  fractionable: boolean | null
+}
+
+/**
+ * Find anything the broker lists, by ticker or company name.
+ *
+ * The list is the broker's own, not this product's research universe, so a
+ * stock nobody here has ever ranked can still be bought. It answers from a
+ * server-side index that is rebuilt a few times a day.
+ */
+export async function searchPaperAssets(query: string, signal?: AbortSignal): Promise<PaperAsset[]> {
+  const r = await authFetch(
+    `/api/paper/assets/search?q=${encodeURIComponent(query)}&limit=8`,
+    { signal },
+  )
+  if (!r.ok) throw new Error(await describe(r))
+  const body = await r.json() as { results?: Partial<PaperAsset>[] }
+  return (body.results ?? []).flatMap((row) => (
+    typeof row.symbol === 'string' && row.symbol
+      ? [{
+          symbol: row.symbol,
+          name: typeof row.name === 'string' ? row.name : null,
+          exchange: typeof row.exchange === 'string' ? row.exchange : null,
+          fractionable: typeof row.fractionable === 'boolean' ? row.fractionable : null,
+        }]
+      : []
+  ))
+}
+
+/** The US market's session, as the broker reports it. Every field can be absent. */
+export interface PaperClock {
+  is_open: boolean | null
+  timestamp: string | null
+  next_open: string | null
+  next_close: string | null
+}
+
+/** Whether the market is open, and when it next changes. */
+export function fetchPaperClock(): Promise<PaperClock> {
+  return readAuthResource<PaperClock>('/api/paper/clock', 'snapshot')
 }
 
 /** Validate and price an order without placing it. */

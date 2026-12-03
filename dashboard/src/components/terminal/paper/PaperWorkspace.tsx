@@ -24,6 +24,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
+import MarketBoard, { type BoardLoader } from './MarketBoard'
 import PaperGates from './PaperGates'
 import TradeTicket, { LIVE_API, type TradeApi } from './TradeTicket'
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
@@ -32,9 +33,11 @@ import { StateBlock, Status, Value } from '@/components/system'
 import { clearAuthResourceCache } from '@/lib/auth-resource'
 import {
   cancelOrder,
-  fetchPaperAccess, fetchPaperAccount, fetchPaperOrders, fetchPaperPositions, fetchPaperStatus,
-  money, type PaperAccount, type PaperOrder, type PaperPosition, type PaperStatus,
+  fetchPaperAccess, fetchPaperAccount, fetchPaperClock, fetchPaperOrders, fetchPaperPositions,
+  fetchPaperStatus,
+  money, type PaperAccount, type PaperClock, type PaperOrder, type PaperPosition, type PaperStatus,
 } from '@/lib/paper'
+import { format, formatMoment } from '@/lib/quantity'
 import { ResourceError } from '@/lib/resource'
 
 type WorkspaceState =
@@ -48,6 +51,7 @@ type WorkspaceState =
       account: PaperAccount
       positions: PaperPosition[]
       orders: PaperOrder[]
+      clock: PaperClock | null
     }
 
 /** On every closed state of this screen, so none leaves the environment in doubt. */
@@ -62,6 +66,13 @@ function Ribbon({ detail }: { detail?: string }) {
 
 /** How long after an order the book is read again: a market order fills a moment later. */
 const SETTLE_MS = 2500
+
+/**
+ * The market's session, or null. Knowing whether the market is open is a
+ * courtesy to the reader, so failing to learn it must never take the account
+ * with it: the desk simply says nothing about the session.
+ */
+const readClock = (): Promise<PaperClock | null> => fetchPaperClock().catch(() => null)
 
 export default function PaperWorkspace() {
   const [state, setState] = useState<WorkspaceState>({ at: 'loading' })
@@ -109,8 +120,8 @@ export default function PaperWorkspace() {
           throw error
         }
 
-        const [account, positions, orders] = await Promise.all([
-          fetchPaperAccount(), fetchPaperPositions(), fetchPaperOrders(),
+        const [account, positions, orders, clock] = await Promise.all([
+          fetchPaperAccount(), fetchPaperPositions(), fetchPaperOrders(), readClock(),
         ])
         if (alive) {
           setState({
@@ -118,6 +129,7 @@ export default function PaperWorkspace() {
             account: account.account,
             positions: positions.positions,
             orders: orders.orders,
+            clock,
           })
         }
       } catch (error) {
@@ -140,12 +152,12 @@ export default function PaperWorkspace() {
     setRefreshing(true)
     try {
       clearAuthResourceCache()
-      const [account, positions, orders] = await Promise.all([
-        fetchPaperAccount(), fetchPaperPositions(), fetchPaperOrders(),
+      const [account, positions, orders, clock] = await Promise.all([
+        fetchPaperAccount(), fetchPaperPositions(), fetchPaperOrders(), readClock(),
       ])
       if (!mounted.current) return
       setState((s) => (s.at === 'ready'
-        ? { at: 'ready', account: account.account, positions: positions.positions, orders: orders.orders }
+        ? { at: 'ready', account: account.account, positions: positions.positions, orders: orders.orders, clock }
         : s))
       setSyncError(null)
     } catch (error) {
@@ -247,6 +259,7 @@ export default function PaperWorkspace() {
       account={state.account}
       positions={state.positions}
       orders={state.orders}
+      clock={state.clock}
       onChanged={settle}
       onRefresh={() => { void reread() }}
       refreshing={refreshing}
@@ -275,12 +288,14 @@ type Tab = 'positions' | 'orders'
  * fixtures and from the live page.
  */
 export function PaperDesk({
-  account, positions, orders, onChanged, onRefresh, refreshing = false, syncError = null,
-  api = LIVE_API, cancel = cancelOrder,
+  account, positions, orders, clock = null, onChanged, onRefresh, refreshing = false, syncError = null,
+  api = LIVE_API, cancel = cancelOrder, loadMarket,
 }: {
   account: PaperAccount
   positions: PaperPosition[]
   orders: PaperOrder[]
+  /** The market's session, when the broker reported it. */
+  clock?: PaperClock | null
   /** Called after an order is placed or cancelled, so the book can be read again. */
   onChanged: () => void
   onRefresh: () => void
@@ -288,6 +303,8 @@ export function PaperDesk({
   syncError?: string | null
   api?: TradeApi
   cancel?: (orderId: string) => Promise<unknown>
+  /** Reads a ranking for the market board. Left out, the board reads the live one. */
+  loadMarket?: BoardLoader
 }) {
   const [tab, setTab] = useState<Tab>('positions')
   const [seed, setSeed] = useState<Seed>({ nonce: 0, symbol: '', side: 'buy' })
@@ -322,7 +339,9 @@ export function PaperDesk({
 
   return (
     <div className="desk">
-      <AccountBand account={account} positionCount={positions.length} />
+      <AccountBand account={account} positionCount={positions.length} clock={clock} />
+
+      <MarketBoard onBuy={(symbol) => trade(symbol, 'buy')} load={loadMarket} />
 
       <section className="desk__book" aria-label="Paper book">
         <div className="desk__bar">
@@ -372,6 +391,7 @@ export function PaperDesk({
           initialSymbol={seed.symbol}
           initialSide={seed.side}
           initialQty={seed.qty}
+          clock={clock}
           onPlaced={() => { setTab('orders'); onChanged() }}
         />
       </aside>
@@ -381,7 +401,9 @@ export function PaperDesk({
 
 /* ── account ─────────────────────────────────────────────────────────────── */
 
-function AccountBand({ account: a, positionCount }: { account: PaperAccount; positionCount: number }) {
+function AccountBand({
+  account: a, positionCount, clock,
+}: { account: PaperAccount; positionCount: number; clock: PaperClock | null }) {
   const equity = money(a.equity)
   const last = money(a.last_equity)
   /* The broker reports both today's equity and yesterday's close. The
@@ -396,15 +418,18 @@ function AccountBand({ account: a, positionCount }: { account: PaperAccount; pos
         <h2 className="acct__title">Paper account</h2>
         <Status state="paper" label="PAPER · ALPACA" />
         <span className="acct__note">simulated capital · no real money</span>
-        <span className="acct__state">
-          {a.status ? `Account ${a.status.toLowerCase()}` : <span className="band__none">status not reported</span>}
+        <span className="acct__meta">
+          <Session clock={clock} />
+          <span className="acct__state">
+            {a.status ? `Account ${a.status.toLowerCase()}` : <span className="band__none">status not reported</span>}
+          </span>
         </span>
       </header>
 
       <div className="acct__hero">
         <div className="acct__lead">
           <span className="acct__k">Equity</span>
-          <span className="acct__big"><Value value={equity} kind="currency" /></span>
+          <Hero value={equity} currency={a.currency} />
         </div>
         <div className="acct__lead">
           <span className="acct__k">Since yesterday&apos;s close</span>
@@ -420,10 +445,47 @@ function AccountBand({ account: a, positionCount }: { account: PaperAccount; pos
       <dl className="acct__stats">
         <Fact k="Cash"><Value value={money(a.cash)} kind="currency" /></Fact>
         <Fact k="Buying power"><Value value={money(a.buying_power)} kind="currency" /></Fact>
-        <Fact k="Portfolio value"><Value value={money(a.portfolio_value)} kind="currency" /></Fact>
+        <Fact k="Invested"><Value value={money(a.long_market_value)} kind="currency" /></Fact>
         <Fact k="Open positions"><Value value={positionCount} kind="count" digits={0} /></Fact>
       </dl>
     </section>
+  )
+}
+
+/** Whether the US market is open, in words, and when that next changes. */
+function Session({ clock }: { clock: PaperClock | null }) {
+  if (!clock || clock.is_open === null) return null
+  const next = clock.is_open ? clock.next_close : clock.next_open
+  return (
+    <span className="acct__session" data-open={clock.is_open ? 'true' : 'false'}>
+      <span className="acct__session-dot" aria-hidden />
+      <span className="acct__session-k">{clock.is_open ? 'Market open' : 'Market closed'}</span>
+      {next ? <span className="acct__session-next">{clock.is_open ? 'closes' : 'opens'} {formatMoment(next)}</span> : null}
+    </span>
+  )
+}
+
+/**
+ * The account's equity, large, with the cents set back.
+ *
+ * Whole dollars are the figure and cents are the precision. Drawn at one weight
+ * they compete, and the eye reads $100,000.00 as nine digits instead of six.
+ * The text a screen reader gets is the unsplit figure.
+ */
+function Hero({ value, currency }: { value: number | null; currency?: string }) {
+  const q = format(value, 'currency')
+  if (q.absent) return <span className="acct__big"><span className="sys-num sys-null">—</span></span>
+  const split = /^(-?[\d,]+)(\.\d+)$/.exec(q.text)
+  const sign = !currency || currency === 'USD' ? '$' : null
+  return (
+    <span className="acct__big">
+      <span className="sys-sr-only">{sign}{q.text}{sign ? '' : ` ${currency}`}</span>
+      <span aria-hidden className="sys-num">
+        {sign ? <span className="acct__cur">{sign}</span> : null}
+        {split ? <>{split[1]}<span className="acct__cents">{split[2]}</span></> : q.text}
+        {!sign ? <span className="acct__cur acct__cur--after">{currency}</span> : null}
+      </span>
+    </span>
   )
 }
 
@@ -446,7 +508,7 @@ function Positions({
       <div className="desk__empty">
         <p className="desk__empty-title">No positions yet</p>
         <p className="desk__empty-text">
-          Search for a symbol in the ticket and place an order. It costs nothing and settles nothing.
+          Pick a name from the market board, or search any listed stock in the ticket. It costs nothing and settles nothing.
         </p>
       </div>
     )

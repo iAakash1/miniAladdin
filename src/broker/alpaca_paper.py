@@ -116,6 +116,9 @@ class AlpacaPaper:
     """
 
     TIMEOUT_SECONDS = 8.0
+    #: The asset list is one large document (every listed security), so it is
+    #: allowed longer than a single account read. It is fetched rarely.
+    ASSET_LIST_TIMEOUT_SECONDS = 30.0
 
     def __init__(self, session: Optional[requests.Session] = None):
         _assert_paper_environment()
@@ -133,12 +136,12 @@ class AlpacaPaper:
             "accept": "application/json",
         }
 
-    def _request(self, method: str, path: str, **kw: Any) -> Any:
+    def _request(self, method: str, path: str, *, timeout: Optional[float] = None, **kw: Any) -> Any:
         url = f"{PAPER_HOST}{path}"
         try:
             r = self._session.request(
                 method, url, headers=self._headers,
-                timeout=self.TIMEOUT_SECONDS, allow_redirects=False, **kw,
+                timeout=timeout or self.TIMEOUT_SECONDS, allow_redirects=False, **kw,
             )
         except requests.RequestException as e:
             # The exception text can carry the URL but never a header, so this
@@ -185,6 +188,18 @@ class AlpacaPaper:
 
     def asset(self, symbol: str) -> dict[str, Any]:
         return self._request("GET", f"/v2/assets/{symbol.upper()}")
+
+    def assets(self, *, status: str = "active", asset_class: str = "us_equity") -> list[dict[str, Any]]:
+        """Every listed security of one class, as the broker lists them."""
+        return self._collection(self._request(
+            "GET", "/v2/assets",
+            params={"status": status, "asset_class": asset_class},
+            timeout=self.ASSET_LIST_TIMEOUT_SECONDS,
+        ))
+
+    def clock(self) -> dict[str, Any]:
+        """Whether the US market is open, and when it next opens and closes."""
+        return self._request("GET", "/v2/clock")
 
     # ── write ────────────────────────────────────────────────────────────────
 

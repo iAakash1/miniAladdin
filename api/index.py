@@ -3766,6 +3766,71 @@ def paper_orders(
     }
 
 
+@app.get("/api/paper/assets/search")
+def paper_asset_search(
+    q: str = Query(..., min_length=1, max_length=40),
+    limit: int = Query(8, ge=1, le=25),
+    _trader: str = Depends(require_paper_trader),
+):
+    """Find any stock the paper broker will trade, by ticker or company name.
+
+    The ticket's symbol box reads this. The list is the broker's own — every
+    active, tradable US stock — so nothing a reader wants to buy is missing for
+    being outside the securities this product ranks. Names the product does
+    rank sort first within a match tier, because they are the ones most likely
+    to have been looked up here first.
+    """
+    from src.services import paper_assets
+
+    client = _paper_client()
+    index = _broker_call(lambda: paper_assets.ensure(client.assets))
+    try:
+        from src.services.universe import load_universe
+        preferred = frozenset(c.symbol.upper() for c in load_universe().constituents)
+    except Exception:
+        # Ranking the product's names first is a courtesy, not a requirement.
+        preferred = frozenset()
+    matches = paper_assets.search(index, q, limit=limit, preferred=preferred)
+    return {
+        "results": [
+            {"symbol": a.symbol, "name": a.name, "exchange": a.exchange, "fractionable": a.fractionable}
+            for a in matches
+        ],
+        "count": len(matches),
+        "indexed": len(index.assets),
+        "stale": index.stale,
+        "as_of": paper_assets.as_of(index),
+        "source": "alpaca paper",
+        "environment": "paper",
+    }
+
+
+@app.get("/api/paper/clock")
+def paper_clock(_trader: str = Depends(require_paper_trader)):
+    """Whether the US market is open, as the broker reports it.
+
+    A day order placed while the market is closed is accepted and then waits
+    for the next session. Without this the page cannot tell a reader why an
+    order has not filled, and an accepted order looks like a broken one.
+    """
+    client = _paper_client()
+    raw = _broker_call(client.clock)
+
+    def text(key: str) -> Optional[str]:
+        v = raw.get(key) if isinstance(raw, dict) else None
+        return v if isinstance(v, str) else None
+
+    is_open = raw.get("is_open") if isinstance(raw, dict) else None
+    return {
+        "is_open": is_open if isinstance(is_open, bool) else None,
+        "timestamp": text("timestamp"),
+        "next_open": text("next_open"),
+        "next_close": text("next_close"),
+        "source": "alpaca paper",
+        "environment": "paper",
+    }
+
+
 @app.post("/api/paper/orders/preview")
 def paper_order_preview(req: PaperOrderRequest, _trader: str = Depends(require_paper_trader)):
     """Validate an order and price it, without placing anything.
