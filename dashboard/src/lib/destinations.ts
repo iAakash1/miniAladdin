@@ -68,7 +68,6 @@ export const DESTINATIONS: DestinationGroup[] = [
     group: 'Portfolio',
     items: [
       { href: '/terminal/portfolio', label: 'Watchlists', icon: 'list', key: 'w', answers: 'lists you follow, positions and exposure' },
-      { href: '/terminal/paper', label: 'Paper trading', icon: 'paper', key: 't', answers: 'a simulated account — no real money' },
     ],
   },
   {
@@ -82,6 +81,7 @@ export const DESTINATIONS: DestinationGroup[] = [
           { href: '/terminal/evidence', label: 'Governance', answers: 'registry, holdout and why nothing is promoted' },
           { href: '/terminal/gates', label: 'Promotion gates', answers: 'which gate blocks promotion' },
           { href: '/terminal/calibration', label: 'Calibration', answers: 'whether a score means what it says' },
+          { href: '/terminal/data', label: 'Datasets', answers: 'dataset and feature contracts' },
         ],
       },
       {
@@ -96,14 +96,6 @@ export const DESTINATIONS: DestinationGroup[] = [
           { href: '/terminal/covariance', label: 'Covariance', answers: 'how the estimators disagree' },
           { href: '/terminal/performance', label: 'Performance', answers: 'what the strategy did, gross and net' },
           { href: '/terminal/compare', label: 'Compare', answers: 'one object against another' },
-        ],
-      },
-      {
-        href: '/terminal/factorlab', label: 'Factor Lab', icon: 'factor', key: 'f',
-        answers: 'factor evaluations, ablations and dataset contracts',
-        views: [
-          { href: '/terminal/factorlab', label: 'Factor Lab', answers: 'which factors survive the overlap correction' },
-          { href: '/terminal/data', label: 'Datasets', answers: 'dataset and feature contracts' },
         ],
       },
     ],

@@ -86,14 +86,8 @@ export default function PaperLine() {
 
   if (state.s === 'reading') return null
 
-  if (state.s === 'unconfigured') {
-    return (
-      <EmptyLine label="Paper">
-        {state.reason ?? 'Alpaca paper credentials are not configured.'} Market
-        data, search and research do not depend on it.
-      </EmptyLine>
-    )
-  }
+  // No broker on this server: the line has nothing to report, so it is not shown.
+  if (state.s === 'unconfigured') return null
 
   if (state.s === 'signed-out') {
     return <EmptyLine label="Paper">Sign in to access the paper account.</EmptyLine>
