@@ -1968,24 +1968,17 @@ a.tape:hover .tape__sym { color: var(--accent); }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   The paper account
+   The paper desk
 
-   Reads like the instrument field, because it is one: a single figure that
-   matters, its movement beside it, and the supporting balances on one line
-   underneath. The difference is the word PAPER, which appears in the heading
-   rather than as a badge in a corner — there is no scroll position on this
-   screen from which the environment is ambiguous.
+   Three things on one screen: the account, the book, and the ticket that
+   changes the book. The ticket sits beside the book rather than behind a
+   button, because the reason to open this page is to act on it. The word
+   PAPER is in the account heading and in the ticket's own header, so there is
+   no scroll position from which the environment is ambiguous.
+
+   Flat and ruled, like the rest of the product: ink for emphasis, colour only
+   where a figure is a gain or a loss.
    ───────────────────────────────────────────────────────────────────────── */
-
-.paper { padding: var(--d-3) 0 0; }
-
-.paper__head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--d-3);
-  padding-bottom: var(--d-2);
-  flex-wrap: wrap;
-}
 
 .paper__title {
   margin: 0;
@@ -1995,46 +1988,332 @@ a.tape:hover .tape__sym { color: var(--accent); }
   color: var(--ink);
 }
 
-.paper__note {
-  font: 400 var(--t-meta) / 1 var(--font-mono);
-  color: var(--ink-faint);
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 320px);
+  grid-template-areas:
+    'acct aside'
+    'book aside';
+  grid-template-rows: auto 1fr;
+  gap: var(--d-5);
+  padding-top: var(--d-3);
 }
 
-.paper__equity {
+.desk__aside {
+  grid-area: aside;
+  align-self: start;
+  position: sticky;
+  top: var(--d-4);
+  min-width: 0;
+}
+
+/* ── the account ─────────────────────────────────────────────────────────── */
+
+.acct {
+  grid-area: acct;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--p-panel);
+}
+
+.acct__head {
   display: flex;
-  align-items: baseline;
-  gap: var(--d-6);
+  align-items: center;
   flex-wrap: wrap;
-  padding: var(--d-3) 0;
-  border-top: 1px solid var(--rule-strong);
+  gap: var(--d-2) var(--d-3);
+  padding: var(--d-3) var(--d-4);
   border-bottom: 1px solid var(--rule);
 }
 
-.paper__big {
-  font: 500 var(--t-figure) / 1 var(--font-mono);
-  font-variant-numeric: tabular-nums slashed-zero;
-  letter-spacing: var(--tracking-figure);
+.acct__title {
+  margin: 0;
+  font: 600 var(--t-body-lg) / 1 var(--font-sans);
   color: var(--ink);
 }
 
-.paper__delta { display: flex; align-items: baseline; gap: var(--d-2); }
+.acct__note { font: 400 var(--t-meta) / 1 var(--font-sans); color: var(--ink-faint); }
 
-.paper__delta .k {
+.acct__state {
+  margin-left: auto;
+  font: 500 var(--t-meta) / 1 var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.acct__hero {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--d-4) var(--d-6);
+  padding: var(--d-5) var(--d-4);
+}
+
+.acct__lead { display: flex; flex-direction: column; gap: var(--d-2); min-width: 0; }
+
+.acct__k {
   font: 500 var(--t-micro) / 1 var(--font-sans);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 
-.paper__delta .v {
+.acct__big {
+  font: 500 calc(var(--t-figure) * 1.5) / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: var(--tracking-figure);
+  color: var(--ink);
+}
+
+.acct__day {
   display: flex;
   align-items: baseline;
   gap: var(--d-2);
-  font: 500 var(--t-value) / 1 var(--font-mono);
+  font: 500 var(--t-lead) / 1 var(--font-mono);
   font-variant-numeric: tabular-nums slashed-zero;
 }
+.acct__pct { font-size: var(--t-small); }
 
-.paper__pct { font-size: var(--t-meta); }
+.acct__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.acct__fact { display: flex; flex-direction: column; gap: var(--d-2); padding: var(--d-3) var(--d-4); min-width: 0; }
+.acct__fact + .acct__fact { border-left: 1px solid var(--rule); }
+
+.acct__fact dt {
+  font: 500 var(--t-micro) / 1 var(--font-sans);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.acct__fact dd {
+  margin: 0;
+  font: 500 var(--t-value) / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  color: var(--ink);
+}
+
+/* ── the book ────────────────────────────────────────────────────────────── */
+
+.desk__book {
+  grid-area: book;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--p-panel);
+}
+
+.desk__bar { display: flex; align-items: stretch; padding: 0 var(--d-2) 0 var(--d-3); }
+.desk__tabs { flex: 1; min-width: 0; }
+
+.desk__sync {
+  display: flex;
+  align-items: center;
+  gap: var(--d-3);
+  padding-left: var(--d-3);
+  border-bottom: 1px solid var(--rule);
+}
+.desk__sync-err, .desk__cancel-err { font: 400 var(--t-meta) / 1.3 var(--font-sans); color: var(--e-neg); }
+.desk__cancel-err { margin-left: var(--d-2); white-space: normal; }
+
+.desk__panel { min-width: 0; }
+.desk__panel .sys-table { border-top: 0; }
+/* A row is one line. When the table is wider than its panel the panel scrolls,
+   rather than a date or an order type breaking across two lines. */
+.desk__panel .sys-table th, .desk__panel .sys-table td { padding-left: var(--d-2); padding-right: var(--d-1); white-space: nowrap; }
+.desk__panel .sys-table th:first-child, .desk__panel .sys-table td:first-child { padding-left: var(--d-3); }
+
+/* The book is wider than its panel on most laptops, and the table scrolls
+   sideways. Buy, Sell and Cancel are the point of the row, so they stay put. */
+.desk__act-col { width: 1%; }
+.desk__acts { white-space: nowrap; text-align: right; }
+.desk__panel th.desk__act-col, .desk__panel td.desk__acts { position: sticky; right: 0; background: var(--p-panel); box-shadow: -1px 0 0 var(--rule); }
+.desk__acts .sys-btn { padding: 0 var(--d-2); }
+.desk__acts > .sys-btn + .sys-btn { margin-left: var(--d-1); }
+.desk__type { font: 500 var(--t-meta) / 1 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--ink-muted); }
+
+.desk__empty { display: flex; flex-direction: column; gap: var(--d-1); padding: var(--d-6) var(--d-5); }
+.desk__empty-title { margin: 0; font: 600 var(--t-body-lg) / 1.3 var(--font-sans); color: var(--ink); }
+.desk__empty-text { max-width: 48ch; margin: 0; font: 400 var(--t-body) / 1.5 var(--font-sans); color: var(--ink-muted); }
+
+/* ── the trade ticket ────────────────────────────────────────────────────── */
+
+.tt {
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  background: var(--p-panel);
+}
+
+.tt__head {
+  display: flex;
+  align-items: center;
+  gap: var(--d-2);
+  padding: var(--d-3) var(--d-4);
+  border-bottom: 1px solid var(--rule);
+}
+.tt__title { margin: 0; font: 600 var(--t-lead) / 1 var(--font-sans); letter-spacing: var(--tracking-display); color: var(--ink); }
+.tt__sub { margin-left: auto; font: 400 var(--t-meta) / 1 var(--font-sans); color: var(--ink-faint); }
+
+.tt__body { display: flex; flex-direction: column; gap: var(--d-4); padding: var(--d-4); }
+.tt__field { display: flex; flex-direction: column; gap: var(--d-2); min-width: 0; }
+
+.tt__label {
+  font: 500 var(--t-micro) / 1 var(--font-sans);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.tt__combo { position: relative; }
+.tt__symbol { font-family: var(--font-mono); letter-spacing: 0.02em; }
+
+.tt__list {
+  position: absolute;
+  z-index: var(--z-menu);
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: var(--d-1);
+  list-style: none;
+  background: var(--p-raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-overlay);
+}
+.tt__opt { display: flex; align-items: baseline; gap: var(--d-3); padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; }
+.tt__opt[aria-selected='true'] { background: var(--p-hover); }
+.tt__opt-sym { min-width: 5ch; font: 600 var(--t-small) / 1 var(--font-mono); color: var(--ink); }
+.tt__opt-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 var(--t-small) / 1.2 var(--font-sans);
+  color: var(--ink-muted);
+}
+
+.tt__quote {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--d-1) var(--d-3);
+  min-height: 1.5em;
+  margin: 0;
+  font: 400 var(--t-small) / 1.4 var(--font-sans);
+}
+.tt__quote--idle { color: var(--ink-faint); }
+.tt__quote-name { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); }
+.tt__quote-px { font: 500 var(--t-value) / 1 var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; color: var(--ink); }
+.tt__quote-chg { font: 500 var(--t-small) / 1 var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; }
+
+/* Two equal halves, the chosen one filled with ink. Buy and sell are not
+   good and bad, so neither is green or red. */
+.tt__seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+/* The extra class outranks overdrive.css, which gives every pressed segment a
+   tinted gradient and an accent underline. */
+.tt .tt__seg > .sys-btn { height: 36px; font-size: var(--t-body); }
+.tt .tt__seg > .sys-btn[aria-pressed='true'] { background: var(--ink); background-image: none; box-shadow: none; color: var(--p-base); }
+.tt .tt__seg > .sys-btn:hover:not([aria-pressed='true']) { background: var(--p-hover); color: var(--ink); }
+
+.tt__stepper { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; gap: var(--d-2); }
+.tt__step { height: 36px; padding: 0; font: 500 var(--t-lead) / 1 var(--font-mono); }
+.tt__qty {
+  width: 100%;
+  height: 36px;
+  text-align: center;
+  font: 500 var(--t-value) / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  appearance: textfield;
+}
+.tt__price { height: 36px; font: 500 var(--t-value) / 1 var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; }
+.tt__qty::-webkit-inner-spin-button, .tt__qty::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+.tt__chips { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--d-2); }
+.tt__chip {
+  height: 28px;
+  font: 500 var(--t-meta) / 1 var(--font-mono);
+  color: var(--ink-muted);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.tt__chip:hover { border-color: var(--rule-strong); color: var(--ink); }
+.tt__chip[aria-pressed='true'] { border-color: var(--ink); color: var(--ink); }
+
+.tt__sums {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-2);
+  margin: 0;
+  padding-top: var(--d-4);
+  border-top: 1px solid var(--rule);
+}
+.tt__sums > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--d-3); }
+.tt__sums dt { font: 400 var(--t-small) / 1.2 var(--font-sans); color: var(--ink-muted); }
+.tt__sums dd { margin: 0; font: 500 var(--t-value) / 1 var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; color: var(--ink); }
+.tt__approx { margin-right: var(--d-1); color: var(--ink-faint); }
+.tt__basis { margin: calc(var(--d-2) * -1) 0 0; font: 400 var(--t-meta) / 1.45 var(--font-sans); color: var(--ink-faint); }
+.tt__warn { margin: 0; padding-left: var(--d-3); border-left: 2px solid var(--e-neg); font: 400 var(--t-small) / 1.45 var(--font-sans); color: var(--ink); }
+
+.tt__thesis { display: flex; flex-direction: column; gap: var(--d-2); }
+.tt__more {
+  align-self: flex-start;
+  padding: 0;
+  font: 500 var(--t-small) / 1.2 var(--font-sans);
+  color: var(--ink-muted);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tt__more:hover { color: var(--ink); }
+.tt__opt-note { margin-left: var(--d-1); font: italic 400 var(--t-meta) / 1 var(--font-sans); color: var(--ink-faint); }
+
+.tt__act { display: flex; flex-direction: column; gap: var(--d-2); }
+.tt__submit { width: 100%; height: 40px; font-size: var(--t-body-lg); }
+.tt__hint { margin: 0; text-align: center; font: 400 var(--t-meta) / 1.3 var(--font-sans); color: var(--ink-faint); }
+.tt__foot { margin: 0; padding: var(--d-3) var(--d-4); border-top: 1px solid var(--rule); font: 400 var(--t-meta) / 1.45 var(--font-sans); color: var(--ink-faint); }
+
+/* The review and the broker's reply are shared with the company-page ticket.
+   Here they sit in a narrow column, so the facts stack as label and value, the
+   order reads as a headline, and the actions share the row. */
+.tt .ticket__body { gap: var(--d-4); padding: var(--d-4); }
+.tt .ticket__summary { padding-bottom: var(--d-3); }
+.tt .ticket__qty, .tt .ticket__sym { font-size: var(--t-display); }
+.tt .ticket__facts { flex-direction: column; gap: var(--d-2); }
+.tt .ticket__facts > div { justify-content: space-between; gap: var(--d-3); }
+.tt .ticket__facts dd { font-size: var(--t-value); }
+.tt .ticket__acts { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.tt .ticket__acts > .sys-btn { height: 36px; }
+.tt .ticket__acts > .sys-btn:only-child { grid-column: 1 / -1; }
+
+/* Narrow: the account, then the ticket, then the book. The ticket is the
+   reason to be here, so it is not left at the bottom of a long table. */
+@media (max-width: 1100px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'acct'
+      'aside'
+      'book';
+    grid-template-rows: auto;
+  }
+  .desk__aside { position: static; }
+}
+@media (max-width: 560px) {
+  .acct__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acct__fact:nth-child(odd) { border-left: 0; }
+  .acct__fact:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+  .acct__state { margin-left: 0; }
+}
 
 /* ─────────────────────────────────────────────────────────────────────────
    The order ticket
@@ -4577,8 +4856,8 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .dp-status__bar { animation: none; } }
 
 /* ── paper trading ───────────────────────────────────────────────────── */
-.paper-ribbon { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r-md); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--e-warn) 7%, transparent) 0 10px, transparent 10px 20px), var(--p-panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--e-warn) 35%, var(--rule)); font-size: var(--t-small); color: var(--ink-muted); }
-.paper-ribbon__tag { padding: 4px 8px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--e-warn) 18%, transparent); font: 700 var(--t-meta) / 1 var(--font-mono); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--e-warn); }
+.paper-ribbon { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--d-3); padding: var(--d-2) 0; border-bottom: 1px solid var(--rule); font-size: var(--t-small); color: var(--ink-muted); }
+.paper-ribbon__tag { padding: 4px 6px; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); font: 600 var(--t-micro) / 1 var(--font-mono); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--ink); }
 .paper-closed { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--p-panel); }
 .paper-closed__head { display: flex; align-items: center; gap: 12px; }
 .paper-closed__lede { max-width: 72ch; margin: 0; font-size: var(--t-body-lg); line-height: 1.6; color: var(--ink-muted); }
@@ -4602,14 +4881,6 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 .pg-node__v, .pg-gate__v { font-size: var(--t-small); line-height: 1.45; color: var(--ink-faint); }
 .pg-live { display: flex; align-items: center; gap: 8px; margin: 10px 8px 0; font-size: var(--t-small); color: var(--ink-faint); }
 .pg-live__x { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--e-neg) 60%, transparent); font: 600 var(--t-meta) / 1 var(--font-mono); color: var(--e-neg); }
-.paper-share { display: inline-flex; align-items: center; gap: 8px; min-width: 110px; }
-.paper-share__bar { flex: 1; height: 5px; border-radius: var(--r-xs); background: var(--p-sunken); overflow: hidden; }
-.paper-share__bar span { display: block; height: 100%; background: var(--accent); opacity: 0.8; }
-.paper-pl { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.paper-pl__bar { width: 44px; height: 5px; border-radius: var(--r-xs); background: var(--p-sunken); overflow: hidden; }
-.paper-pl__bar span { display: block; height: 100%; }
-.paper-pl__bar span[data-tone='pos'] { background: var(--e-pos); }
-.paper-pl__bar span[data-tone='neg'] { background: var(--e-neg); }
 .paper-side { font: 600 var(--t-meta) / 1 var(--font-mono); letter-spacing: var(--tracking-label); }
 .paper-side[data-side='buy'] { color: var(--e-pos); }
 .paper-side[data-side='sell'] { color: var(--e-neg); }

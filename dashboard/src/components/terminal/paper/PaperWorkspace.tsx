@@ -10,19 +10,28 @@
  * reader will have no way to tell which of the two is wrong.
  *
  * The word PAPER is not a badge in a corner. It is in the heading, in the
- * account line, on the positions, on the orders, and on every action that
- * could be mistaken for an instruction to a real broker. There is no
+ * account line, on the trade ticket, on its confirmation and on every action
+ * that could be mistaken for an instruction to a real broker. There is no
  * arrangement of this screen that leaves someone unsure which environment
  * they are in.
+ *
+ * It is also where orders are placed. The ticket beside the book starts from a
+ * symbol, and every position has a Buy and a Sell that fill it in. Those are
+ * conveniences for typing, not shortcuts past the broker: an order still goes
+ * through the same preview and the same explicit confirmation as one placed
+ * from a company page.
  */
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import PaperGates from './PaperGates'
+import TradeTicket, { LIVE_API, type TradeApi } from './TradeTicket'
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
 
-import { EmptyLine, Panel, StateBlock, Status, Value } from '@/components/system'
+import { StateBlock, Status, Value } from '@/components/system'
+import { clearAuthResourceCache } from '@/lib/auth-resource'
 import {
+  cancelOrder,
   fetchPaperAccess, fetchPaperAccount, fetchPaperOrders, fetchPaperPositions, fetchPaperStatus,
   money, type PaperAccount, type PaperOrder, type PaperPosition, type PaperStatus,
 } from '@/lib/paper'
@@ -41,7 +50,7 @@ type WorkspaceState =
       orders: PaperOrder[]
     }
 
-/** On every state of this screen, so no arrangement leaves the environment in doubt. */
+/** On every closed state of this screen, so none leaves the environment in doubt. */
 function Ribbon({ detail }: { detail?: string }) {
   return (
     <p className="paper-ribbon" role="note">
@@ -51,8 +60,23 @@ function Ribbon({ detail }: { detail?: string }) {
   )
 }
 
+/** How long after an order the book is read again: a market order fills a moment later. */
+const SETTLE_MS = 2500
+
 export default function PaperWorkspace() {
   const [state, setState] = useState<WorkspaceState>({ at: 'loading' })
+  const [refreshing, setRefreshing] = useState(false)
+  const [syncError, setSyncError] = useState<string | null>(null)
+  const mounted = useRef(true)
+  const settleTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      window.clearTimeout(settleTimer.current)
+    }
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -106,6 +130,38 @@ export default function PaperWorkspace() {
     void load()
     return () => { alive = false }
   }, [])
+
+  /**
+   * Read the book again without leaving it. A failure keeps what is on screen
+   * and says so; replacing a working desk with an error because a refresh
+   * missed would hide the very orders someone just placed.
+   */
+  const reread = useCallback(async () => {
+    setRefreshing(true)
+    try {
+      clearAuthResourceCache()
+      const [account, positions, orders] = await Promise.all([
+        fetchPaperAccount(), fetchPaperPositions(), fetchPaperOrders(),
+      ])
+      if (!mounted.current) return
+      setState((s) => (s.at === 'ready'
+        ? { at: 'ready', account: account.account, positions: positions.positions, orders: orders.orders }
+        : s))
+      setSyncError(null)
+    } catch (error) {
+      if (mounted.current) {
+        setSyncError(error instanceof Error ? error.message : 'The broker did not answer.')
+      }
+    } finally {
+      if (mounted.current) setRefreshing(false)
+    }
+  }, [])
+
+  const settle = useCallback(() => {
+    void reread()
+    window.clearTimeout(settleTimer.current)
+    settleTimer.current = window.setTimeout(() => { void reread() }, SETTLE_MS)
+  }, [reread])
 
   if (state.at === 'loading') {
     return <><Ribbon /><StateBlock state="waking" title="Reading the paper account" /></>
@@ -187,19 +243,145 @@ export default function PaperWorkspace() {
   }
 
   return (
-    <>
-      <Ribbon detail="orders are placed by hand from a company workspace" />
-      <AccountBand account={state.account} />
-      <Positions positions={state.positions} />
-      <Orders orders={state.orders} />
-      <PaperGates who="open" where="open" />
-    </>
+    <PaperDesk
+      account={state.account}
+      positions={state.positions}
+      orders={state.orders}
+      onChanged={settle}
+      onRefresh={() => { void reread() }}
+      refreshing={refreshing}
+      syncError={syncError}
+    />
+  )
+}
+
+/* ── the desk ────────────────────────────────────────────────────────────── */
+
+/** What the ticket is filled in with when a row's Buy or Sell is pressed. */
+interface Seed {
+  nonce: number
+  symbol: string
+  side: 'buy' | 'sell'
+  qty?: string
+}
+
+type Tab = 'positions' | 'orders'
+
+/**
+ * The account, the book and the ticket on one screen.
+ *
+ * Presentational on purpose: it is handed what the broker reported and the
+ * functions that change it, so the same component renders from a preview with
+ * fixtures and from the live page.
+ */
+export function PaperDesk({
+  account, positions, orders, onChanged, onRefresh, refreshing = false, syncError = null,
+  api = LIVE_API, cancel = cancelOrder,
+}: {
+  account: PaperAccount
+  positions: PaperPosition[]
+  orders: PaperOrder[]
+  /** Called after an order is placed or cancelled, so the book can be read again. */
+  onChanged: () => void
+  onRefresh: () => void
+  refreshing?: boolean
+  syncError?: string | null
+  api?: TradeApi
+  cancel?: (orderId: string) => Promise<unknown>
+}) {
+  const [tab, setTab] = useState<Tab>('positions')
+  const [seed, setSeed] = useState<Seed>({ nonce: 0, symbol: '', side: 'buy' })
+  const asideRef = useRef<HTMLElement>(null)
+  const ids = useId()
+
+  const trade = (symbol: string, side: 'buy' | 'sell', qty?: string) => {
+    setSeed((s) => ({ nonce: s.nonce + 1, symbol, side, qty }))
+    // On a narrow screen the ticket sits above the book, so a button down the
+    // page has to bring it back into view or it appears to do nothing.
+    window.requestAnimationFrame(() => {
+      const aside = asideRef.current
+      if (!aside) return
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      aside.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' })
+      aside.focus({ preventScroll: true })
+    })
+  }
+
+  const tabs: { id: Tab; label: string; count: number }[] = [
+    { id: 'positions', label: 'Positions', count: positions.length },
+    { id: 'orders', label: 'Orders', count: orders.length },
+  ]
+
+  const onTabKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    e.preventDefault()
+    const next: Tab = tab === 'positions' ? 'orders' : 'positions'
+    setTab(next)
+    document.getElementById(`${ids}-${next}`)?.focus()
+  }
+
+  return (
+    <div className="desk">
+      <AccountBand account={account} positionCount={positions.length} />
+
+      <section className="desk__book" aria-label="Paper book">
+        <div className="desk__bar">
+          <div className="sys-tabs desk__tabs" role="tablist" aria-label="Paper book">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                id={`${ids}-${t.id}`}
+                type="button"
+                role="tab"
+                className="sys-tab"
+                aria-selected={tab === t.id}
+                aria-controls={`${ids}-panel`}
+                tabIndex={tab === t.id ? 0 : -1}
+                onClick={() => setTab(t.id)}
+                onKeyDown={onTabKey}
+              >
+                {t.label} <span className="sys-tab__count">{t.count}</span>
+              </button>
+            ))}
+          </div>
+          <div className="desk__sync">
+            {syncError ? <span className="desk__sync-err" role="status">Could not refresh. Showing the last read.</span> : null}
+            <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={onRefresh} disabled={refreshing}>
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </div>
+        </div>
+
+        <div
+          id={`${ids}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${ids}-${tab}`}
+          className="desk__panel"
+        >
+          {tab === 'positions'
+            ? <Positions positions={positions} onTrade={trade} />
+            : <Orders orders={orders} cancel={cancel} onChanged={onChanged} />}
+        </div>
+      </section>
+
+      <aside className="desk__aside" ref={asideRef} tabIndex={-1} aria-label="Place a paper order">
+        <TradeTicket
+          key={seed.nonce}
+          api={api}
+          buyingPower={money(account.buying_power)}
+          initialSymbol={seed.symbol}
+          initialSide={seed.side}
+          initialQty={seed.qty}
+          onPlaced={() => { setTab('orders'); onChanged() }}
+        />
+      </aside>
+    </div>
   )
 }
 
 /* ── account ─────────────────────────────────────────────────────────────── */
 
-function AccountBand({ account: a }: { account: PaperAccount }) {
+function AccountBand({ account: a, positionCount }: { account: PaperAccount; positionCount: number }) {
   const equity = money(a.equity)
   const last = money(a.last_equity)
   /* The broker reports both today's equity and yesterday's close. The
@@ -209,153 +391,203 @@ function AccountBand({ account: a }: { account: PaperAccount }) {
   const dayPct = dayChange !== null && last ? (dayChange / last) * 100 : null
 
   return (
-    <section className="paper" aria-label="Paper account">
-      <div className="paper__head">
-        <h2 className="paper__title">Paper account</h2>
-        <Status state="live" label="PAPER · ALPACA" />
-        <span className="paper__note">simulated capital — no real money</span>
-      </div>
+    <section className="acct" aria-label="Paper account">
+      <header className="acct__head">
+        <h2 className="acct__title">Paper account</h2>
+        <Status state="paper" label="PAPER · ALPACA" />
+        <span className="acct__note">simulated capital · no real money</span>
+        <span className="acct__state">
+          {a.status ? `Account ${a.status.toLowerCase()}` : <span className="band__none">status not reported</span>}
+        </span>
+      </header>
 
-      <div className="paper__equity">
-        <div className="paper__big">
-          <Value value={equity} kind="currency" />
+      <div className="acct__hero">
+        <div className="acct__lead">
+          <span className="acct__k">Equity</span>
+          <span className="acct__big"><Value value={equity} kind="currency" /></span>
         </div>
-        <div className="paper__delta">
-          <span className="k">since yesterday</span>
-          <span className="v">
+        <div className="acct__lead">
+          <span className="acct__k">Since yesterday&apos;s close</span>
+          <span className="acct__day">
             <Value value={dayChange} kind="currency" signed tone />
             {dayPct !== null ? (
-              <span className="paper__pct"><Value value={dayPct} kind="percent" digits={2} signed tone /></span>
+              <span className="acct__pct"><Value value={dayPct} kind="percent" digits={2} signed tone /></span>
             ) : null}
           </span>
         </div>
       </div>
 
-      <dl className="band__facts">
+      <dl className="acct__stats">
         <Fact k="Cash"><Value value={money(a.cash)} kind="currency" /></Fact>
         <Fact k="Buying power"><Value value={money(a.buying_power)} kind="currency" /></Fact>
         <Fact k="Portfolio value"><Value value={money(a.portfolio_value)} kind="currency" /></Fact>
-        <Fact k="Status">{a.status ?? <span className="band__none">not reported</span>}</Fact>
+        <Fact k="Open positions"><Value value={positionCount} kind="count" digits={0} /></Fact>
       </dl>
     </section>
   )
 }
 
 function Fact({ k, children }: { k: string; children: React.ReactNode }) {
-  return <div className="band__fact"><dt>{k}</dt><dd>{children}</dd></div>
+  return <div className="acct__fact"><dt>{k}</dt><dd>{children}</dd></div>
+}
+
+/** A share count as the broker gave it: whole when whole, never rounded away when fractional. */
+function Qty({ value }: { value: number | null }) {
+  return <Value value={value} kind="count" digits={value !== null && !Number.isInteger(value) ? 4 : 0} />
 }
 
 /* ── positions ───────────────────────────────────────────────────────────── */
 
-function Positions({ positions }: { positions: PaperPosition[] }) {
+function Positions({
+  positions, onTrade,
+}: { positions: PaperPosition[]; onTrade: (symbol: string, side: 'buy' | 'sell', qty?: string) => void }) {
   if (!positions.length) {
     return (
-      <EmptyLine label="Paper positions">
-        No paper positions. Open a security and use <kbd className="sys-kbd">paper trade</kbd> to
-        place one — it costs nothing and settles nothing.
-      </EmptyLine>
+      <div className="desk__empty">
+        <p className="desk__empty-title">No positions yet</p>
+        <p className="desk__empty-text">
+          Search for a symbol in the ticket and place an order. It costs nothing and settles nothing.
+        </p>
+      </div>
     )
   }
 
+  // Largest first. The broker returns them in no order worth keeping.
+  const rows = [...positions].sort((a, b) => (money(b.market_value) ?? 0) - (money(a.market_value) ?? 0))
+
   // Shares of the book by the broker's own market values; nothing re-priced here.
-  const values = positions.map((p) => Math.abs(money(p.market_value) ?? 0))
+  const values = rows.map((p) => Math.abs(money(p.market_value) ?? 0))
   const total = values.reduce((sum, v) => sum + v, 0)
-  const maxPl = Math.max(0, ...positions.map((p) => Math.abs(money(p.unrealized_plpc) ?? 0)))
 
   return (
-    <Panel title="Paper positions" subtitle={`${positions.length} held`} flush>
-      <div className="sys-scroll-x">
-        <table className="sys-table sys-table--compact paper-pos">
-          <thead>
-            <tr>
-              <th scope="col">Company</th>
-              <th scope="col">Share of book</th>
-              <th scope="col" className="num">Qty</th>
-              <th scope="col" className="num">Avg entry</th>
-              <th scope="col" className="num">Last</th>
-              <th scope="col" className="num">Market value</th>
-              <th scope="col" className="num">Unrealised</th>
-              <th scope="col" className="num">Unrealised %</th>
+    <div className="sys-scroll-x">
+      <table className="sys-table sys-table--compact paper-pos">
+        <thead>
+          <tr>
+            <th scope="col">Company</th>
+            <th scope="col" className="num">% of book</th>
+            <th scope="col" className="num">Qty</th>
+            <th scope="col" className="num">Avg entry</th>
+            <th scope="col" className="num">Last</th>
+            <th scope="col" className="num">Value</th>
+            <th scope="col" className="num">Unrealised</th>
+            <th scope="col" className="num">Unrealised %</th>
+            <th scope="col" className="desk__act-col"><span className="sys-sr-only">Trade</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p, i) => (
+            <tr key={p.symbol}>
+              <td>
+                <CompanyIdentity symbol={p.symbol} size="sm" href={`/company/${encodeURIComponent(p.symbol)}`} />
+              </td>
+              <td className="num">
+                {total > 0 ? (
+                  <span className="sys-num">{((values[i] / total) * 100).toFixed(1)}%</span>
+                ) : <span className="sys-null">—</span>}
+              </td>
+              <td className="num"><Qty value={money(p.qty)} /></td>
+              <td className="num"><Value value={money(p.avg_entry_price)} kind="currency" /></td>
+              <td className="num"><Value value={money(p.current_price)} kind="currency" /></td>
+              <td className="num"><Value value={money(p.market_value)} kind="currency" /></td>
+              <td className="num"><Value value={money(p.unrealized_pl)} kind="currency" signed tone /></td>
+              <td className="num">
+                {/* Alpaca reports this as a fraction. Scaled once, here, at
+                    the one place that knows it is a fraction. */}
+                <Value
+                  value={money(p.unrealized_plpc) !== null ? (money(p.unrealized_plpc) as number) * 100 : null}
+                  kind="percent" digits={2} signed tone
+                />
+              </td>
+              <td className="desk__acts">
+                <button
+                  type="button" className="sys-btn sys-btn--xs"
+                  aria-label={`Buy more ${p.symbol}`}
+                  onClick={() => onTrade(p.symbol, 'buy')}
+                >
+                  Buy
+                </button>
+                <button
+                  type="button" className="sys-btn sys-btn--xs"
+                  aria-label={`Sell ${p.symbol}`}
+                  onClick={() => onTrade(p.symbol, 'sell', p.qty)}
+                >
+                  Sell
+                </button>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {positions.map((p, i) => (
-              <tr key={p.symbol}>
-                <td>
-                  <CompanyIdentity symbol={p.symbol} size="sm" href={`/company/${encodeURIComponent(p.symbol)}`} />
-                </td>
-                <td>
-                  {total > 0 ? (
-                    <span className="paper-share">
-                      <span className="paper-share__bar" aria-hidden><span style={{ width: `${(values[i] / total) * 100}%` }} /></span>
-                      <span className="sys-num">{((values[i] / total) * 100).toFixed(1)}%</span>
-                    </span>
-                  ) : <span className="sys-null">—</span>}
-                </td>
-                <td className="num"><Value value={money(p.qty)} kind="count" digits={0} /></td>
-                <td className="num"><Value value={money(p.avg_entry_price)} kind="currency" /></td>
-                <td className="num"><Value value={money(p.current_price)} kind="currency" /></td>
-                <td className="num"><Value value={money(p.market_value)} kind="currency" /></td>
-                <td className="num"><Value value={money(p.unrealized_pl)} kind="currency" signed tone /></td>
-                <td className="num">
-                  {/* Alpaca reports this as a fraction. Scaled once, here, at
-                      the one place that knows it is a fraction. */}
-                  <span className="paper-pl">
-                    {money(p.unrealized_plpc) !== null && maxPl > 0 ? (
-                      <span className="paper-pl__bar" aria-hidden>
-                        <span
-                          data-tone={(money(p.unrealized_plpc) as number) >= 0 ? 'pos' : 'neg'}
-                          style={{ width: `${(Math.abs(money(p.unrealized_plpc) as number) / maxPl) * 100}%` }}
-                        />
-                      </span>
-                    ) : null}
-                    <Value
-                      value={money(p.unrealized_plpc) !== null ? (money(p.unrealized_plpc) as number) * 100 : null}
-                      kind="percent" digits={2} signed tone
-                    />
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
 /* ── orders ──────────────────────────────────────────────────────────────── */
 
-function Orders({ orders }: { orders: PaperOrder[] }) {
+/** Orders the broker could still fill, and so the only ones that can be cancelled. */
+const OPEN_ORDER = ['new', 'accepted', 'pending_new', 'partially_filled', 'held', 'accepted_for_bidding']
+
+type Cancelling = { id: string; at: 'confirm' | 'working' | 'failed'; reason?: string }
+
+function Orders({
+  orders, cancel, onChanged,
+}: { orders: PaperOrder[]; cancel: (orderId: string) => Promise<unknown>; onChanged: () => void }) {
+  const [pending, setPending] = useState<Cancelling | null>(null)
+
   if (!orders.length) {
-    return <EmptyLine label="Paper orders">No paper orders have been placed from this account.</EmptyLine>
+    return (
+      <div className="desk__empty">
+        <p className="desk__empty-title">No orders yet</p>
+        <p className="desk__empty-text">Orders you place from the ticket appear here with the broker&apos;s own status.</p>
+      </div>
+    )
+  }
+
+  const run = (id: string) => {
+    setPending({ id, at: 'working' })
+    cancel(id)
+      .then(() => { setPending(null); onChanged() })
+      .catch((e: Error) => setPending({ id, at: 'failed', reason: e.message }))
   }
 
   return (
-    <Panel title="Paper orders" subtitle={`${orders.length} most recent`} flush>
-      <div className="sys-scroll-x">
-        <table className="sys-table sys-table--compact">
-          <thead>
-            <tr>
-              <th scope="col">Placed</th>
-              <th scope="col">Symbol</th>
-              <th scope="col">Side</th>
-              <th scope="col" className="num">Qty</th>
-              <th scope="col" className="num">Filled</th>
-              <th scope="col" className="num">Fill price</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((o) => (
+    <div className="sys-scroll-x">
+      <table className="sys-table sys-table--compact">
+        <thead>
+          <tr>
+            <th scope="col">Placed (UTC)</th>
+            <th scope="col">Symbol</th>
+            <th scope="col">Side</th>
+            <th scope="col">Type</th>
+            <th scope="col" className="num">Qty</th>
+            <th scope="col" className="num">Filled</th>
+            <th scope="col" className="num">Fill price</th>
+            <th scope="col">Status</th>
+            <th scope="col" className="desk__act-col"><span className="sys-sr-only">Cancel</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((o) => {
+            const open = OPEN_ORDER.includes((o.status ?? '').toLowerCase())
+            const mine = pending?.id === o.id ? pending : null
+            return (
               <tr key={o.id}>
-                <td className="sys-meta">{(o.submitted_at ?? o.created_at ?? '').slice(0, 19).replace('T', ' ')}</td>
+                <td className="sys-meta">{(o.submitted_at ?? o.created_at ?? '').slice(0, 16).replace('T', ' ')}</td>
                 <td>
                   <CompanyIdentity symbol={o.symbol} size="sm" href={`/company/${encodeURIComponent(o.symbol)}`} />
                 </td>
                 <td>{o.side ? <span className="paper-side" data-side={o.side.toLowerCase()}>{o.side.toUpperCase()}</span> : '—'}</td>
-                <td className="num"><Value value={money(o.qty)} kind="count" digits={0} /></td>
-                <td className="num"><Value value={money(o.filled_qty)} kind="count" digits={0} /></td>
+                <td>
+                  {o.type ? (
+                    <span className="desk__type">
+                      {o.type.replace(/_/g, ' ')}
+                      {money(o.limit_price) !== null ? <> @ <Value value={money(o.limit_price)} kind="currency" /></> : null}
+                    </span>
+                  ) : <span className="sys-null">—</span>}
+                </td>
+                <td className="num"><Qty value={money(o.qty)} /></td>
+                <td className="num"><Qty value={money(o.filled_qty)} /></td>
                 <td className="num">
                   {/* Absent until the broker reports a fill. An unfilled order
                       has no fill price, and showing the last trade here would
@@ -363,12 +595,46 @@ function Orders({ orders }: { orders: PaperOrder[] }) {
                   <Value value={money(o.filled_avg_price)} kind="currency" />
                 </td>
                 <td><OrderStatus status={o.status} /></td>
+                <td className="desk__acts">
+                  {!open ? null : mine?.at === 'confirm' || mine?.at === 'working' ? (
+                    <>
+                      <button
+                        type="button" className="sys-btn sys-btn--xs sys-btn--primary"
+                        disabled={mine.at === 'working'}
+                        aria-label={`Confirm cancelling the ${o.symbol} order`}
+                        onClick={() => run(o.id)}
+                      >
+                        {mine.at === 'working' ? 'Cancelling…' : 'Cancel order'}
+                      </button>
+                      <button
+                        type="button" className="sys-btn sys-btn--xs"
+                        disabled={mine.at === 'working'}
+                        onClick={() => setPending(null)}
+                      >
+                        Keep
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button" className="sys-btn sys-btn--xs"
+                        aria-label={`Cancel the ${o.symbol} order`}
+                        onClick={() => setPending({ id: o.id, at: 'confirm' })}
+                      >
+                        Cancel
+                      </button>
+                      {mine?.at === 'failed' ? (
+                        <span className="desk__cancel-err" role="status">{mine.reason ?? 'The broker refused.'}</span>
+                      ) : null}
+                    </>
+                  )}
+                </td>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

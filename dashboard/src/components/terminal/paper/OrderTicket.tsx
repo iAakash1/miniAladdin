@@ -204,7 +204,7 @@ export default function OrderTicket({
 
 /* ── review ──────────────────────────────────────────────────────────────── */
 
-function Review({
+export function Review({
   preview, symbol, placing, thesis, onBack, onPlace,
 }: {
   preview: OrderPreview
@@ -280,7 +280,14 @@ function Review({
 
 /* ── result ──────────────────────────────────────────────────────────────── */
 
-function Placed({ order, symbol, hadThesis }: { order: PaperOrder; symbol: string; hadThesis: boolean }) {
+/**
+ * The broker's reply to a placed order. `onAnother` is for a surface that is
+ * already the paper account: there, a link back to the account would be a link
+ * to the page being read, so the next action is another order instead.
+ */
+export function Placed({
+  order, symbol, hadThesis, onAnother,
+}: { order: PaperOrder; symbol: string; hadThesis: boolean; onAnother?: () => void }) {
   return (
     <div className="ticket__body">
       <div className="ticket__summary">
@@ -312,7 +319,11 @@ function Placed({ order, symbol, hadThesis }: { order: PaperOrder; symbol: strin
       </p>
 
       <div className="ticket__acts">
-        <a className="sys-btn" href="/terminal/paper">open the paper account</a>
+        {onAnother ? (
+          <button type="button" className="sys-btn" onClick={onAnother}>place another order</button>
+        ) : (
+          <a className="sys-btn" href="/terminal/paper">open the paper account</a>
+        )}
       </div>
     </div>
   )
