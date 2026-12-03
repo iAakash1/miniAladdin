@@ -202,6 +202,14 @@ _ENTRIES: tuple[ProviderInfo, ...] = (
         licence_review=True,
     ),
     ProviderInfo(
+        "newsapi_ai", "NewsAPI.ai", "news", "commercial", "eventregistry.org/api/v1 (HTTPS JSON)",
+        "not_located",
+        notes=(
+            "A different service from NewsAPI (newsapi.org). Its terms and the limits of its free "
+            "plan have not been read, so permitted use is unverified."
+        ),
+    ),
+    ProviderInfo(
         "gnews", "GNews", "news", "commercial", "gnews.io/api/v4 (HTTPS JSON)", "not_located",
     ),
     ProviderInfo(

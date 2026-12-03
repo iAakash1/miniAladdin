@@ -1,6 +1,6 @@
 """
-News vendors: NewsAPI (delegates to the existing client), GNews, Yahoo RSS
-(keyless anchor).
+News vendors: NewsAPI (newsapi.org), NewsAPI.ai (Event Registry), GNews,
+Marketaux, Yahoo RSS (keyless anchor).
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 import logging
 import math
 import os
+import re
 import time
 from typing import Optional
 
@@ -279,6 +280,93 @@ class MarketauxVendor(VendorClient):
             )
 
         return _headlines_or_failure(self, "news", rows[:limit], make_headline)
+
+
+#: Words that end a company's legal name and are never how a story names it.
+_CORPORATE_SUFFIX = re.compile(
+    r"[\s,]+(?:inc|incorporated|corp|corporation|co|company|ltd|limited|plc|llc|"
+    r"holdings?|group|n\.?v|s\.?a|ag)\.?$",
+    re.IGNORECASE,
+)
+
+
+class NewsApiAiVendor(VendorClient):
+    """NewsAPI.ai (Event Registry): a different service from newsapi.org.
+
+    The key travels in the request body, never in the URL, so it cannot end up
+    in a logged address or an error message that quotes one.
+    """
+
+    NAME = "newsapi_ai"
+    KEY_ENV = "NEWSAPI_AI_KEY"
+    # Usage is metered in tokens on this service, so the pace is kept gentle.
+    DEFAULT_RPM = 6
+    BASE = "https://eventregistry.org/api/v1/article/getArticles"
+
+    @staticmethod
+    def _search_terms(query: str, company_name: str) -> list[str]:
+        """What a story about this company is likely to say, plus 'stock'.
+
+        A bare ticker is ambiguous ("T", "V"), so the company's name leads when
+        there is one; 'stock' keeps the result about the market and not about
+        the word.
+        """
+        name = _CORPORATE_SUFFIX.sub("", company_name.strip()).strip(" ,.") if company_name else ""
+        return [name or query.strip(), "stock"]
+
+    def get_news(
+        self,
+        query: str,
+        company_name: str = "",
+        limit: int = 12,
+    ) -> Optional[list[NewsHeadline]]:
+        if not query.strip():
+            return None
+        data = self._post_json(
+            self.BASE,
+            {
+                "action": "getArticles",
+                "keyword": self._search_terms(query, company_name),
+                "keywordOper": "and",
+                "lang": "eng",
+                "dateStart": (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d"),
+                "dataType": ["news"],
+                "isDuplicateFilter": "skipDuplicates",
+                "articlesPage": 1,
+                "articlesCount": min(max(limit, 1), 20),
+                "articlesSortBy": "date",
+                "resultType": "articles",
+                "apiKey": self.api_key,
+            },
+            operation="news",
+            expect=dict,
+        )
+
+        def make_headline(article: dict) -> Optional[NewsHeadline]:
+            title = _text(article.get("title")).strip()
+            if not title:
+                return None
+            source = article.get("source")
+            publisher = source.get("title") if isinstance(source, dict) else source
+            authors = article.get("authors")
+            first_author = authors[0].get("name") if (
+                isinstance(authors, list) and authors and isinstance(authors[0], dict)
+            ) else None
+            return NewsHeadline(
+                title=title,
+                source=_text(publisher) or "NewsAPI.ai",
+                url=_text(article.get("url")),
+                published_at=_text(article.get("dateTimePub") or article.get("dateTime")),
+                summary=_text(article.get("body"))[:280],
+                image_url=_text(article.get("image")),
+                author=_text(first_author),
+            )
+
+        articles = data.get("articles")
+        results = articles.get("results") if isinstance(articles, dict) else None
+        return _headlines_or_failure(
+            self, "news", results[:limit] if isinstance(results, list) else results, make_headline,
+        )
 
 
 class YahooRssVendor(VendorClient):

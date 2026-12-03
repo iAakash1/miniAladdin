@@ -834,6 +834,8 @@ reason. The ones that came from a measured failure rather than a preference:
 | `ANALYST_SNAPSHOT_DIR` | optional | Best-effort analyst snapshot path; defaults to writable `/tmp` on Cloud Run |
 | `POLYGON_API_KEY` · `FINNHUB_API_KEY` · `TWELVEDATA_API_KEY` · `FMP_API_KEY` · `MARKETSTACK_API_KEY` · `GNEWS_API_KEY` · `TAVILY_API_KEY` · `EXA_API_KEY` | optional | Extra vendors in the provider chains — each self-disables when absent |
 | `MARKETAUX_API_KEY` · `OPENFIGI_API_KEY` | optional | Entity news; composite-FIGI instrument identity (provenance only) |
+| `MARKETAUX_API_KEY_FALLBACK` | optional | A second Marketaux key, asked only when the first key reports its usage spent (HTTP 402 or 429); a spent key is left alone for thirty minutes |
+| `NEWSAPI_AI_KEY` | optional | NewsAPI.ai (Event Registry), a different service from NewsAPI above. A standby news source, asked when one of the three preferred sources is down or throttled |
 | `BEA_API_KEY` · `EIA_API_KEY` | optional | Official GDP fallback for FRED; monthly WTI energy context |
 | `OPENFDA_API_KEY` | optional | FDA recalls on the Filings tab, asked only for SEC-classified healthcare registrants |
 

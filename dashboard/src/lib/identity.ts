@@ -132,6 +132,7 @@ const PROVIDER_DOMAINS: Record<string, string> = {
   yfinance: 'finance.yahoo.com',
   yahoo_rss: 'finance.yahoo.com',
   newsapi: 'newsapi.org',
+  newsapi_ai: 'newsapi.ai',
   gnews: 'gnews.io',
   tavily: 'tavily.com',
   exa: 'exa.ai',

@@ -65,7 +65,9 @@ from src.providers.vendors.massive_vendor import MassiveVendor
 from src.providers.vendors.macro_vendors import (
     BeaVendor, BlsVendor, EcbVendor, EiaVendor, TreasuryFiscalVendor, WorldBankVendor,
 )
-from src.providers.vendors.news_vendors import GNewsVendor, MarketauxVendor, NewsApiVendor, YahooRssVendor
+from src.providers.vendors.news_vendors import (
+    GNewsVendor, MarketauxVendor, NewsApiAiVendor, NewsApiVendor, YahooRssVendor,
+)
 from src.providers.vendors.openfigi_vendor import OpenFigiVendor
 from src.providers.vendors.record_vendors import (
     ClinicalTrialsVendor, FederalRegisterVendor, OpenFdaVendor,
@@ -423,6 +425,9 @@ class NewsProvider:
         self.newsapi = NewsApiVendor()
         self.gnews = GNewsVendor()
         self.marketaux = MarketauxVendor()
+        # A standby: it sits after the three sources the fan-out prefers, so it
+        # is asked when one of them is down or throttled rather than alongside.
+        self.newsapi_ai = NewsApiAiVendor()
         self.yahoo_rss = YahooRssVendor()
         self.tavily = TavilyVendor()
         # Tiingo carries tags and a ticker list the other news vendors do not,
@@ -437,7 +442,7 @@ class NewsProvider:
 
     @property
     def vendors(self):
-        return [self.newsapi, self.gnews, self.marketaux, self.yahoo_rss, self.tavily,
+        return [self.newsapi, self.gnews, self.marketaux, self.newsapi_ai, self.yahoo_rss, self.tavily,
                 self.tiingo, self.alpha_vantage]
 
     def news_evidence(self, symbol: str, company_name: str = "", limit: int = 12) -> list[Evidence]:
@@ -474,6 +479,7 @@ class NewsProvider:
             ChainLink(self.newsapi, lambda: self.newsapi.get_news(symbol, company_name, limit)),
             ChainLink(self.gnews, lambda: self.gnews.get_news(symbol, company_name, limit)),
             ChainLink(self.marketaux, lambda: self.marketaux.get_news(symbol, company_name, limit)),
+            ChainLink(self.newsapi_ai, lambda: self.newsapi_ai.get_news(symbol, company_name, limit)),
             ChainLink(self.yahoo_rss, lambda: self.yahoo_rss.get_news(symbol, company_name, limit)),
             ChainLink(self.tavily, lambda: self.tavily.get_news(symbol, company_name, limit)),
             ChainLink(self.tiingo, lambda: self.tiingo.get_news(symbol, limit)),
