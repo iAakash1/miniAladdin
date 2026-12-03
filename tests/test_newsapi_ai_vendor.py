@@ -77,8 +77,10 @@ def test_the_company_name_leads_and_a_corporate_suffix_is_dropped(monkeypatch):
     vendor, session = _vendor(monkeypatch, _reply({"articles": {"results": []}}))
     vendor.get_news("AAPL", "Apple Inc.")
     body = session.request.call_args.kwargs["json"]
-    assert body["keyword"] == ["Apple", "stock"]
-    assert body["keywordOper"] == "and"
+    assert body["keyword"] == "Apple"
+    # The name must be in the headline, and the story in business news.
+    assert body["keywordLoc"] == "title"
+    assert body["categoryUri"] == "news/Business"
 
 
 @pytest.mark.parametrize("name, expected", [
@@ -86,10 +88,10 @@ def test_the_company_name_leads_and_a_corporate_suffix_is_dropped(monkeypatch):
     ("Exxon Mobil Corp", "Exxon Mobil"),
     ("Alphabet Inc.", "Alphabet"),
     ("Berkshire Hathaway", "Berkshire Hathaway"),
-    ("", "T"),  # no name: the ticker alone, still qualified by 'stock'
+    ("", "T"),  # no name: the ticker alone
 ])
 def test_search_terms(name, expected):
-    assert NewsApiAiVendor._search_terms("T", name) == [expected, "stock"]
+    assert NewsApiAiVendor._search_terms("T", name) == expected
 
 
 def test_the_search_window_is_the_last_week_and_the_count_is_bounded(monkeypatch):
