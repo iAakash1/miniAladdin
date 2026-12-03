@@ -163,7 +163,7 @@ flowchart TB
         end
 
         CHAIN["FallbackChain"]
-        ADAPT["31 vendor adapters"]
+        ADAPT["32 vendor adapters"]
         CACHE["Cache + SingleFlight"]
     end
 
