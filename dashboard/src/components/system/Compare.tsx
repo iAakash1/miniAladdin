@@ -123,7 +123,7 @@ export function Compare({
 }) {
   if (subjects.length < 2) {
     return (
-      <div style={{ padding: 'var(--d-5)', color: 'var(--ink-faint)', fontSize: 'var(--t-meta)', fontFamily: 'var(--font-mono)' }}>
+      <div style={{ padding: 'var(--d-5)', color: 'var(--ink-faint)', fontSize: 'var(--t-meta)', fontFamily: 'var(--font-num)' }}>
         Select at least two to compare.
       </div>
     )
@@ -180,7 +180,7 @@ export function Compare({
                 return (
                   <tr key={f.key}>
                     <td style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--p-panel)' }}>
-                      <span style={{ fontFamily: 'var(--font-mono)' }}>{f.label}</span>
+                      <span style={{ fontFamily: 'var(--font-num)' }}>{f.label}</span>
                       {f.unit ? <span className="sys-meta" style={{ marginLeft: 6 }}>{f.unit}</span> : null}
                     </td>
                     {subjects.map((s) => {

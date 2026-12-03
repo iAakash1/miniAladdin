@@ -192,7 +192,7 @@ export function DataTable<T>({
       </div>
 
       {sorted.length === 0 ? (
-        <div style={{ padding: 'var(--d-5)', color: 'var(--ink-faint)', fontSize: 'var(--t-meta)', fontFamily: 'var(--font-mono)' }}>
+        <div style={{ padding: 'var(--d-5)', color: 'var(--ink-faint)', fontSize: 'var(--t-meta)', fontFamily: 'var(--font-num)' }}>
           {empty ?? (query ? `No row matches “${query}”.` : 'No rows.')}
         </div>
       ) : (

@@ -239,15 +239,21 @@ test('stacking layers are named, and ordered so the right thing is on top', () =
   assert.ok(z.overlay > z.toast, 'the palette is above a toast')
 })
 
-test('every class that sets figures in mono does so the same way', () => {
-  // `.num` (493 uses) drew a plain zero with display tracking while `.sys-num`
-  // drew a slashed one with none, so the same 0 changed shape between panels
-  // and a column mixing the two drifted by a fraction of a pixel per digit.
+test('figures are set one way and machine identifiers another', () => {
+  // A figure is part of the interface, so it is set in the interface face with
+  // tabular digits; mono is kept for ids, hashes and keys, where a slashed zero
+  // tells 0 from O. `.num` and `.sys-num` once disagreed and a column mixing
+  // them drifted by a fraction of a pixel per digit.
   const css = ['app/globals.css', 'styles/system.css'].map((f) => code(join(SRC, f))).join('\n')
-  for (const cls of ['num', 'mono', 'sys-num', 'sys-mono']) {
-    const rules = [...css.matchAll(new RegExp(`(?:^|[,\\s])\\.${cls}\\s*(?:,[^{]*)?\\{([^}]*)\\}`, 'gm'))].map((m) => m[1]).join(';')
-    assert.match(rules, /font-family:\s*var\(--font-mono\)/, `.${cls} is not set in the mono face`)
-    assert.match(rules, /tabular-nums slashed-zero/, `.${cls} lacks tabular, slashed-zero figures`)
-    assert.doesNotMatch(rules, /letter-spacing/, `.${cls} tracks its figures`)
+  const body = (cls: string) =>
+    [...css.matchAll(new RegExp(`(?:^|[,\\s])\\.${cls}\\s*(?:,[^{]*)?\\{([^}]*)\\}`, 'gm'))].map((m) => m[1]).join(';')
+  for (const cls of ['num', 'sys-num']) {
+    assert.match(body(cls), /font-family:\s*var\(--font-num\)/, `.${cls} is not set in the figure face`)
+    assert.match(body(cls), /tabular-nums/, `.${cls} lacks tabular figures`)
+    assert.doesNotMatch(body(cls), /letter-spacing/, `.${cls} tracks its figures`)
+  }
+  for (const cls of ['mono', 'sys-mono']) {
+    assert.match(body(cls), /font-family:\s*var\(--font-mono\)/, `.${cls} is not set in the mono face`)
+    assert.match(body(cls), /tabular-nums slashed-zero/, `.${cls} lacks slashed zeros`)
   }
 })

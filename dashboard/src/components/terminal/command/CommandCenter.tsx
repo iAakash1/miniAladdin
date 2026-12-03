@@ -93,7 +93,7 @@ export default function CommandCenter() {
       render: (r) => (
         <Link
           href={`/terminal/experiments?id=${r.experiment_id}`}
-          style={{ color: 'inherit', fontFamily: 'var(--font-mono)' }}
+          style={{ color: 'inherit', fontFamily: 'var(--font-num)' }}
           onClick={() => recordVisit({ kind: 'experiment', id: r.experiment_id, label: r.experiment_id })}
         >
           {r.experiment_id}
@@ -172,7 +172,7 @@ export default function CommandCenter() {
                 <tbody>
                   {failedGates.map((g) => (
                     <tr key={g.gate}>
-                      <td style={{ fontFamily: 'var(--font-mono)' }}>{g.gate}</td>
+                      <td style={{ fontFamily: 'var(--font-num)' }}>{g.gate}</td>
                       <td className="num sys-neg">{fmt(g.observed)}</td>
                       <td><span className="sys-meta sys-meta--strong">{g.required}</span></td>
                     </tr>

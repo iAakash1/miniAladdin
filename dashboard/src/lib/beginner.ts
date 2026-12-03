@@ -21,6 +21,7 @@
  * careless label at a time.
  */
 
+import { SIGNAL_CUT_ACTION, SIGNAL_CUT_STRONG } from './signalCuts'
 import { FACTOR_GLOSSARY, type FactorKey } from '@/lib/factorGlossary'
 import type { QuantFactor } from '@/lib/types'
 
@@ -177,8 +178,7 @@ export const DISCLAIMER =
  * tests/test_decision_invariance.py pins the Python values so a change there
  * fails a test rather than silently drifting from this file.
  */
-export const SIGNAL_CUT_ACTION = 0.15
-export const SIGNAL_CUT_STRONG = 0.40
+export { SIGNAL_CUT_ACTION, SIGNAL_CUT_STRONG }
 
 export interface SignalBoundary {
   score: number

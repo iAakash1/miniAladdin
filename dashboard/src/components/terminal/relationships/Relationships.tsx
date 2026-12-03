@@ -306,7 +306,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                             <td>
                               <button
                                 className="sys-btn"
-                                style={{ textTransform: 'none', letterSpacing: 0, fontFamily: 'var(--font-mono)' }}
+                                style={{ textTransform: 'none', letterSpacing: 0, fontFamily: 'var(--font-num)' }}
                                 onClick={() => node && setSelected(node)}
                               >
                                 {node?.label ?? other}

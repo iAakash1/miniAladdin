@@ -61,15 +61,6 @@ export function sectorLabel(sector?: string | null): string {
   return key === 'other' && sector ? sector : LABEL[key]
 }
 
-/** The sector's line glyph alone, for decorative use at large sizes. */
-export function SectorGlyph({ sector, size, className }: { sector?: string | null; size: number; className?: string }) {
-  return (
-    <svg className={className} width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={0.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={ICON[sectorKey(sector)]} />
-    </svg>
-  )
-}
-
 export default function SectorMark({ sector, size = 20, label = false }: {
   sector?: string | null
   size?: number
@@ -79,7 +70,7 @@ export default function SectorMark({ sector, size = 20, label = false }: {
   const key = sectorKey(sector)
   const name = sectorLabel(sector)
   return (
-    <span className="smark" data-sector={key} title={label ? undefined : name}>
+    <span className="smark" title={label ? undefined : name}>
       <span className="smark__plate" style={{ width: size, height: size }} aria-hidden>
         <svg width={Math.round(size * 0.62)} height={Math.round(size * 0.62)} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
           <path d={ICON[key]} />

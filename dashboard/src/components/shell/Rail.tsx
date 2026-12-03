@@ -2,7 +2,7 @@
 
 import { safeDecode } from '@/lib/page-title'
 import Link from 'next/link'
-import { useSyncExternalStore } from 'react'
+import { ViewTransition, useSyncExternalStore } from 'react'
 
 import Icon from '@/components/shell/Icon'
 import { Shortcut } from '@/components/system/Shortcut'
@@ -47,6 +47,12 @@ export default function Rail({
                       aria-current={active ? 'page' : undefined}
                       onClick={onNavigate}
                     >
+                      {active ? (
+                        /* One marker, so going somewhere slides it there. */
+                        <ViewTransition name="rail-mark" share="glide" default="none">
+                          <span className="rail-mark" aria-hidden />
+                        </ViewTransition>
+                      ) : null}
                       <Icon name={item.icon} className="rail-link__icon" />
                       <span className="rail-link__label">{item.label}</span>
                       {item.key ? <kbd className="rail-link__key" aria-hidden>G {item.key.toUpperCase()}</kbd> : null}

@@ -7,7 +7,6 @@ import { profileRef } from './profileRef'
 import Icon from '@/components/shell/Icon'
 import { Inspectable } from '@/components/system'
 import CompanyMark from '@/components/ui/CompanyMark'
-import { SectorGlyph, sectorKey } from '@/components/visual/SectorMark'
 import { saveReport } from '@/lib/persistence'
 import { format } from '@/lib/quantity'
 import { quoteState, type Quote } from '@/lib/security'
@@ -168,8 +167,7 @@ export default function CompanyHeader({
   const site = siteLabel(profile)
 
   return (
-    <header className="cw-head" data-sector={sector ? sectorKey(sector) : undefined}>
-      {sector ? <SectorGlyph sector={sector} size={220} className="cw-head__art" /> : null}
+    <header className="cw-head">
       <div className="cw-id">
         <CompanyMark ticker={symbol} name={name} size={52} />
         <div className="cw-id__text">

@@ -85,7 +85,7 @@ export default function CrossSection({
       render: (r) => (
         <Link
           href={`/company/${encodeURIComponent(r.symbol)}`}
-          style={{ color: 'inherit', fontFamily: 'var(--font-mono)' }}
+          style={{ color: 'inherit', fontFamily: 'var(--font-num)' }}
           onClick={() => recordVisit({ kind: 'security', id: r.symbol, label: r.symbol })}
         >{r.symbol}</Link>
       ),
@@ -111,7 +111,7 @@ export default function CrossSection({
       render: (r) => (
         <Link
           href={`/company/${encodeURIComponent(r.symbol)}`}
-          style={{ color: 'inherit', fontFamily: 'var(--font-mono)' }}
+          style={{ color: 'inherit', fontFamily: 'var(--font-num)' }}
           onClick={() => recordVisit({ kind: 'security', id: r.symbol, label: r.symbol })}
         >{r.symbol}</Link>
       ),

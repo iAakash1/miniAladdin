@@ -19,7 +19,7 @@ import {
 } from 'recharts'
 import type { BacktestData } from '@/lib/backtest'
 
-const AXIS_TICK = { fill: 'var(--ink-faint)', fontSize: 'var(--t-micro)', fontFamily: 'var(--font-mono)' }
+const AXIS_TICK = { fill: 'var(--ink-faint)', fontSize: 'var(--t-micro)', fontFamily: 'var(--font-num)' }
 
 interface TooltipRow {
   name: string

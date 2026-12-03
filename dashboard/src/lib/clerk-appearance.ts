@@ -5,11 +5,11 @@
  * dark-theme cyan would fall to 1.3:1 on white). `tests/third-party-theme.test.ts` holds it equal
  * to the token, so it cannot drift back to a colour the product no longer uses.
  */
-export const ACCENT_LITERAL = '#0a7190'
+export const ACCENT_LITERAL = '#326c7d'
 
 /*
  * Clerk theming: the card is rendered CHROMELESS (transparent, no border,
- * no shadow) — the surrounding AuthShell glass panel provides all surface
+ * no shadow) — the surrounding AuthShell panel provides all surface
  * language, in both themes. Element-level styles use CSS variables so the
  * form follows the active theme; Clerk passes them through as inline
  * styles, which resolve against the page's custom properties.
@@ -34,7 +34,7 @@ export const clerkAppearance = {
     // Clerk v7 wraps the card in a cardBox that carries its own default
     // width (400px), border and drop shadow. Left unstyled it renders as a
     // second card that overflows the 420px AuthShell panel — neutralize it
-    // so the glass shell is the only visible surface.
+    // so the shell is the only visible surface.
     cardBox: {
       width: '100%',
       maxWidth: '100%',
@@ -51,10 +51,10 @@ export const clerkAppearance = {
       padding: '8px 4px',
     },
     headerTitle: {
-      fontFamily: "'Newsreader Variable', Georgia, serif",
-      fontWeight: 500,
+      fontFamily: "'Inter Variable', -apple-system, 'Segoe UI', sans-serif",
+      fontWeight: 600,
       fontSize: '1.4rem',
-      letterSpacing: '-0.01em',
+      letterSpacing: '-0.02em',
       color: 'var(--ink)',
     },
     headerSubtitle: { color: 'var(--ink-muted)' },
@@ -69,10 +69,9 @@ export const clerkAppearance = {
     formFieldInput: control,
     formButtonPrimary: {
       background: 'var(--accent)',
-      // The accent lit from above, as on every primary action. Both of its stops clear 4.5:1
-      // against --on-accent in its theme, so the text pairing below still holds.
-      backgroundImage: 'var(--grad-signal)',
-      boxShadow: 'var(--glow-signal)',
+      // Flat, as every primary action is. Clerk paints its own sheen unless told not to.
+      backgroundImage: 'none',
+      boxShadow: 'none',
       border: 'none',
       // The token that pairs with the accent in both themes. A literal white was 2.9:1 on the dark
       // theme's accent, below the 4.5:1 text minimum, on the first button a new visitor presses.

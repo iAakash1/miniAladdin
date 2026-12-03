@@ -14,7 +14,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { ViewTransition, useEffect, useState, type ReactNode } from 'react'
 
 import { type ResearchState } from './index'
 import Palette, { applyStoredDensity, openPalette } from './Palette'
@@ -139,6 +139,9 @@ export default function Workbench({
           ) : null}
 
           <div className="shell-main">
+            {/* The scroll container is what changes between pages, so it is what
+                is faded: the shell around it never moves. */}
+            <ViewTransition enter="page-in" exit="page-out" default="none">
             <div className="ws" id="workspace" data-scroll-root="">
               {header ? (
                 <header className="ws-head" data-width={width}>
@@ -179,6 +182,11 @@ export default function Workbench({
                         title={v.answers}
                       >
                         {v.label}
+                        {active ? (
+                          <ViewTransition name="ws-tab-mark" share="glide" default="none">
+                            <span className="ws-tab__mark" aria-hidden />
+                          </ViewTransition>
+                        ) : null}
                       </Link>
                     )
                   })}
@@ -189,6 +197,7 @@ export default function Workbench({
                 {children}
               </main>
             </div>
+            </ViewTransition>
           </div>
 
           <StatusBar pageFacts={rail} />

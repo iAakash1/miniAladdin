@@ -14,7 +14,7 @@ import { FAMILY_LABEL, FAMILY_ORDER, familyScore, providerSet, signalTone } from
 import { usePriceSeries } from '../useCompany'
 import { useEntitlement } from '@/components/system/Entitlement'
 import CompanyMark from '@/components/ui/CompanyMark'
-import SectorMark, { sectorKey } from '@/components/visual/SectorMark'
+import SectorMark from '@/components/visual/SectorMark'
 import Timeline from '@/components/visual/Timeline'
 import { READING_GAP, currentSectionId, pinnedSection, scrollToSection, stickyInset, workspaceRoot } from '@/lib/section-nav'
 import { ordinal, fmtSigned } from '@/lib/format'
@@ -178,7 +178,7 @@ function Masthead({ a }: { a: Analysis }) {
       a.price !== null ? a.price.toFixed(2) : '—', undefined],
   ]
   return (
-    <header className="rp-title" data-sector={sector ? sectorKey(sector) : undefined}>
+    <header className="rp-title">
       <div className="rp-title__id">
         <CompanyMark ticker={a.ticker} name={a.companyName} size={46} />
         <div className="rp-title__text">

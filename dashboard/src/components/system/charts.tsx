@@ -138,7 +138,7 @@ export function ChartFrame({
           style={{
             height, display: 'flex', alignItems: 'center', justifyContent: 'center',
             border: '1px dashed var(--rule)', color: 'var(--ink-faint)',
-            fontSize: 'var(--t-meta)', fontFamily: 'var(--font-mono)',
+            fontSize: 'var(--t-meta)', fontFamily: 'var(--font-num)',
           }}
         >
           no observations
@@ -386,7 +386,7 @@ export function TimeSeries({
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={py(t)} y2={py(t)} stroke="var(--rule)" strokeWidth={1} />
-            <text x={PAD.left - 5} y={py(t) + 3} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-mono)">
+            <text x={PAD.left - 5} y={py(t) + 3} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">
               {fmtTick(t)}
             </text>
           </g>
@@ -470,14 +470,14 @@ export function TimeSeries({
             window falls and not what the horizontal direction means, which for
             a fold index or a spread sweep is not the same question. */}
         {xLabel ? (
-          <text x={W / 2} y={11} textAnchor="middle" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-mono)">
+          <text x={W / 2} y={11} textAnchor="middle" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">
             {xLabel}{frequency ? ` · ${frequency}` : ''}
           </text>
         ) : null}
-        <text x={PAD.left} y={H - 4} fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-mono)">
+        <text x={PAD.left} y={H - 4} fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">
           {String(labels[0]?.x ?? '')}
         </text>
-        <text x={W - PAD.right} y={H - 4} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-mono)">
+        <text x={W - PAD.right} y={H - 4} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">
           {String(labels[n - 1]?.x ?? '')}
         </text>
         {/* The date, anchored under the hairline rather than centred under the
@@ -497,7 +497,7 @@ export function TimeSeries({
               />
               <text
                 x={cx} y={H - PAD.bottom + 12} textAnchor="middle" fontSize={AXIS_FONT}
-                fill="var(--p-panel)" fontFamily="var(--font-mono)"
+                fill="var(--p-panel)" fontFamily="var(--font-num)"
               >
                 {label}
               </text>
@@ -529,7 +529,7 @@ export function TimeSeries({
               <rect x={Math.max(0, PAD.left - 2 - w)} y={y - 6.5} width={w} height={13} fill="var(--p-inverse)" rx={1} />
               <text
                 x={Math.max(0, PAD.left - 2 - w) + w / 2} y={y + 3} textAnchor="middle" fontSize={AXIS_FONT}
-                fill="var(--p-panel)" fontFamily="var(--font-mono)"
+                fill="var(--p-panel)" fontFamily="var(--font-num)"
               >
                 {text}
               </text>
@@ -609,8 +609,8 @@ export function DrawdownChart({ points, height = 150, title = 'Drawdown' }: { po
       <svg ref={measure} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label="drawdown" style={{ display: 'block' }}>
         <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top} y2={PAD.top} stroke="var(--rule-strong)" />
         <path d={area} fill="var(--e-neg)" opacity={0.16} stroke="var(--e-neg)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-        <text x={PAD.left - 5} y={PAD.top + 3} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-mono)">0</text>
-        <text x={PAD.left - 5} y={PAD.top + ih} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-mono)">{fmtTick(trough)}</text>
+        <text x={PAD.left - 5} y={PAD.top + 3} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">0</text>
+        <text x={PAD.left - 5} y={PAD.top + ih} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">{fmtTick(trough)}</text>
       </svg>
     </ChartFrame>
   )
@@ -669,14 +669,14 @@ export function Histogram({
             {/* A rule near the right edge labels itself on its left, so the
                 text is never clipped by the canvas. */}
             {mx(m.at) > W - PAD.right - (m.label.length * GLYPH + 8) ? (
-              <text x={mx(m.at) - 3} y={PAD.top + 9} textAnchor="end" fontSize={AXIS_FONT} fill={m.color ?? 'var(--ink)'} fontFamily="var(--font-mono)">{m.label}</text>
+              <text x={mx(m.at) - 3} y={PAD.top + 9} textAnchor="end" fontSize={AXIS_FONT} fill={m.color ?? 'var(--ink)'} fontFamily="var(--font-num)">{m.label}</text>
             ) : (
-              <text x={mx(m.at) + 3} y={PAD.top + 9} fontSize={AXIS_FONT} fill={m.color ?? 'var(--ink)'} fontFamily="var(--font-mono)">{m.label}</text>
+              <text x={mx(m.at) + 3} y={PAD.top + 9} fontSize={AXIS_FONT} fill={m.color ?? 'var(--ink)'} fontFamily="var(--font-num)">{m.label}</text>
             )}
           </g>
         ))}
-        <text x={PAD.left} y={H - 4} fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-mono)">{fmtTick(lo)}</text>
-        <text x={W - PAD.right} y={H - 4} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-mono)">{fmtTick(hi)}</text>
+        <text x={PAD.left} y={H - 4} fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">{fmtTick(lo)}</text>
+        <text x={W - PAD.right} y={H - 4} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">{fmtTick(hi)}</text>
       </svg>
     </ChartFrame>
   )
@@ -722,14 +722,14 @@ export function Matrix({
             </pattern>
           </defs>
           {labels.map((l, i) => (
-            <text key={`r${l}`} x={gutter - 4} y={gutter + i * cell + cell / 2 + 3} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-muted)" fontFamily="var(--font-mono)">
+            <text key={`r${l}`} x={gutter - 4} y={gutter + i * cell + cell / 2 + 3} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-muted)" fontFamily="var(--font-num)">
               {l.length > 16 ? `${l.slice(0, 15)}…` : l}
             </text>
           ))}
           {labels.map((l, j) => (
             <text
               key={`c${l}`} x={gutter + j * cell + cell / 2} y={gutter - 5}
-              textAnchor="start" fontSize={AXIS_FONT} fill="var(--ink-muted)" fontFamily="var(--font-mono)"
+              textAnchor="start" fontSize={AXIS_FONT} fill="var(--ink-muted)" fontFamily="var(--font-num)"
               transform={`rotate(-60 ${gutter + j * cell + cell / 2} ${gutter - 5})`}
             >
               {l.length > 16 ? `${l.slice(0, 15)}…` : l}
@@ -865,7 +865,7 @@ export function Scatter({
         {niceTicks(ylo, yhi, 4).map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={py(t)} y2={py(t)} stroke="var(--rule)" />
-            <text x={PAD.left - 5} y={py(t) + 3} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-mono)">{fmtTick(t)}</text>
+            <text x={PAD.left - 5} y={py(t) + 3} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">{fmtTick(t)}</text>
           </g>
         ))}
         {xlo < 0 && xhi > 0 ? <line x1={px(0)} x2={px(0)} y1={PAD.top} y2={PAD.top + ih} stroke="var(--rule-strong)" /> : null}

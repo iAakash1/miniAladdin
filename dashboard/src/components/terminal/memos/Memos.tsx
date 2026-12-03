@@ -192,7 +192,7 @@ export default function Memos({ initialId }: { initialId?: string }) {
                       <tr key={`${r.kind}:${r.id}`}>
                         <td style={{ width: 28 }}><span className="pal-glyph">{KINDS[r.kind].glyph}</span></td>
                         <td>
-                          <Link href={objectHref(r)} style={{ color: 'inherit', fontFamily: 'var(--font-mono)' }}>{r.label}</Link>
+                          <Link href={objectHref(r)} style={{ color: 'inherit', fontFamily: 'var(--font-num)' }}>{r.label}</Link>
                         </td>
                         <td><span className="sys-meta sys-meta--strong">{KINDS[r.kind].workspace}</span></td>
                         <td className="num">

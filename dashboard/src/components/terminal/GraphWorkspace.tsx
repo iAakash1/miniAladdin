@@ -508,7 +508,7 @@ export default function GraphWorkspace() {
                             NVIDIA's green over the accent-green node circle
                             was literally invisible — the logo was painting
                             onto its own colour. */}
-                        <circle r={radius - 0.5} fill="#f7f7f8" />
+                        <circle r={radius - 0.5} fill="var(--plate)" />
                         <image
                           href={logoHref(node)}
                           x={-(radius - 0.5)} y={-(radius - 0.5)}

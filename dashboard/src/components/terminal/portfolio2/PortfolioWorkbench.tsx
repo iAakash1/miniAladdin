@@ -146,7 +146,7 @@ export default function PortfolioWorkbench() {
       // Every holding is a link into its own workspace. This is the edge that
       // makes the book part of the object graph rather than a terminal list.
       render: (w) => (
-        <Link href={`/company/${encodeURIComponent(w.symbol)}`} style={{ color: 'inherit', fontFamily: 'var(--font-mono)' }}>
+        <Link href={`/company/${encodeURIComponent(w.symbol)}`} style={{ color: 'inherit', fontFamily: 'var(--font-num)' }}>
           {w.symbol}
         </Link>
       ),
@@ -324,7 +324,7 @@ export default function PortfolioWorkbench() {
                 .filter(([, v]) => typeof v === 'number' || typeof v === 'string')
                 .map(([k, v]) => (
                   <tr key={k}>
-                    <td style={{ fontFamily: 'var(--font-mono)', width: '46%' }}>{k}</td>
+                    <td style={{ fontFamily: 'var(--font-num)', width: '46%' }}>{k}</td>
                     <td className="num" style={{ whiteSpace: 'normal', textAlign: 'left' }}>
                       {typeof v === 'number'
                         ? <Value value={v} digits={2} />
@@ -347,7 +347,7 @@ export default function PortfolioWorkbench() {
               <tbody>
                 {Object.entries(data.cost.breakdown).map(([k, v]) => (
                   <tr key={k}>
-                    <td style={{ fontFamily: 'var(--font-mono)' }}>{k}</td>
+                    <td style={{ fontFamily: 'var(--font-num)' }}>{k}</td>
                     <td className="num">
                       <Value
                         value={typeof v === 'number' ? v : null}
@@ -374,7 +374,7 @@ export default function PortfolioWorkbench() {
                   .filter(([, v]) => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')
                   .map(([k, v]) => (
                     <tr key={k}>
-                      <td style={{ fontFamily: 'var(--font-mono)', width: '52%' }}>{k}</td>
+                      <td style={{ fontFamily: 'var(--font-num)', width: '52%' }}>{k}</td>
                       <td className="num">
                         {typeof v === 'number' ? <Value value={v} digits={4} /> : <span className="sys-meta sys-meta--strong">{String(v)}</span>}
                       </td>

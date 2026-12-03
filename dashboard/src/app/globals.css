@@ -101,10 +101,8 @@ img { max-width: 100%; display: block; }
 }
 
 .eyebrow {
-  font-size: var(--t-meta);
+  font-size: var(--t-small);
   font-weight: 600;
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
   color: var(--accent);
 }
 
@@ -115,10 +113,14 @@ img { max-width: 100%; display: block; }
   max-width: 62ch;
 }
 
-/* Figures: one face, tabular, zero slashed — the same four properties as
-   .sys-num and .sys-mono, so a 0 does not change shape between two panels. */
-.mono,
+/* Figures are set in the interface face with tabular digits, the same as
+   .sys-num, so a 0 does not change shape between two panels. The mono face is
+   for machine identifiers only: ids, hashes, code and keys, as .sys-mono. */
 .num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums slashed-zero;
   font-feature-settings: 'zero' 1;
@@ -176,7 +178,8 @@ img { max-width: 100%; display: block; }
 .disclosure > summary::-webkit-details-marker { display: none; }
 .disclosure > summary::after {
   content: '+';
-  font: 400 var(--t-body-lg) / 1 var(--font-mono);
+  font: 400 var(--t-body-lg) / 1 var(--font-num);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-faint);
 }
 .disclosure[open] > summary::after { content: '−'; }
@@ -195,7 +198,7 @@ img { max-width: 100%; display: block; }
 .metric-row dt { font-size: var(--t-small); color: var(--ink-muted); }
 .metric-row dd {
   margin: 0;
-  font: 500 var(--t-body) / 1.2 var(--font-mono);
+  font: 500 var(--t-body) / 1.2 var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 
@@ -525,9 +528,7 @@ img { max-width: 100%; display: block; }
 }
 .mm-map__head {
   padding: 8px 10px;
-  font-size: var(--t-micro);
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
+  font-size: var(--t-meta);
   color: var(--ink-faint);
   border-bottom: 1px solid var(--rule);
 }
@@ -562,9 +563,7 @@ img { max-width: 100%; display: block; }
 .mm-map__muted { font-size: var(--t-meta); color: var(--ink-muted); }
 .mm-map__ma {
   text-align: center;
-  font-size: var(--t-micro);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: var(--t-meta);
   color: var(--e-neg);
   opacity: 0.7;
 }
@@ -583,10 +582,7 @@ img { max-width: 100%; display: block; }
 .auth-shell {
   min-height: 100vh;
   position: relative;
-  background:
-    radial-gradient(1100px 600px at 50% -10%,
-      color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
-    var(--p-base);
+  background: var(--p-base);
 }
 .auth-main {
   min-height: 100svh;
@@ -637,10 +633,8 @@ img { max-width: 100%; display: block; }
   flex-shrink: 0;
   padding: 4px 10px;
   border-radius: var(--r-sm);
-  font-size: var(--t-meta);
+  font-size: var(--t-small);
   font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
   color: var(--ink-faint);
   text-decoration: none;
   transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
@@ -785,9 +779,7 @@ footer a:hover { color: var(--ink) !important; }
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--t-micro);
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
+  font-size: var(--t-meta);
   color: var(--ink-faint);
 }
 /* The state pill sets its own type; it must not inherit the eyebrow's
@@ -829,9 +821,7 @@ footer a:hover { color: var(--ink) !important; }
 
 /* cards */
 .ws-section {
-  font-size: var(--t-meta);
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
+  font-size: var(--t-small);
   color: var(--ink-faint);
   margin: 4px 0 -12px;
   font-weight: 500;
@@ -935,9 +925,7 @@ footer a:hover { color: var(--ink) !important; }
 .page-head__text { min-width: 0; }
 .page-head__eyebrow {
   display: block;
-  font-size: var(--t-micro);
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
+  font-size: var(--t-meta);
   color: var(--ink-faint);
   margin-bottom: 8px;
 }
@@ -1550,9 +1538,7 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   gap: 1px;
 }
 .ctxmenu__head {
-  font-size: var(--t-micro);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: var(--t-meta);
   color: var(--ink-faint);
   padding: 4px 8px 6px;
   border-bottom: 1px solid var(--rule);
@@ -1922,8 +1908,8 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
    parent: with `background` on the <img>, drop-shadow would trace the
    square rather than the mark inside it. */
 .cmark[data-state='ready'] {
-  background: #f7f7f8;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.10);
+  background: var(--plate);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
 }
 /* With the plate painted, the monogram beneath would show through the
    logo's transparent regions as a ghost. */
@@ -1935,7 +1921,7 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   height: 100%;
   object-fit: contain;
   padding: 2px;
-  filter: drop-shadow(0 0 0.6px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.5)) brightness(var(--plate-dim));
   /* Hidden until it has pixels. An <img> whose src is still in flight — or
      is about to 404 into the next provider — would otherwise paint as a bare
      square, which is precisely what a broken mark looks like. `data-state`
@@ -1989,7 +1975,7 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   font-weight: 700;
   color: var(--ink-faint);
 }
-.smark__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.smark__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--plate); filter: brightness(var(--plate-dim)); }
 
 /* ── Confidence bar ────────────────────────────────────────────────────────
    A number the payload already reports, given a length so a column of them
@@ -2450,10 +2436,8 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   box-shadow: inset 0 0 0 1px var(--rule);
 }
 .pf__block-title {
-  font-size: var(--t-meta);
+  font-size: var(--t-small);
   font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
   color: var(--ink-faint);
 }
 .pf__metric { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -2590,10 +2574,8 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   background: var(--p-raised);
 }
 .pf-sum__label {
-  font-size: var(--t-micro);
+  font-size: var(--t-meta);
   font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
   color: var(--ink-faint);
 }
 .pf-sum__value {
@@ -2711,10 +2693,8 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   background: var(--p-raised);
 }
 .pf__bench-label {
-  font-size: var(--t-micro);
+  font-size: var(--t-meta);
   font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
   color: var(--ink-faint);
 }
 .pf__bench-val { font-size: var(--t-value); font-weight: 600; color: var(--ink); }
@@ -2725,10 +2705,8 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 .pf__stat-row { display: flex; gap: 22px; flex-wrap: wrap; }
 .pf__stat { display: flex; flex-direction: column; gap: 1px; }
 .pf__stat-label {
-  font-size: var(--t-micro);
+  font-size: var(--t-meta);
   font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
   color: var(--ink-faint);
 }
 .pf__stat-value { font-size: var(--t-title); font-weight: 600; letter-spacing: var(--tracking-figure); white-space: nowrap; }
@@ -2782,10 +2760,8 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   min-width: 74px;
 }
 .sess__label {
-  font-size: var(--t-micro);
+  font-size: var(--t-meta);
   font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
   color: var(--ink-faint);
 }
 .sess__value { font-size: var(--t-body); font-weight: 600; color: var(--ink); }
@@ -2844,9 +2820,7 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   text-align: left;
   font-weight: 600;
   color: var(--ink-faint);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  font-size: var(--t-meta);
+  font-size: var(--t-small);
   padding: 4px 10px 6px 0;
   border-bottom: 1px solid var(--rule);
   white-space: nowrap;

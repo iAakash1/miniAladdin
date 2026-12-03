@@ -3,9 +3,10 @@
 import { useEffect } from 'react'
 
 /**
- * Sections marked `data-reveal` fade up as they enter the viewport. The
- * stylesheet hides them only once this has armed the page, so a reader
- * without JavaScript, or with reduced motion, sees everything at once.
+ * Marks a `data-reveal` figure as seen when it enters the viewport, so it can
+ * draw itself once. The stylesheet holds a figure back only after this has
+ * armed the page: a reader without JavaScript, or with reduced motion, sees it
+ * finished.
  *
  * It never changes content.
  */

@@ -1,12 +1,18 @@
 /* ─────────────────────────────────────────────────────────────────────────
    OmniSignal design tokens — the single source of truth.
 
-   "Signal": a near-black graphite is the product default, lit by one colour,
-   an electric cyan, that marks the brand, the primary action and the live
-   state. There is no second hue. Light is an explicit choice made with the
+   "Signal": a soft graphite is the product default, with one colour, a pale
+   cyan, that marks the brand, the primary action and whatever the reader has
+   selected. There is no second hue. Light is an explicit choice made with the
    theme toggle (html[data-theme='light']).
 
-   The glow is decoration and emphasis, never data: a value is still read
+   Nothing is at full strength. The ground is charcoal and not black, the ink is
+   a pale grey and not white, and every colour sits at about half the strength it
+   could have, all at a similar lightness, so no one of them shouts. Each was
+   picked in OKLCH and then checked: ink is 14:1 on the page, quiet text at least
+   4.9:1 on every surface.
+
+   Surfaces are flat and structure is drawn with hairlines. A value is read
    from the semantic colours below, which keep 4.5:1 on every surface.
 
    Colour is semantic and restrained:
@@ -25,68 +31,55 @@
   color-scheme: dark;
 
   /* Surfaces */
-  --p-base: #05070a;
-  --p-chrome: #080b0f;
-  --p-panel: #0b0f14;
-  --p-raised: #10151c;
-  --p-sunken: #07090d;
-  --p-hover: #151b24;
-  --p-overlay: #0e131a;
-  --p-inverse: #eef3f8;
+  --p-base: #101315;
+  --p-chrome: #131618;
+  --p-panel: #16191c;
+  --p-raised: #1b1f22;
+  --p-sunken: #0e1012;
+  --p-hover: #212428;
+  --p-overlay: #191c1f;
+  --p-inverse: #dce0e3;
+  /* The light plate a logo sits on. Not white: on a dark page a white square is
+     the loudest thing in the row, and a logo is the least important. */
+  --plate: #dde1e3;
+  --plate-dim: 0.9;
 
   /* Rules */
-  --rule: #1a212b;
-  --rule-strong: #2a3340;
-  --rule-focus: #3ee6ff;
+  --rule: #272b2e;
+  --rule-strong: #383c41;
+  --rule-focus: #94c8d1;
   /* The outline of a control whose boundary is what identifies it (a text
      field, a checkbox): 3:1 against every surface, where --rule-strong is a
      separator and sits near 1.4:1. */
-  --rule-control: #5f6b7a;
+  --rule-control: #697075;
 
   /* Ink */
-  --ink: #eef3f8;
-  --ink-muted: #a9b4c2;
-  --ink-faint: #8794a5;
-  --ink-disabled: #4a5563;
+  --ink: #dce0e3;
+  --ink-muted: #a7adb2;
+  --ink-faint: #8a9298;
+  --ink-disabled: #4e5358;
 
   /* Interaction */
-  --accent: #3ee6ff;
-  --accent-strong: #8cf0ff;
-  --accent-wash: rgb(62 230 255 / 0.1);
+  --accent: #94c8d1;
+  --accent-strong: #b8dee4;
+  --accent-wash: rgb(148 200 209 / 0.09);
   /* Text on an accent fill: the panel colour, which is dark in the dark theme
      and white in the light one, so it clears 4.5:1 on the accent in both. */
   --on-accent: var(--p-panel);
-  --accent-line: rgb(62 230 255 / 0.42);
+  --accent-line: rgb(148 200 209 / 0.4);
 
-  /* The signature: the accent, lit from above. One hue only — the brand
-     mark, the one primary action and the live edge of a panel. */
-  --grad-signal: linear-gradient(180deg, var(--accent-strong), var(--accent));
-  --grad-signal-soft: linear-gradient(180deg, rgb(62 230 255 / 0.14), rgb(62 230 255 / 0.06));
-  --grad-edge: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0) 42%);
-  /* Text on the signature fill: the page ink, 12:1 or better. */
-  --on-signal: var(--p-base);
-  --glow-cyan: 0 0 0 1px rgb(62 230 255 / 0.3), 0 0 24px -8px rgb(62 230 255 / 0.5);
-  --glow-signal: 0 8px 32px -12px rgb(62 230 255 / 0.55);
-  /* Glass: a panel tint that lets the ambient field through, and its edge. */
-  --glass: rgb(11 15 20 / 0.72);
-  --glass-chrome: rgb(8 11 15 / 0.7);
-  --glass-edge: rgb(255 255 255 / 0.08);
-  /* The ambient field behind every page: the accent, very low, and a cool
-     grey for depth. */
-  --aurora-1: rgb(62 230 255 / 0.09);
-  --aurora-2: rgb(150 170 190 / 0.06);
-  --aurora-3: rgb(62 230 255 / 0.05);
-  --grid-line: rgb(255 255 255 / 0.035);
+  /* Chrome that content scrolls beneath: the page colour, nearly opaque. */
+  --glass-chrome: rgb(16 19 21 / 0.88);
 
   /* Semantic */
-  --e-pos: #2ef0a0;
-  --e-neg: #ff6b86;
-  --e-warn: #ffc04d;
-  --e-null: #8a93b8;
+  --e-pos: #89c6a5;
+  --e-neg: #d78e8f;
+  --e-warn: #d6b583;
+  --e-null: #9093a0;
   --e-info: var(--accent);
-  --e-pos-wash: rgb(46 240 160 / 0.1);
-  --e-neg-wash: rgb(255 107 134 / 0.11);
-  --e-warn-wash: rgb(255 192 77 / 0.11);
+  --e-pos-wash: rgb(137 198 165 / 0.09);
+  --e-neg-wash: rgb(215 142 143 / 0.1);
+  --e-warn-wash: rgb(214 181 131 / 0.1);
 
   /* Research state → colour. Governance "blocked" is a constraint, not a
      failure, so it is amber; only failures are red. */
@@ -109,6 +102,10 @@
   /* Type */
   --font-sans: 'Inter Variable', -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* Three voices, and each one says what it is. Sans is the interface and
+     every figure in it (tabular, so columns line up). Serif is a sentence a
+     model wrote. Mono is a machine identifier: an id, a hash, a key. */
+  --font-num: var(--font-sans);
   --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
 
   --t-micro: 10px;
@@ -194,11 +191,11 @@
   --row-normal: 30px;
   --row-relaxed: 36px;
 
-  /* Radius — soft, and consistent */
+  /* Radius — small, and consistent */
   --r-xs: 3px;
   --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 16px;
+  --r-md: 8px;
+  --r-lg: 12px;
 
   /* Shell geometry */
   --topbar-h: 50px;
@@ -210,21 +207,17 @@
   --sticky-inset: 36px;
 
   /* Elevation — overlays only */
-  --shadow-overlay: 0 0 0 1px var(--rule-strong), 0 24px 60px -16px rgb(0 0 0 / 0.8), 0 0 40px -18px rgb(62 230 255 / 0.25);
-  --shadow-drawer: -1px 0 0 var(--rule-strong), -24px 0 64px -24px rgb(0 0 0 / 0.85);
+  --shadow-overlay: 0 0 0 1px var(--rule-strong), 0 24px 60px -20px rgb(0 0 0 / 0.55);
+  --shadow-drawer: -1px 0 0 var(--rule-strong), -24px 0 64px -28px rgb(0 0 0 / 0.6);
 
   /* Motion */
   --t-fast: 100ms;   /* hover, press, focus, colour */
   --t-med: 160ms;    /* state changes: expand, select, reveal */
   --t-slow: 240ms;   /* overlays and larger movement */
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  /* Ambient motion: long, slow and only decorative. Switched off entirely
-     under prefers-reduced-motion. */
-  --t-drift: 26s;
-  --t-sheen: 1100ms;
-  --t-orbit: 14s;
+  --t-trace: 900ms;  /* a line drawing itself, once */
 
-  --backdrop: rgb(3 4 10 / 0.7);
+  --backdrop: rgb(8 10 12 / 0.66);
   --ring: 0 0 0 2px var(--accent-line);
   --edge-hi: none;
   --edge-lo: none;
@@ -243,53 +236,44 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --p-base: #f4f6f8;
-  --p-chrome: #f9fafb;
-  --p-panel: #ffffff;
-  --p-raised: #fafbfc;
-  --p-sunken: #edf0f3;
-  --p-hover: #eef1f4;
-  --p-overlay: #ffffff;
-  --p-inverse: #0e1318;
+  --p-base: #f0f3f4;
+  --p-chrome: #f5f7f7;
+  --p-panel: #fafbfb;
+  --p-raised: #f7f9f9;
+  --p-sunken: #eaedee;
+  --p-hover: #ebeef0;
+  --p-overlay: #fbfcfc;
+  --p-inverse: #252b30;
+  --plate: #ffffff;
+  --plate-dim: 1;
 
-  --rule: #e2e6ea;
-  --rule-strong: #cbd2d9;
-  --rule-focus: #0a7190;
-  --rule-control: #7c8794;
+  --rule: #dbdee1;
+  --rule-strong: #c1c6ca;
+  --rule-focus: #326c7d;
+  --rule-control: #7a8187;
 
-  --ink: #0e1318;
-  --ink-muted: #46505c;
-  --ink-faint: #5b6673;
-  --ink-disabled: #a4adb7;
+  --ink: #252b30;
+  --ink-muted: #484f56;
+  --ink-faint: #5d646b;
+  --ink-disabled: #a6acb1;
 
-  /* The same cyan, deep enough for 4.5:1 text on every light surface. */
-  --accent: #0a7190;
-  --accent-strong: #065f75;
-  --accent-wash: rgb(10 113 144 / 0.08);
-  --accent-line: rgb(10 113 144 / 0.36);
+  /* The same colour, deep enough for 4.5:1 text on every light surface. */
+  --accent: #326c7d;
+  --accent-strong: #235666;
+  --accent-wash: rgb(50 108 125 / 0.08);
+  --accent-line: rgb(50 108 125 / 0.36);
 
-  --grad-signal-soft: linear-gradient(180deg, rgb(10 113 144 / 0.1), rgb(10 113 144 / 0.05));
-  --grad-edge: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 42%);
-  --on-signal: #ffffff;
-  --glow-cyan: 0 0 0 1px rgb(10 113 144 / 0.25), 0 8px 24px -12px rgb(10 113 144 / 0.4);
-  --glow-signal: 0 10px 28px -14px rgb(10 113 144 / 0.5);
-  --glass: rgb(255 255 255 / 0.8);
-  --glass-chrome: rgb(249 250 251 / 0.8);
-  --glass-edge: rgb(14 19 24 / 0.08);
-  --aurora-1: rgb(10 113 144 / 0.07);
-  --aurora-2: rgb(120 140 160 / 0.06);
-  --aurora-3: rgb(10 113 144 / 0.04);
-  --grid-line: rgb(14 19 24 / 0.04);
+  --glass-chrome: rgb(240 243 244 / 0.9);
 
-  --e-pos: #0b7a50;
-  --e-neg: #c0223f;
-  --e-warn: #8a5a00;
-  --e-null: #5c627f;
-  --e-pos-wash: rgb(11 122 80 / 0.08);
-  --e-neg-wash: rgb(192 34 63 / 0.08);
-  --e-warn-wash: rgb(138 90 0 / 0.09);
+  --e-pos: #326e51;
+  --e-neg: #9e4447;
+  --e-warn: #815f2b;
+  --e-null: #606272;
+  --e-pos-wash: rgb(50 110 81 / 0.08);
+  --e-neg-wash: rgb(158 68 71 / 0.08);
+  --e-warn-wash: rgb(129 95 43 / 0.09);
 
-  --backdrop: rgb(18 20 42 / 0.32);
-  --shadow-overlay: 0 0 0 1px var(--rule-strong), 0 20px 48px -18px rgb(30 25 90 / 0.3);
-  --shadow-drawer: -1px 0 0 var(--rule-strong), -24px 0 48px -28px rgb(30 25 90 / 0.3);
+  --backdrop: rgb(37 43 48 / 0.28);
+  --shadow-overlay: 0 0 0 1px var(--rule-strong), 0 20px 48px -22px rgb(37 43 48 / 0.24);
+  --shadow-drawer: -1px 0 0 var(--rule-strong), -24px 0 48px -30px rgb(37 43 48 / 0.24);
 }

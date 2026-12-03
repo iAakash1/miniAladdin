@@ -1,198 +1,159 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
-import { DeterministicConclusion } from '@/components/company/Conclusion'
 import { FAMILY_LABEL, FAMILY_ORDER, factorName } from '@/components/company/derive'
 import Atmosphere from '@/components/marketing/Atmosphere'
+import AuditNote from '@/components/marketing/AuditNote'
+import { HEADLINE } from '@/components/marketing/noteData'
+import LeftOut from '@/components/marketing/LeftOut'
 import LiveMacro from '@/components/marketing/LiveMacro'
-import PipelineFigure from '@/components/marketing/PipelineFigure'
+import OneNumber from '@/components/marketing/OneNumber'
 import ProductTour from '@/components/marketing/ProductTour'
-import RunPreview from '@/components/marketing/RunPreview'
+import WeightRule from '@/components/marketing/WeightRule'
 import { RECORDED_LABEL, recordedAnalysis as run } from '@/components/marketing/recordedRun'
 import MarketNews from '@/components/terminal/home/MarketNews'
+import ScoreWalk from '@/components/visual/ScoreWalk'
 import { FREE_DAILY_LIMIT } from '@/lib/usage'
 
 export const metadata: Metadata = {
   // Inherits the root default title; the template would double the brand here.
   description:
-    'Equity research you can audit: a deterministic engine sets every signal from evidence traced to its provider, and an explanation layer narrates it with citations.',
+    'Stock research you can check. Fixed rules set every signal, every number links to its source, and an AI explains the result but never decides it.',
   alternates: { canonical: '/' },
 }
 
-/** What each family reads, in the words the methodology uses. */
-const FAMILY_READS: Record<string, string> = {
-  momentum: 'Trend persistence across one to twelve months, confirmed by volume and measured against the market.',
-  fundamental: 'What the price pays for earnings, against the sector and the street, and the drift after results.',
-  quality: 'How profitably assets are used, and whether the share count and balance sheet are being diluted.',
-  news: 'The tone of recent company headlines, weighted up around earnings.',
-  reversal: 'Short-term overextension that tends to mean-revert, as a small contrarian counterweight.',
-}
+/** The run's measurements, in the order the families are weighted. */
+const STEPS = FAMILY_ORDER.flatMap((family) =>
+  (run.quant?.factors ?? [])
+    .filter((f) => f.family === family)
+    .map((f, i) => ({ key: f.name, label: factorName(f.name), note: i === 0 ? FAMILY_LABEL[family] : undefined, value: f.contribution })))
 
-/* The claims the product is built on, in the ribbon under the hero. Words,
-   not figures: nothing here could be mistaken for a live value. */
-const CLAIMS = [
-  'Deterministic signals',
-  'Every number traced to its source',
-  'Disagreement shown, never averaged',
-  'Unknown is not zero',
-  'AI explains — it never decides',
+/* A row's two cells, in the order of the columns above it. */
+const PLANS: Array<[what: string, free: string, pro: string]> = [
+  ['Research runs', `${FREE_DAILY_LIMIT} a day`, 'No limit'],
+  ['Signal, evidence and explanation', 'Included', 'Included'],
+  ['Price charts', 'Three months', 'One month to five years'],
+  ['Economic readings', 'Included', 'Included'],
+  ['News', 'Headlines', 'Headlines and full articles'],
 ]
 
 const FAQ = [
   {
     q: 'Does an AI decide the signal?',
-    a: 'No. The signal, confidence and risk level come from a deterministic engine — the same inputs always give the same output. A language model writes the explanation afterwards; it must cite the evidence items it uses, and any section that cites nothing, or quotes a number the evidence does not contain, is withheld. The page says which sections were withheld and which provider and model wrote the rest.',
+    a: 'No. Fixed rules set the signal, the confidence and the risk level. The same inputs always give the same answer. An AI writes the explanation afterwards, and it must name the facts it uses. A passage that names none, or quotes a number that isn’t one of them, is kept back. The page tells you which passages were kept back and which AI wrote the rest.',
   },
   {
     q: 'Where does the data come from?',
-    a: 'Prices, fundamentals and news come from the market-data vendors configured for the deployment; filings come from SEC EDGAR and macro series from FRED. Every run lists which providers answered, which failed and which inputs are missing. A missing input is never filled with an estimate, and a single source is never presented as agreement.',
+    a: 'Prices, company figures and news come from market-data companies. Filings come from the SEC. Economic readings come from FRED, the St. Louis Fed’s database. Every run lists who answered, who didn’t, and what is missing. A missing number is never filled with a guess.',
   },
   {
     q: 'Is this investment advice?',
-    a: 'No. OmniSignal is a research and education tool. It summarizes public data into a structured, repeatable readout; it does not know your situation, and a signal is a summary of evidence, not a recommendation. Decisions and their consequences remain yours.',
+    a: 'No. OmniSignal is a research and learning tool. It turns public data into a report you can check and repeat. It doesn’t know your situation, and a signal is a summary of evidence, not a recommendation. Your decisions stay yours.',
   },
   {
     q: 'Is Pro a subscription?',
-    a: 'No. Pro is a single ₹100 payment through Razorpay that unlocks the paid features on your account. There is no recurring charge and nothing to cancel.',
+    a: 'No. Pro is one ₹100 payment through Razorpay. Nothing renews and there is nothing to cancel.',
   },
 ]
 
 export default function LandingPage() {
   const q = run.quant
-  const byFamily = (family: string) => (q?.factors ?? []).filter((f) => f.family === family).map((f) => factorName(f.name))
 
   return (
     <div className="lp">
-      {/* ── hero ─────────────────────────────────────────────────────── */}
+      {/* ── the headline, written on ruled lines ─────────────────────── */}
       <section className="lp-hero">
-        <div className="lp-container lp-hero__grid">
-          <div className="lp-hero__copy">
-            <p className="lp-eyebrow">Evidence-grounded equity research</p>
-            <h1 className="lp-title">Research you can audit, <em>line by line.</em></h1>
-            <p className="lp-lede">
-              A deterministic engine sets every signal from evidence it can trace to a provider.
-              Disagreements and gaps stay visible. An explanation layer then narrates the result — and
-              has to cite the evidence for every sentence it keeps.
-            </p>
-            <div className="lp-cta">
+        <div className="lp-sheet lp-hero__grid">
+          <h1 className="lp-title">
+            {HEADLINE.map((line, i) => (
+              <span key={line} className="lp-title__line ln">
+                {i === HEADLINE.length - 1 ? <em>{line}</em> : <>{line} </>}
+              </span>
+            ))}
+          </h1>
+          <div className="lp-notes">
+            <p>Fixed rules score every company.<br /> No AI decides the signal.</p>
+            <p>Every number links to its source.<br /> Gaps stay visible.</p>
+            <p className="lp-cta">
               <Link href="/start" prefetch={false} className="lp-btn lp-btn--primary">
                 Open the terminal<span className="lp-btn__arrow" aria-hidden>→</span>
               </Link>
-              <Link href="/#how" className="lp-btn">How a signal is made</Link>
-            </div>
-            <ul className="lp-proof" aria-label="What every run guarantees">
-              <li>Deterministic engine</li>
-              <li>Every figure sourced</li>
-              <li>AI explains, never decides</li>
-            </ul>
-            <p className="lp-fine">Free: {FREE_DAILY_LIMIT} research runs a day, no card required.</p>
-          </div>
-          <div className="lp-stage">
-            <RunPreview />
+              <small>{FREE_DAILY_LIMIT} free runs a day. No card needed.</small>
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="lp-ribbon" aria-label="Principles">
-        <div className="container lp-ribbon__track">
-          <ul className="lp-ribbon__set">
-            {CLAIMS.map((c) => <li key={c}>{c}</li>)}
-          </ul>
-        </div>
-      </section>
+      <div className="lp-sheet">
+        <AuditNote />
+      </div>
 
       <LiveMacro />
 
-      {/* ── how ──────────────────────────────────────────────────────── */}
+      {/* ── one number, traced ───────────────────────────────────────── */}
       <section id="how" className="lp-section">
-        <div className="lp-container">
-          <header className="lp-section__head" data-reveal>
-            <p className="lp-eyebrow">How a run is assembled</p>
-            <h2 className="lp-h2">The signal is fixed before a word is written</h2>
-            <p className="lp-section__lede">
-              Four stages, always in this order. The explanation layer reads the engine’s output; nothing
-              it writes can change it.
-            </p>
+        <div className="lp-sheet">
+          <header className="lp-head">
+            <h2 className="lp-h2">Follow one number <em>all the way down.</em></h2>
+            <p>The note above says momentum is 0.4005. Here is every step behind it, until only daily prices are left.</p>
           </header>
-          <PipelineFigure />
+          <OneNumber />
         </div>
       </section>
 
-      {/* ── product ──────────────────────────────────────────────────── */}
-      <section id="product" className="lp-section lp-section--panel">
-        <div className="lp-container">
-          <header className="lp-section__head" data-reveal>
-            <p className="lp-eyebrow">The company workspace</p>
-            <h2 className="lp-h2">One company, every layer of the evidence</h2>
-            <p className="lp-section__lede">
-              These are the terminal’s own panels, rendered from one recorded production run — not a mock-up.
+      {/* ── the score ────────────────────────────────────────────────── */}
+      <section id="methodology" className="lp-section">
+        <div className="lp-sheet">
+          <header className="lp-head">
+            <h2 className="lp-h2">Fourteen measurements. <em>One score.</em></h2>
+            <p>
+              Each measurement pushes the score up or down. Where it stops decides the signal. The rules are the
+              same for every company, and no AI takes part.
             </p>
+          </header>
+          <WeightRule />
+          <div className="lp-walk" data-reveal>
+            <ScoreWalk
+              steps={STEPS}
+              total={q?.rawScore ?? 0}
+              verdict={run.verdict}
+              label={`How ${STEPS.length} measurements add up to Apple’s score`}
+              numbered
+            />
+          </div>
+          <p className="lp-note">
+            {RECORDED_LABEL}. Momentum was scaled by {q?.macroGate.toFixed(2)} for the state of the economy; no other group is.
+          </p>
+        </div>
+      </section>
+
+      {/* ── what is missing ──────────────────────────────────────────── */}
+      <section className="lp-section">
+        <div className="lp-sheet">
+          <header className="lp-head">
+            <h2 className="lp-h2">What it doesn’t know, <em>it says.</em></h2>
+            <p>The same run, the other way round: what it asked for and didn’t get, and what it wrote and then kept back.</p>
+          </header>
+          <LeftOut />
+        </div>
+      </section>
+
+      {/* ── the terminal ─────────────────────────────────────────────── */}
+      <section id="product" className="lp-section">
+        <div className="lp-sheet">
+          <header className="lp-head">
+            <h2 className="lp-h2">The same evidence, <em>in the terminal.</em></h2>
+            <p>These are the terminal’s own panels, showing the same run. Nothing here is a mock-up.</p>
           </header>
           <ProductTour />
         </div>
       </section>
 
-      {/* ── methodology ──────────────────────────────────────────────── */}
-      <section id="methodology" className="lp-section">
-        <div className="lp-container lp-method">
-          <header className="lp-section__head" data-reveal>
-            <p className="lp-eyebrow">Methodology · {q?.modelVersion}</p>
-            <h2 className="lp-h2">Five families, one composite, a gated sleeve</h2>
-            <p className="lp-section__lede">
-              Each factor is normalized with outlier-resistant statistics against the company’s own history
-              and volatility, then weighted into its family; the families are weighted into one composite.
-              Macro stress scales only the momentum sleeve — value, quality and news are never
-              macro-suppressed — and in high-volatility regimes momentum is halved in favor of reversal.
-            </p>
-          </header>
-
-          <div className="lp-method__grid" data-reveal>
-            <div className="lp-families">
-              {FAMILY_ORDER.map((f) => {
-                const w = q?.weightsUsed[f]
-                return (
-                  <div key={f} className="lp-family">
-                    <div className="lp-family__head">
-                      <span className="lp-family__name">{FAMILY_LABEL[f]}</span>
-                      <span className="lp-family__w sys-num">{w === undefined ? '—' : `${Math.round(w * 100)}%`}</span>
-                    </div>
-                    <span className="lp-family__bar" aria-hidden><span style={{ width: `${(w ?? 0) * 100 * 2.5}%` }} /></span>
-                    <p>{FAMILY_READS[f]}</p>
-                    <p className="lp-family__factors">{byFamily(f).join(' · ')}</p>
-                  </div>
-                )
-              })}
-              <p className="lp-note">Weights and factors as used in the recorded run. The momentum gate there was ×{q?.macroGate.toFixed(2)}.</p>
-            </div>
-            <div className="lp-method__side">
-              <div className="sys-panel">
-                <header className="sys-panel-head">
-                  <div className="sys-panel-head__title">
-                    <h3 className="sys-panel-title">Confidence and risk, itemised</h3>
-                    <span className="sys-panel-sub">{RECORDED_LABEL}</span>
-                  </div>
-                </header>
-                <div className="sys-panel-body lp-conclusion">
-                  <DeterministicConclusion a={run} />
-                </div>
-              </div>
-              <ul className="lp-rules">
-                <li><b>Unknown is not zero.</b> A factor that could not be computed is reported as missing and costs confidence.</li>
-                <li><b>One source is not agreement.</b> Readings from a single vendor are labeled single-source.</li>
-                <li><b>Disagreement is shown, not averaged.</b> Conflicting vendor figures appear side by side.</li>
-                <li><b>Stale is not current.</b> Every observation carries its own date.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ── news ─────────────────────────────────────────────────────── */}
-      <section id="news" className="lp-section lp-section--panel">
-        <div className="lp-container">
-          <header className="lp-section__head" data-reveal>
-            <p className="lp-eyebrow">Latest</p>
-            <h2 className="lp-h2">Market news, with its sources</h2>
+      <section id="news" className="lp-section">
+        <div className="lp-sheet">
+          <header className="lp-head">
+            <h2 className="lp-h2">Market news, <em>with its sources.</em></h2>
           </header>
           <MarketNews count={5} />
         </div>
@@ -200,56 +161,66 @@ export default function LandingPage() {
 
       {/* ── pricing ──────────────────────────────────────────────────── */}
       <section id="pricing" className="lp-section">
-        <div className="lp-container">
-          <header className="lp-section__head" data-reveal>
-            <p className="lp-eyebrow">Pricing</p>
-            <h2 className="lp-h2">Free to use daily. Pro when you need depth.</h2>
+        <div className="lp-sheet">
+          <header className="lp-head">
+            <h2 className="lp-h2">Free every day. <em>Pro is one payment.</em></h2>
           </header>
-          <div className="lp-plans" data-reveal>
-            <div className="lp-plan">
-              <p className="lp-plan__name">Free</p>
-              <p className="lp-plan__price"><span className="sys-num">₹0</span></p>
-              <ul>
-                <li>{FREE_DAILY_LIMIT} research runs a day</li>
-                <li>Full signal, evidence record and synthesis</li>
-                <li>Three-month price charts</li>
-                <li>Macro conditions from FRED</li>
-                <li>Headlines, without article links</li>
-              </ul>
-              <Link href="/sign-up" className="lp-btn">Start free</Link>
-            </div>
-            <div className="lp-plan lp-plan--pro">
-              <p className="lp-plan__name">Pro</p>
-              <p className="lp-plan__price"><span className="sys-num">₹100</span><small>one-time</small></p>
-              <ul>
-                <li>Unlimited research runs</li>
-                <li>Every chart window, one month to five years</li>
-                <li>Full article access from the news evidence</li>
-                <li>Everything in Free</li>
-              </ul>
-              <Link href="/start" prefetch={false} className="lp-btn lp-btn--primary">Go Pro in the terminal</Link>
-            </div>
-          </div>
-          <p className="lp-note lp-note--center">Payments through Razorpay. One payment, no renewal.</p>
+          <table className="lp-plans">
+            <thead>
+              <tr>
+                <th scope="col"><span className="sys-sr-only">What you get</span></th>
+                <th scope="col">Free</th>
+                <th scope="col">Pro</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PLANS.map(([what, free, pro]) => (
+                <tr key={what}>
+                  <th scope="row">{what}</th>
+                  <td data-plan="Free">{free}</td>
+                  <td data-plan="Pro">{pro}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Price</th>
+                <td data-plan="Free"><b>₹0</b></td>
+                <td data-plan="Pro"><b>₹100</b><small>once</small></td>
+              </tr>
+              <tr className="lp-plans__go">
+                <td />
+                <td><Link href="/sign-up" className="lp-btn">Start free</Link></td>
+                <td><Link href="/start" prefetch={false} className="lp-btn">Go Pro in the terminal</Link></td>
+              </tr>
+            </tfoot>
+          </table>
+          <p className="lp-note">Paid through Razorpay. One payment, and it doesn’t renew.</p>
         </div>
       </section>
 
-      {/* ── faq ──────────────────────────────────────────────────────── */}
-      <section className="lp-section lp-section--panel">
-        <div className="lp-container lp-faq">
+      {/* ── questions ────────────────────────────────────────────────── */}
+      <section className="lp-section">
+        <div className="lp-sheet lp-faq">
           <h2 className="lp-h2">Questions</h2>
-          {FAQ.map((item) => (
-            <details key={item.q} className="lp-faq__item">
-              <summary>{item.q}</summary>
-              <p>{item.a}</p>
-            </details>
-          ))}
+          <div className="lp-faq__list">
+            {FAQ.map((item) => (
+              <details key={item.q} className="lp-faq__item ln">
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="lp-section lp-final">
-        <div className="lp-container lp-final__inner">
-          <h2 className="lp-h2" data-reveal>Open a company. <em>Read the evidence.</em></h2>
+      {/* ── the last two lines ───────────────────────────────────────── */}
+      <section className="lp-final">
+        <div className="lp-sheet">
+          <h2 className="lp-title">
+            <span className="lp-title__line ln">Open a company. </span>
+            <span className="lp-title__line ln"><em>Read the evidence.</em></span>
+          </h2>
           <Link href="/start" prefetch={false} className="lp-btn lp-btn--primary">
             Open the terminal<span className="lp-btn__arrow" aria-hidden>→</span>
           </Link>
