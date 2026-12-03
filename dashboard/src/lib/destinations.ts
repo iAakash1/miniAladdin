@@ -68,6 +68,7 @@ export const DESTINATIONS: DestinationGroup[] = [
     group: 'Portfolio',
     items: [
       { href: '/terminal/portfolio', label: 'Watchlists', icon: 'list', key: 'w', answers: 'lists you follow, positions and exposure' },
+      { href: '/terminal/paper', label: 'Paper trading', icon: 'paper', key: 't', answers: 'a simulated account — no real money' },
     ],
   },
   {
