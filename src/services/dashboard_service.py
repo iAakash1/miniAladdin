@@ -30,7 +30,7 @@ from typing import Any, Optional
 from src import providers
 from src.services import macro_freshness
 from src.providers.parallel import map_concurrent, values
-from src.providers.validation import monthly_yoy
+from src.providers.validation import MAX_YOY_LOOKBACK, monthly_yoy
 from src.scoring.engine import map_verdict
 from src.scoring.fomc_calendar import FOMC_DECISION_DATES
 
@@ -133,14 +133,18 @@ def _macro_card(meta: dict[str, str]) -> Optional[dict[str, Any]]:
     observations = result.data
 
     yoy = meta.get("yoy") == "true"
+    lag = 0
     if yoy:
         # A missing prior year cannot turn an inflation rate into a CPI index.
         def yoy_at(offset: int) -> Optional[float]:
             return monthly_yoy(observations, offset)
 
-        current, previous = yoy_at(0), yoy_at(1)
+        # When the newest month has no reading a year earlier, the card is
+        # about the newest month that does, and says so in `updated`.
+        lag = next((i for i in range(MAX_YOY_LOOKBACK + 1) if yoy_at(i) is not None), 0)
+        current, previous = yoy_at(lag), yoy_at(lag + 1)
         unit = "% y/y"
-        trend = [yoy_at(i) for i in range(5, -1, -1)]
+        trend = [yoy_at(lag + i) for i in range(5, -1, -1)]
         trend = [value for value in trend if value is not None]
     else:
         # Precision is the series' own: an exchange rate rounded to cents
@@ -164,7 +168,7 @@ def _macro_card(meta: dict[str, str]) -> Optional[dict[str, Any]]:
         "direction": ("up" if change > 0 else "down" if change < 0 else "flat") if change is not None else "flat",
         "unit": unit,
         "trend": trend,
-        "updated": observations[-1][0],
+        "updated": observations[-1 - lag][0],
         "digits": places,
         "explain": meta["explain"],
         "source": result.source,

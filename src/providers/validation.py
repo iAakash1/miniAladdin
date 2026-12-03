@@ -198,3 +198,27 @@ def monthly_yoy(observations: list[tuple[str, float]], offset: int = 0) -> float
         return round(value, 2) if math.isfinite(value) else None
     except (TypeError, ValueError):
         return None
+
+
+#: How many months back the latest comparable reading may sit. Two covers a
+#: month the agency never published; anything older is a feed that stopped,
+#: and the freshness gate downstream refuses it on the date it is given.
+MAX_YOY_LOOKBACK = 2
+
+
+def latest_monthly_yoy(observations: list[tuple[str, float]]) -> tuple[float | None, int]:
+    """The newest year-over-year that exists, and how many months back it sits.
+
+    A month whose same month a year earlier was never published has no
+    year-over-year, and `monthly_yoy` rightly says so rather than comparing
+    against a neighbour. The month before it is a real comparison, so that one
+    is used, and the offset is returned so a caller can date the reading by
+    the month it describes rather than by the newest observation.
+
+    Returns (None, 0) when no month within the lookback has a comparison.
+    """
+    for offset in range(MAX_YOY_LOOKBACK + 1):
+        value = monthly_yoy(observations, offset)
+        if value is not None:
+            return value, offset
+    return None, 0

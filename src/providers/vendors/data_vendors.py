@@ -9,7 +9,7 @@ import math
 from typing import Optional
 
 from src.providers.base import FailureClass, VendorClient, VendorError
-from src.providers.validation import monthly_yoy
+from src.providers.validation import latest_monthly_yoy
 from src.providers.schemas import (
     AnalystTargets,
     CompanyProfile,
@@ -278,11 +278,15 @@ class FredVendor(VendorClient):
             # Year-over-year inflation needs the reading twelve months back;
             # three years of monthly values leaves room for a revised gap.
             cpi = _recent(fred, self.CPI_SERIES, 36)
-            inflation = monthly_yoy([(stamp.strftime("%Y-%m-%d"), float(value))
-                                     for stamp, value in cpi.items()])
+            monthly = [(stamp.strftime("%Y-%m-%d"), float(value)) for stamp, value in cpi.items()]
+            # The newest month may have no reading a year earlier (the agency
+            # never published one). The newest month that does is the real
+            # answer, dated by the month it describes so the freshness gate
+            # judges what was actually used.
+            inflation, lag = latest_monthly_yoy(monthly)
             observed = {
                 "yield_spread": spread_series.index[-1].strftime("%Y-%m-%d"),
-                "inflation_rate": cpi.index[-1].strftime("%Y-%m-%d"),
+                "inflation_rate": cpi.index[-1 - lag].strftime("%Y-%m-%d"),
             }
             try:
                 fed_series = _recent(fred, self.FED_FUNDS_SERIES, 3)
