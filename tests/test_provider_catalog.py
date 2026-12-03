@@ -359,9 +359,34 @@ def test_local_pacing_and_plan_refusals_are_declined_not_failed():
     assert vendor.health_snapshot()["health_state"] == "HEALTHY"
 
 
-def test_placeholders_for_unloaded_adapters_are_reused_and_never_counted():
+def test_placeholders_for_unloaded_adapters_are_reused_and_never_counted(monkeypatch):
+    # The state this test needs is made here, not inherited from what ran first.
+    # `_PLACEHOLDERS` is a process-wide cache that earlier reads fill, and an
+    # entry goes stale once a service loads its own instance of that adapter
+    # (the endpoint test imports `api.index`, which loads `logo_dev`). Which
+    # adapters count as unloaded also depends on the services other tests have
+    # imported: run alone most are, run in the full suite none is and the loop
+    # below would check nothing. So: an empty cache, and a process in which no
+    # service has created a catalogued adapter. The placeholders stay visible
+    # to `live_vendors` (every adapter registers itself there), which is what
+    # makes "never counted" a real check rather than an empty one.
+    monkeypatch.setattr(registry_view, "_PLACEHOLDERS", {})
+    real_live_vendors = registry_view.live_vendors
+
+    def live_vendors():
+        placeholders = {id(v) for v in registry_view._PLACEHOLDERS.values()}
+        return [
+            v for v in real_live_vendors()
+            if id(v) in placeholders or v.NAME not in catalog.CATALOG
+        ]
+
+    monkeypatch.setattr(registry_view, "live_vendors", live_vendors)
+
     registry_view.build({})
     first = dict(registry_view._PLACEHOLDERS)
+    assert first, "no unloaded adapter was set up, so nothing below is checked"
+    registered = {id(v) for v in real_live_vendors()}
+    assert all(id(v) in registered for v in first.values()), "placeholders must be visible to the view"
     view = registry_view.build({})
     assert registry_view._PLACEHOLDERS == first, "a read must not create adapters"
     for name in first:
