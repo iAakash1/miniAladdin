@@ -57,14 +57,19 @@ def _from_fmp(symbol: str) -> Optional[dict[str, Any]]:
     vendor = providers.fundamentals.fmp
     if not vendor.healthy:
         return None
+    # The /stable API takes the symbol as a query parameter. The path form
+    # (/stable/income-statement/AAPL) answers 404, and three of those put the
+    # whole FMP vendor in cooldown, taking its quote, profile and ratios with it.
     try:
         income = vendor._get_json(  # noqa: SLF001 — vendor-internal HTTP core, rate-limited
-            f"{vendor.BASE}/income-statement/{symbol}",
-            params={"limit": 2, "apikey": vendor.api_key},
+            f"{vendor.BASE}/income-statement",
+            params={"symbol": symbol, "limit": 2, "apikey": vendor.api_key},
+            operation="income_statement",
         )
         balance = vendor._get_json(
-            f"{vendor.BASE}/balance-sheet-statement/{symbol}",
-            params={"limit": 2, "apikey": vendor.api_key},
+            f"{vendor.BASE}/balance-sheet-statement",
+            params={"symbol": symbol, "limit": 2, "apikey": vendor.api_key},
+            operation="balance_sheet",
         )
     except Exception:  # noqa: BLE001 — chain semantics: fall through to yfinance
         return None
