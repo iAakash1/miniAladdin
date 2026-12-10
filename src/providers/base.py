@@ -665,6 +665,13 @@ class VendorClient:
     #: per window is enough to notice that the key has been fixed.
     AUTH_COOLDOWN_SECONDS = 900.0
     MAX_RETRY_AFTER_SECONDS = 2.0
+    #: Operations whose 402/403 means the plan leaves the whole endpoint out,
+    #: not one symbol. After such a refusal the operation is not asked again
+    #: for PLAN_REFUSAL_SECONDS: asking only spends the vendor's allowance on
+    #: an answer already known. Empty by default because some refusals are
+    #: per symbol (FMP answers 402 for a premium ticker and serves others).
+    PLAN_GATED_OPERATIONS: frozenset[str] = frozenset()
+    PLAN_REFUSAL_SECONDS = 6 * 3600.0
 
     def __init__(self, session: Optional[requests.Session] = None):
         rpm_override = os.getenv(f"PROVIDER_{self.NAME.upper()}_RPM")
@@ -672,6 +679,7 @@ class VendorClient:
         self.rate_limiter = RateLimiter(rpm)
         self.stats = VendorStats()
         self._cooldown_until = 0.0
+        self._plan_refused_until: dict[str, float] = {}
         #: Consecutive operations whose reply the adapter could not read. The
         #: HTTP layer counts a decoded 200 as a success, which resets
         #: `consecutive_failures`, so a vendor that keeps returning garbage
@@ -986,6 +994,14 @@ class VendorClient:
         are different facts and neither is "no data".
         """
         operation = _operation_name(self, operation)
+        refused_until = self._plan_refused_until.get(operation, 0.0)
+        if refused_until > time.monotonic():
+            # Known answer: the plan does not include this endpoint. Nothing is
+            # sent and nothing is recorded; the caller moves to the next source.
+            raise VendorError(
+                f"{self.NAME}: {operation} is not in this plan", transient=False,
+                failure_class=FailureClass.NOT_ENTITLED,
+            )
         request_started = time.perf_counter()
         last_error: Optional[VendorError] = None
         for attempt in range(self.MAX_RETRIES + 1):
@@ -1031,6 +1047,10 @@ class VendorClient:
                     # 402 is how FMP refuses a symbol outside the plan
                     # ("Premium Query Parameter") while serving others: a plan
                     # boundary, the same kind of answer as a 403.
+                    if operation in self.PLAN_GATED_OPERATIONS:
+                        self._plan_refused_until[operation] = (
+                            time.monotonic() + self.PLAN_REFUSAL_SECONDS
+                        )
                     raise VendorError(
                         f"HTTP {status}", failure_class=FailureClass.NOT_ENTITLED,
                         status_code=status,

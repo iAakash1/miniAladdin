@@ -307,6 +307,8 @@ class FinnhubVendor(VendorClient):
     NAME = "finnhub"
     KEY_ENV = "FINNHUB_API_KEY"
     DEFAULT_RPM = 50  # free tier is 60/min; stay under
+    #: The free plan answers 403 for price targets on every symbol.
+    PLAN_GATED_OPERATIONS = frozenset({"price_target"})
 
     BASE = "https://finnhub.io/api/v1"
 
