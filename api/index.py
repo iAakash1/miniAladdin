@@ -39,6 +39,7 @@ from src.decision import (
     derive_risk_level,
     verdict_to_recommendation,
 )
+from src.services.database import keepalive as persistence_keepalive
 from src.services import llm_service, macro_freshness
 from src.services import availability, clerk_auth, conviction, deployment, explore_service
 from src.services.authz import Permission, require_permission
@@ -212,6 +213,7 @@ def report_startup_memory() -> None:
         memory_diagnostics.configured_worker_count(), memory.rss_mb,
         memory.peak_rss_mb, memory.memory_limit_mb, deployment.environment_name(),
     )
+    persistence_keepalive.start()
 
 
 def _metrics_path(path: str) -> str:

@@ -847,6 +847,7 @@ and ClinicalTrials.gov (trials a healthcare company leads). None of them feeds
 the signal; the macro board and the official record show them as context.
 | `SUPABASE_URL` | optional | Persistence: hosted Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | optional | Persistence: server-only key (bypasses RLS by design — never ships to a browser) |
+| `PERSISTENCE_KEEPALIVE_HOURS` | optional | Hours between the one-row Supabase read that keeps a free-plan project from pausing (default 24; 0 turns it off) |
 | `CLERK_JWKS_URL` | optional | Verify Clerk session JWTs (`https://<instance>.clerk.accounts.dev/.well-known/jwks.json`) |
 | `CLERK_ISSUER` | optional | Expected `iss` claim (`https://<instance>.clerk.accounts.dev`) |
 | `CLERK_AUTHORIZED_PARTIES` | optional | Origins whose Clerk sessions are accepted, comma-separated (checked against the token's `azp`). Unset checks nothing; set it to the production origin(s) once a live token's `azp` has been confirmed |
