@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import EntityMark from './EntityMark'
 import { sourceDomain, sourceLabel } from '@/lib/identity'
+import { settledImage } from '@/lib/settledImage'
 
 /**
  * A publisher's own image for an article, at a fixed aspect ratio so nothing
@@ -20,6 +21,8 @@ export default function Thumb({ src, source, url, width = 112, ratio = '16 / 10'
 }) {
   const usable = Boolean(src && /^https:\/\//i.test(src))
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>(usable ? 'loading' : 'failed')
+  const img = useRef<HTMLImageElement>(null)
+  useEffect(() => settledImage(img.current, () => setState('ready'), () => setState('failed')), [src])
   const domain = sourceDomain(source, url)
   const label = sourceLabel(source, url)
 
@@ -31,6 +34,7 @@ export default function Thumb({ src, source, url, width = 112, ratio = '16 / 10'
       {usable && state !== 'failed' ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          ref={img}
           className="thumb__img"
           src={src as string}
           alt=""

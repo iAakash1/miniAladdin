@@ -40,9 +40,10 @@
  * square that must fail silently.
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { logoSources } from '@/lib/identity'
+import { settledImage } from '@/lib/settledImage'
 
 /** Stable index into the token tints, from the ticker itself. */
 function tint(ticker: string): number {
@@ -72,6 +73,11 @@ export default function CompanyMark({
 
   const src = sources[attempt]
   const state = loaded ? 'ready' : src ? 'loading' : 'none'
+  const img = useRef<HTMLImageElement>(null)
+  useEffect(
+    () => settledImage(img.current, () => setLoaded(true), () => setAttempt(attempt + 1)),
+    [attempt],
+  )
 
   return (
     <span
@@ -93,13 +99,14 @@ export default function CompanyMark({
              than asking the browser to re-fire load events on a node whose
              attribute changed mid-flight. */
           key={src}
+          ref={img}
           className="cmark__img"
           src={src}
           alt=""
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
-          onError={() => setAttempt((index) => index + 1)}
+          onError={() => setAttempt(attempt + 1)}
         />
       )}
     </span>
