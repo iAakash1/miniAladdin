@@ -32,7 +32,7 @@ sharing that was not already thread-safe.
 ## What it deliberately does not do
 
 No async, no event loop. FastAPI runs these handlers in a threadpool over
-blocking I/O by design (CLAUDE.md), and the provider layer is synchronous
+blocking I/O by design (docs/AUDIT.md H3), and the provider layer is synchronous
 `requests`. Threads match the existing model; an async rewrite would mean a
 second HTTP client and a second set of vendor adapters.
 

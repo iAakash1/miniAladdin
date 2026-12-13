@@ -107,7 +107,7 @@ def test_factor_columns_match_engine():
 
 
 def test_factor_count_is_fifteen():
-    """The documented engine is '15 factors, 5 sleeves' (CLAUDE.md)."""
+    """The documented engine is '15 factors, 5 sleeves'."""
     assert len(FACTOR_COLUMNS) == 15
 
 

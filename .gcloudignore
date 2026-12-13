@@ -3,10 +3,8 @@
 .git
 .gitignore
 .github
-.agent
-.agents
-.codex
-.claude
+# Local tool folders
+.[ac]*
 .vercel
 
 .env

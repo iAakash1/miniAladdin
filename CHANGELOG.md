@@ -301,7 +301,7 @@ figure with its filing date, so a fact is visible only once it was published.
   Sharpe −0.44, worst of eight. The anomaly points the wrong way on 30
   mega-caps during an AI-capex expansion; 2% turnover shows it is a static
   directional bet, not a factor effect.
-- **Rule established (CLAUDE.md 1b):** the panel tests factors, the engine
+- **Rule established:** the panel tests factors, the engine
   takes survivors. `asset_growth` stays in the lab as evidence and does not
   enter the scoring engine.
 - Factor Lab now evaluates whatever the panel populated rather than a

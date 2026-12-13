@@ -89,7 +89,7 @@ original version, which is the only reason to believe the fix works.
 ## 3. Why threads and not `async`
 
 FastAPI runs these handlers in a threadpool over blocking I/O, deliberately
-(CLAUDE.md, docs/AUDIT.md H3), and every vendor adapter is synchronous
+(docs/AUDIT.md H3), and every vendor adapter is synchronous
 `requests`. Threads match the model already in place. Going async would mean
 a second HTTP client, a second set of vendor adapters, and two code paths
 through the fallback chain — a large rewrite to remove waits that threads
