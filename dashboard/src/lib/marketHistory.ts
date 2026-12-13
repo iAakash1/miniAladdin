@@ -141,9 +141,9 @@ export interface MarketChange {
 
 const REGIME_ORDER = ['STABLE', 'ELEVATED', 'CRITICAL']
 const REGIME_LABEL: Record<string, string> = {
-  STABLE: 'Low Risk',
-  ELEVATED: 'Moderate Risk',
-  CRITICAL: 'High Risk',
+  STABLE: 'Low risk',
+  ELEVATED: 'Moderate risk',
+  CRITICAL: 'High risk',
 }
 
 const BREADTH_MOVE_THRESHOLD = 10 // percentage points

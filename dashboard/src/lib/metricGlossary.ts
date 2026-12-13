@@ -49,7 +49,7 @@ export type MetricKey =
 
 export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
   ic: {
-    label: 'Information Coefficient (IC)',
+    label: 'Information coefficient (IC)',
     short: 'Rank correlation between the signal and what actually happened next.',
     formula: 'IC = Spearman correlation( score_t , forward_return_{t→t+21} )',
     interpretation:
@@ -73,7 +73,7 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Grinold & Kahn, "Active Portfolio Management"'],
   },
   hitRate: {
-    label: 'Hit Rate',
+    label: 'Hit rate',
     short: 'Of the calls where the model actually took a directional view, the share that were right.',
     formula: 'Hit rate = correct directional calls / total non-Hold calls',
     interpretation:
@@ -85,7 +85,7 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Standard classification accuracy, applied to directional trading signals'],
   },
   winRate: {
-    label: 'Win Rate (invested days)',
+    label: 'Win rate (invested days)',
     short: 'Share of the days the strategy was actually long that ended up positive.',
     formula: 'Win rate = positive-return invested days / total invested days',
     interpretation:
@@ -97,8 +97,8 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Standard trading-strategy diagnostics'],
   },
   sharpe: {
-    label: 'Sharpe Ratio',
-    short: 'Annualized return per unit of total volatility.',
+    label: 'Sharpe ratio',
+    short: 'Annualised return per unit of total volatility.',
     formula: 'Sharpe = mean(daily return) / std(daily return) × √252',
     interpretation: 'Higher means more return was earned for the risk (volatility) taken on, treating upside and downside swings symmetrically.',
     good: 'Above 1.0 is considered good for a single-name long/flat strategy; above 2.0 is excellent and worth double-checking for overfitting.',
@@ -108,7 +108,7 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Sharpe, W. F. (1966), "Mutual Fund Performance," Journal of Business'],
   },
   sortino: {
-    label: 'Sortino Ratio',
+    label: 'Sortino ratio',
     short: 'Like Sharpe, but only penalizes downside volatility, not upside swings.',
     formula: 'Sortino = mean(daily return) / std(negative daily returns) × √252',
     interpretation:
@@ -120,9 +120,9 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Sortino, F. & van der Meer, R. (1991), "Downside Risk," Journal of Portfolio Management'],
   },
   calmar: {
-    label: 'Calmar Ratio',
+    label: 'Calmar ratio',
     short: 'Annual return divided by the worst peak-to-trough loss endured to get it.',
-    formula: 'Calmar = annualized return / |maximum drawdown|',
+    formula: 'Calmar = annualised return / |maximum drawdown|',
     interpretation: 'Answers "how much return did I get for the worst drawdown I had to sit through," which Sharpe and Sortino don\'t directly capture.',
     good: 'Above 1.0 means annual return exceeded the worst drawdown; above 2.0 is strong.',
     bad: 'Below 0.5 means even a modest annual return required tolerating a large drawdown to get it.',
@@ -131,18 +131,18 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Young, T. (1991), the Calmar ratio, as used in managed-futures reporting'],
   },
   maxDrawdown: {
-    label: 'Maximum Drawdown',
+    label: 'Maximum drawdown',
     short: 'The largest peak-to-trough decline the strategy experienced in the tested window.',
     formula: 'Max drawdown = min( equity_t / running_peak_equity_t − 1 )',
     interpretation: 'The single worst-case loss an investor following the signal would have had to sit through, from any prior peak.',
     good: 'Smaller in magnitude (closer to 0%) relative to the strategy\'s annual return.',
-    bad: 'A drawdown deeper than the annualized return, or one that took a long time to recover from.',
+    bad: 'A drawdown deeper than the annualised return, or one that took a long time to recover from.',
     typicalRange: '-15% to -40% is common for single-name long/flat equity strategies over several years — equities are volatile even with a decent signal.',
     why: 'Confidence and risk scores mean little without knowing the worst case a holder actually lived through — this is that number.',
     references: ['Standard drawdown analysis, used throughout hedge fund and CTA reporting'],
   },
   annualReturn: {
-    label: 'Annualized Return',
+    label: 'Annualised return',
     short: 'The daily strategy returns, compounded and scaled to a one-year figure.',
     formula: 'Annual return = (1 + mean daily return)^252 − 1',
     interpretation: 'Makes strategies tested over different windows comparable by expressing them on the same one-year basis.',
@@ -150,21 +150,21 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     bad: 'Below the buy-and-hold return, or negative — meaning the signal would have been worse than doing nothing.',
     typicalRange: 'Highly ticker- and period-dependent; always read next to buy-and-hold and volatility, never in isolation.',
     why: 'Shown next to buy-and-hold specifically so a good-looking return that\'s just "the stock went up" isn\'t mistaken for signal skill.',
-    references: ['Standard annualization of geometric daily returns'],
+    references: ['Standard annualisation of geometric daily returns'],
   },
   volatility: {
-    label: 'Annualized Volatility',
+    label: 'Annualised volatility',
     short: 'How much daily returns swing, scaled to an annual basis.',
     formula: 'Volatility = std(daily return) × √252',
     interpretation: 'The denominator behind Sharpe — higher volatility means a given return was earned (or lost) with bigger day-to-day swings.',
     good: 'Lower volatility for the same or better return is strictly preferable; the strategy\'s number is usually below buy-and-hold\'s if the signal is reducing time in market during rough patches.',
     bad: 'Volatility at or above buy-and-hold with a lower return means the signal added risk without adding return.',
-    typicalRange: '15%–35% annualized for individual equities, versus roughly 15%–20% for a broad index like SPY.',
+    typicalRange: '15%–35% annualised for individual equities, versus roughly 15%–20% for a broad index like SPY.',
     why: 'Read together with time-invested — a signal that\'s only in the market part of the time should usually show lower volatility than buy-and-hold.',
-    references: ['Standard annualized volatility, the basis of the Sharpe ratio'],
+    references: ['Standard annualised volatility, the basis of the Sharpe ratio'],
   },
   confusionMatrix: {
-    label: 'Confusion Matrix',
+    label: 'Confusion matrix',
     short: 'How each signal direction (long / flat / short) lined up with what actually happened.',
     interpretation:
       'Rows are what the signal said; columns are what the market did over the following 21 days. Mass on the diagonal is correct calls, mass off the diagonal is wrong-way calls.',
@@ -175,7 +175,7 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Standard confusion matrix, applied to directional trading signals'],
   },
   calibration: {
-    label: 'Confidence Calibration',
+    label: 'Confidence calibration',
     short: 'Whether a signal shown with X% confidence was actually right about X% of the time.',
     formula: 'Per confidence bucket: realized hit rate vs. the bucket\'s expected (midpoint) confidence',
     interpretation:
@@ -187,7 +187,7 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Reliability diagrams, standard in forecast verification (meteorology and ML both use this exact tool)'],
   },
   scoreDistribution: {
-    label: 'Score Distribution',
+    label: 'Score distribution',
     short: 'How the composite score was spread across all walk-forward samples.',
     interpretation:
       'A healthy signal should spend most of its time near zero (Hold) with occasional excursions to the action thresholds — not permanently pinned at an extreme.',
@@ -198,7 +198,7 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Standard histogram diagnostics for model output distributions'],
   },
   psi: {
-    label: 'Population Stability Index (PSI) — distribution drift',
+    label: 'Population stability index (PSI) — distribution drift',
     short: 'How much the shape of the score distribution changed between the first and second half of the test window.',
     formula: 'PSI = Σ (q_i − p_i) × ln(q_i / p_i), over score-histogram buckets i (p = first half, q = second half)',
     interpretation:
@@ -210,7 +210,7 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['PSI is standard in credit-risk model monitoring (e.g., Basel model-validation guidance) and is used the same way here for a scoring model'],
   },
   factorStability: {
-    label: 'Factor Stability (sign stability)',
+    label: 'Factor stability (sign stability)',
     short: 'The fraction of rolling windows where a factor\'s relationship with future returns kept the same sign as its overall average.',
     formula: 'Sign stability = (# rolling windows where sign(window IC) = sign(overall IC)) / (# rolling windows)',
     interpretation:
@@ -222,7 +222,7 @@ export const METRIC_GLOSSARY: Record<MetricKey, MetricEntry> = {
     references: ['Grinold & Kahn, "Active Portfolio Management" (factor stability and IC decay)'],
   },
   factorCorrelation: {
-    label: 'Factor Correlation',
+    label: 'Factor correlation',
     short: 'How closely two factors move together in rank, across the same walk-forward samples.',
     formula: 'Correlation(A, B) = Spearman correlation of factor A and factor B scores over shared dates',
     interpretation:

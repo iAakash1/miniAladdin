@@ -59,10 +59,10 @@ function dashboard(overrides: Partial<{ macro: DashboardData['macro']; breadth: 
 
 /* ── regimeLabel ───────────────────────────────────────────────────────────── */
 
-test('regimeLabel maps STABLE/ELEVATED/CRITICAL to Low/Moderate/High Risk', () => {
-  assert.deepEqual(regimeLabel(regime({ status: 'STABLE' })), { label: 'Low Risk', tone: 'pos' })
-  assert.deepEqual(regimeLabel(regime({ status: 'ELEVATED' })), { label: 'Moderate Risk', tone: 'warn' })
-  assert.deepEqual(regimeLabel(regime({ status: 'CRITICAL' })), { label: 'High Risk', tone: 'neg' })
+test('regimeLabel maps STABLE/ELEVATED/CRITICAL to Low/Moderate/High risk', () => {
+  assert.deepEqual(regimeLabel(regime({ status: 'STABLE' })), { label: 'Low risk', tone: 'pos' })
+  assert.deepEqual(regimeLabel(regime({ status: 'ELEVATED' })), { label: 'Moderate risk', tone: 'warn' })
+  assert.deepEqual(regimeLabel(regime({ status: 'CRITICAL' })), { label: 'High risk', tone: 'neg' })
 })
 
 test('regimeLabel handles an unavailable regime without guessing', () => {
@@ -99,7 +99,7 @@ test('quickSignals derives Inflation from headline CPI direction', () => {
   assert.equal(inflation?.tone, 'pos')
 })
 
-test('quickSignals derives Yield Curve from regime.yield_curve', () => {
+test('quickSignals derives Yield curve from regime.yield_curve', () => {
   const signals = quickSignals(dashboard({ macro: { cards: [], regime: regime({ yield_curve: 'inverted' }), note: '' } }))
   const curve = signals.find((s) => s.id === 'yield-curve')
   assert.equal(curve?.value, 'Inverted')

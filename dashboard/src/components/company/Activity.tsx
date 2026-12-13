@@ -12,6 +12,7 @@ import { filingItems } from '@/lib/filings'
 import { diffSnapshots, useHistory, type AnalysisSnapshot } from '@/lib/history'
 import type { Analysis, CompanyProfile, Headline, SecFiling } from '@/lib/types'
 import { sourceName } from '@/lib/sources'
+import { venueLabel } from '@/lib/text'
 
 /* ── building the timeline ─────────────────────────────────────────────── */
 
@@ -183,7 +184,7 @@ export function Profile({ profile }: { profile: CompanyProfile | null }) {
   const rows: Array<[string, string, string | null]> = [
     ['Sector', 'sector', profile.sector || null],
     ['Industry', 'industry', profile.industry && profile.industry !== profile.sector ? profile.industry : null],
-    ['Exchange', 'exchange', profile.exchange || null],
+    ['Exchange', 'exchange', venueLabel(profile.exchange)],
     ['Country', 'country', profile.country || null],
     ['Market cap', 'market_cap', formatCap(profile.market_cap, profile.currency)],
     ['Employees', 'employees', profile.employees && profile.employees > 0 ? profile.employees.toLocaleString('en-US') : null],

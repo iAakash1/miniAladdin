@@ -104,7 +104,7 @@ export const TECHNICAL_GLOSSARY: Record<string, MetricEntry> = {
     references: ['Wilder (1978)'],
   },
   bollinger: {
-    label: 'Bollinger Bands (20, 2σ)',
+    label: 'Bollinger bands (20, 2σ)',
     short: 'A ±2 standard-deviation envelope around the 20-day average; %B says where price sits inside it.',
     formula: '%B = (price − lower band) / (upper − lower); bandwidth = (upper − lower) / price.',
     interpretation:
@@ -146,7 +146,7 @@ export const TECHNICAL_GLOSSARY: Record<string, MetricEntry> = {
     references: ['Granville (1963), New Key to Stock Market Profits'],
   },
   mfi: {
-    label: 'Money Flow Index (14)',
+    label: 'Money flow index (14)',
     short: 'A volume-weighted RSI: are dollars flowing in or out over the last 14 days?',
     formula: 'Like RSI but each day’s typical price × volume is what gets averaged.',
     interpretation: 'Above 80: heavy dollar inflow, stretched. Below 20: heavy outflow, washed out.',

@@ -90,7 +90,7 @@ test('flags a regime escalation as negative and de-escalation as positive', () =
   const regimeChange = escalation.find((c) => c.id === 'regime')
   assert.ok(regimeChange)
   assert.equal(regimeChange?.tone, 'neg')
-  assert.match(regimeChange!.text, /Low Risk.*High Risk/)
+  assert.match(regimeChange!.text, /Low risk.*High risk/)
 
   const deescalation = diffMarketSnapshots(snap({ regimeStatus: 'CRITICAL' }), snap({ regimeStatus: 'STABLE' }))
   assert.equal(deescalation.find((c) => c.id === 'regime')?.tone, 'pos')

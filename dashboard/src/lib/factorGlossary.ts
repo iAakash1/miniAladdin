@@ -82,7 +82,7 @@ export const FACTOR_NAMES: Record<string, string> = {
 
 export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
   r12_1: {
-    label: '12-1 Month Momentum',
+    label: '12-1 month momentum',
     short: 'Price return over the past year, skipping the most recent month.',
     formula: 't-statistic of the price return from 231 to 21 trading days ago (skips the most recent ~month)',
     interpretation: 'Stocks that outperformed over the past year, excluding the most recent month, have historically kept outperforming over the following months — the classic momentum anomaly.',
@@ -95,7 +95,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Jegadeesh & Titman (1993), "Returns to Buying Winners and Selling Losers"'],
   },
   r63: {
-    label: '3-Month Momentum',
+    label: '3-month momentum',
     short: 'Price return over the trailing ~3 months (63 trading days).',
     formula: 't-statistic of the price return over the trailing 63 trading days',
     interpretation: 'A shorter-horizon read on the same momentum effect as the 12-1 factor, more responsive to recent shifts.',
@@ -108,7 +108,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Jegadeesh & Titman (1993)'],
   },
   r21: {
-    label: '1-Month Momentum (timing)',
+    label: '1-month momentum (timing)',
     short: 'Price return over the trailing 21 trading days — a timing feature, weighted down.',
     formula: 't-statistic of the price return over the trailing 21 trading days',
     interpretation: 'The most recent month of price action, included as a timing signal but weighted down relative to the longer windows since single-month returns are the noisiest and most reversal-prone.',
@@ -121,7 +121,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Jegadeesh & Titman (1993)'],
   },
   vol_confirm: {
-    label: 'Volume Confirmation',
+    label: 'Volume confirmation',
     short: 'Whether trading volume is confirming the direction of the 1-month price move.',
     formula: 'Ratio of 21-day to 63-day average volume, signed by the direction of the 1-month return',
     interpretation: 'A price move on rising relative volume is read as more likely to reflect genuine participation than a thin, low-conviction drift.',
@@ -134,7 +134,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Standard volume-price technical analysis'],
   },
   high52_prox: {
-    label: '52-Week-High Proximity',
+    label: '52-week-high proximity',
     short: 'How close the current price is to its trailing 52-week high.',
     formula: 'Current price ÷ trailing 252-day high',
     interpretation: 'Stocks trading near their 52-week high have historically continued outperforming — an anchoring effect distinct from pure return momentum.',
@@ -147,7 +147,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['George & Hwang (2004), "The 52-Week High and Momentum Investing"'],
   },
   rel21_vs_spy: {
-    label: 'Relative Strength vs. SPY',
+    label: 'Relative strength vs. SPY',
     short: '1-month return relative to the S&P 500, not just in absolute terms.',
     formula: 't-statistic of the daily return spread (stock minus SPY) over the trailing 21 trading days',
     interpretation: 'Isolates stock-specific strength or weakness from broad market moves — a stock up 5% while the market is up 8% is actually underperforming, and this factor captures that.',
@@ -160,7 +160,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Standard relative-strength methodology (e.g. IBD Relative Strength Rating)'],
   },
   reversal: {
-    label: 'Short-Term Reversal',
+    label: 'Short-term reversal',
     short: 'A contrarian signal: extreme 5-day moves and an overbought/oversold RSI tend to partially revert.',
     formula: 'Average of the sign-flipped 5-day return t-statistic and the RSI distribution z-score',
     interpretation: 'Unlike the momentum factors, this one is contrarian by design: a sharp short-term move has historically partially reversed over the following days — a distinct effect from multi-month momentum.',
@@ -173,7 +173,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Jegadeesh (1990), "Evidence of Predictable Behavior of Security Returns"', 'Lehmann (1990), "Fads, Martingales, and Market Efficiency"'],
   },
   target_upside: {
-    label: 'Analyst Target Upside',
+    label: 'Analyst target upside',
     short: 'Implied upside to the average analyst price target, shrunk toward zero with thin coverage.',
     formula: '(average analyst target − price) ÷ price, shrunk toward zero as analyst-count coverage falls',
     interpretation: "Sell-side analysts' aggregate view of fair value. Shrinkage toward zero when coverage is thin prevents one or two analysts' targets from overweighting the score.",
@@ -186,7 +186,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Standard sell-side price-target methodology; shrinkage estimation is a standard technique for low-sample-size evidence'],
   },
   earnings_yield: {
-    label: 'Earnings Yield',
+    label: 'Earnings yield',
     short: 'Trailing earnings divided by price — the inverse of the P/E ratio.',
     formula: '1 ÷ trailing P/E ratio',
     interpretation: 'A classic value signal: a higher earnings yield means more earnings per dollar of price paid.',
@@ -199,7 +199,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Basu (1977), "Investment Performance of Common Stocks in Relation to Their P/E Ratios"', 'Fama & French (1992), "The Cross-Section of Expected Stock Returns"'],
   },
   pe_gap: {
-    label: 'Forward vs. Trailing P/E Gap',
+    label: 'Forward vs. trailing P/E gap',
     short: 'How much cheaper (or more expensive) the stock looks on forward earnings vs. trailing earnings.',
     formula: '(trailing P/E − forward P/E) ÷ trailing P/E',
     interpretation: 'A positive gap means the market expects earnings to grow, since forward P/E sits below trailing P/E — a forward-looking valuation read, not just a backward-looking one.',
@@ -212,7 +212,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Standard forward-vs-trailing valuation methodology used across sell-side equity research'],
   },
   pead: {
-    label: 'Post-Earnings-Announcement Drift (PEAD)',
+    label: 'Post-earnings-announcement drift (PEAD)',
     short: 'Stock prices tend to keep drifting in the direction of an earnings surprise for weeks afterward.',
     formula: 'Standardized earnings-surprise percentage, linearly decayed to zero over a fixed post-earnings window',
     interpretation: 'One of the most robust anomalies in the literature: after a large earnings surprise, the market underreacts initially and price keeps drifting in that direction for roughly one to two months.',
@@ -225,7 +225,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Bernard & Thomas (1989), "Post-Earnings-Announcement Drift: Delayed Price Response or Risk Premium?"'],
   },
   gross_profitability: {
-    label: 'Gross Profitability (GP/A)',
+    label: 'Gross profitability (GP/A)',
     short: 'Gross profit divided by total assets — how efficiently a company turns assets into profit.',
     formula: 'Gross profit ÷ total assets',
     interpretation: 'A quality signal distinct from pure valuation: profitable, asset-efficient companies have historically outperformed even controlling for how cheap they look.',
@@ -238,7 +238,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Novy-Marx (2013), "The Other Side of Value: The Gross Profitability Premium"'],
   },
   net_issuance: {
-    label: 'Net Share Issuance',
+    label: 'Net share issuance',
     short: 'Whether the company has been issuing new shares (dilutive) or buying back stock (accretive).',
     formula: 'Year-over-year change in shares outstanding, sign-flipped (issuance reads bearish)',
     interpretation: "Companies that issue substantial new equity have historically underperformed those that buy back shares — issuance is often read as management signaling the stock is fairly or richly valued.",
@@ -251,7 +251,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Pontiff & Woodgate (2008), "Share Issuance and Cross-Sectional Returns"', 'Daniel & Titman (2006)'],
   },
   asset_growth: {
-    label: 'Asset Growth',
+    label: 'Asset growth',
     short: 'Year-over-year growth in total assets — rapid growth has historically preceded weaker returns.',
     formula: 'Year-over-year change in total assets, centered on a moderate-growth reference and sign-flipped (high growth reads bearish)',
     interpretation: 'Companies that grow their asset base very rapidly — often through aggressive acquisitions or capital spending — have on average underperformed more disciplined peers, an overinvestment effect.',
@@ -264,7 +264,7 @@ export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {
     references: ['Cooper, Gulen & Schill (2008), "Asset Growth and the Cross-Section of Stock Returns"'],
   },
   sentiment: {
-    label: 'News Sentiment',
+    label: 'News sentiment',
     short: 'Aggregate tone of recent news headlines, shrunk toward neutral with limited coverage.',
     formula: 'Average headline sentiment, shrunk by effective-evidence weighting (more/fresher headlines carry more weight; duplicates and stale items are down-weighted)',
     interpretation: 'Captures whether recent news flow skews positive or negative — a fast-moving, qualitative complement to the slower-moving fundamental and quality factors.',

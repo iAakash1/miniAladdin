@@ -176,11 +176,11 @@ export function regimeLabel(regime: Regime): RegimeLabel {
   if (!regime.available || !regime.status) return { label: 'Regime unavailable', tone: 'neutral' }
   switch (regime.status) {
     case 'CRITICAL':
-      return { label: 'High Risk', tone: 'neg' }
+      return { label: 'High risk', tone: 'neg' }
     case 'ELEVATED':
-      return { label: 'Moderate Risk', tone: 'warn' }
+      return { label: 'Moderate risk', tone: 'warn' }
     case 'STABLE':
-      return { label: 'Low Risk', tone: 'pos' }
+      return { label: 'Low risk', tone: 'pos' }
     default:
       return { label: regime.status, tone: 'neutral' }
   }
@@ -204,7 +204,7 @@ export interface QuickSignal {
  *                 global financial conditions — already the documented
  *                 explanation on that FRED card)
  *   Inflation  <- headline CPI direction
- *   Yield Curve<- regime.yield_curve (10Y-2Y inversion)
+ *   Yield curve<- regime.yield_curve (10Y-2Y inversion)
  * "Credit" was dropped from the original mock-up: there is no free credit-
  * spread series in MACRO_SERIES, and this codebase's own convention is to
  * omit what has no real source rather than invent it (see dashboard_service
@@ -260,7 +260,7 @@ export function quickSignals(data: Pick<DashboardData, 'macro' | 'breadth'>): Qu
   if (regime.available && regime.yield_curve) {
     signals.push({
       id: 'yield-curve',
-      label: 'Yield Curve',
+      label: 'Yield curve',
       value: regime.yield_curve === 'inverted' ? 'Inverted' : 'Normal',
       tone: regime.yield_curve === 'inverted' ? 'warn' : 'pos',
       explain: 'Curve inversion (10Y below 2Y) has preceded past recessions.',
