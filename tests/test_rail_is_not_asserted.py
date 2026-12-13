@@ -28,6 +28,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = ROOT / "dashboard" / "src" / "app" / "terminal"
 #: The always-visible strip that now carries the live facts.
 RAIL = ROOT / "dashboard" / "src" / "components" / "shell" / "StatusBar.tsx"
+#: The page that states the holdout, now that the strip does not.
+GOVERNANCE = ROOT / "dashboard" / "src" / "components" / "terminal" / "command" / "CommandCenter.tsx"
 
 #: Text in a rail entry that can only be true if the backend answered.
 LIVE = re.compile(
@@ -58,7 +60,7 @@ def test_the_live_rail_reports_an_unreachable_backend_as_unreadable() -> None:
     """Nothing ever read means no value at all — not a reassuring one."""
     source = RAIL.read_text()
     body = _not_current(source)
-    assert "'status unavailable'" in body, "the strip has no unreachable state"
+    assert "'Not available'" in body, "the strip has no unreachable state"
     # The never-read branch is the function's last return; it names no fact.
     tail = body[body.rindex("return"):]
     for lie in ("none armed", "sealed", "entries", "promoted"):
@@ -66,8 +68,9 @@ def test_the_live_rail_reports_an_unreachable_backend_as_unreadable() -> None:
             f"the unreachable branch still claims {lie!r}; an unread fact is "
             f"not a reassuring one"
         )
-    # Every live fact on the strip — providers, macro, governance — goes through it.
-    assert source.count("notCurrent(") == 3, "a live fact bypasses the unreadable check"
+    # Every live fact on the strip, the data sources and the economy, goes through it.
+    assert source.count("notCurrent(") == 2, "a live fact bypasses the unreadable check"
+    assert source.count("<Fact ") == 2, "a fact was added to the strip without this check"
 
 
 def test_a_remembered_reading_is_labelled_and_timed() -> None:
@@ -90,9 +93,14 @@ def test_a_remembered_reading_is_labelled_and_timed() -> None:
 
 
 def test_an_unknown_holdout_is_not_called_sealed() -> None:
-    source = RAIL.read_text()
-    assert "state not reported" in source, (
-        "an unreported holdout must say so. Untouched means sealed; unknown "
-        "means unknown, and merging them is the most flattering error the rail "
-        "could make."
+    """Untouched means sealed; unknown means unknown. Merging them is the most
+    flattering error the product could make."""
+    strip = RAIL.read_text().lower()
+    assert "holdout" not in strip and "sealed" not in strip, (
+        "the strip states the holdout again; it must then say when it is unreported"
     )
+    page = GOVERNANCE.read_text()
+    assert "holdoutTouched === undefined ? 'unavailable'" in page, (
+        "an unread holdout is given a state that claims something"
+    )
+    assert "The holdout state could not be read." in page, "an unread holdout is not called unread"
