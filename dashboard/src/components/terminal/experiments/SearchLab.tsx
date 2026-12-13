@@ -146,7 +146,7 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
       render: (r) => <Status state={DIAGNOSIS_STATE[r.diagnosis] ?? 'unavailable'} label={r.diagnosis} />,
     },
     { key: 'ic', header: 'IC', numeric: true, sort: (r) => r.mean_ic, render: (r) => <Value value={r.mean_ic} kind="ic" /> },
-    { key: 't', header: 't', numeric: true, sort: (r) => r.ic_t_stat, render: (r) => <Value value={r.ic_t_stat} kind="tstat" /> },
+    { key: 't', header: 't-stat', numeric: true, sort: (r) => r.ic_t_stat, render: (r) => <Value value={r.ic_t_stat} kind="tstat" /> },
     {
       key: 'gap', header: 'Train gap', numeric: true, sort: (r) => r.train_ic_gap,
       render: (r) => <Value value={r.train_ic_gap} kind="ic" />,

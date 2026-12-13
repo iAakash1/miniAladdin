@@ -95,7 +95,7 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
       ),
     },
     { key: 'ic', header: 'IC', numeric: true, sort: (r) => r.mean_ic, render: (r) => <Value value={r.mean_ic} kind="ic" /> },
-    { key: 't', header: 't', numeric: true, sort: (r) => r.ic_t_stat, render: (r) => <Value value={r.ic_t_stat} kind="tstat" /> },
+    { key: 't', header: 't-stat', numeric: true, sort: (r) => r.ic_t_stat, render: (r) => <Value value={r.ic_t_stat} kind="tstat" /> },
     { key: 'ir', header: 'IC IR', numeric: true, optional: true, sort: (r) => r.ic_ir, render: (r) => <Value value={r.ic_ir} kind="ratio" /> },
     {
       key: 'train', header: 'Train IC', numeric: true, optional: true, sort: (r) => r.train_mean_ic,

@@ -173,7 +173,7 @@ export default function Ablation({ experimentId = 'EXP-005' }: { experimentId?: 
             <thead>
               <tr>
                 <th scope="col">Arm</th><th scope="col">Families</th><th scope="col" className="num">Features</th>
-                <th scope="col" className="num">Best IC</th><th scope="col" className="num">t</th><th scope="col">Hypothesis</th>
+                <th scope="col" className="num">Best IC</th><th scope="col" className="num">t-stat</th><th scope="col">Hypothesis</th>
               </tr>
             </thead>
             <tbody>

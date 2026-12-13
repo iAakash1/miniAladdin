@@ -30,12 +30,12 @@ export default function CompanyIdentity({
       <span className="cid__text">
         <span className="cid__line">
           <span className="cid__sym">{symbol}</span>
-          {size === 'sm' && name ? <span className="cid__name">{name}</span> : null}
+          {size === 'sm' && name ? <span className="cid__name" title={name}>{name}</span> : null}
           {trailing}
         </span>
         {size !== 'sm' && (name || detail) ? (
           <span className="cid__sub">
-            {name ? <span className="cid__name">{name}</span> : null}
+            {name ? <span className="cid__name" title={name}>{name}</span> : null}
             {detail ? <span className="cid__detail">{detail}</span> : null}
           </span>
         ) : null}

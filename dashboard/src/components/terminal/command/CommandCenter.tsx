@@ -22,7 +22,7 @@ import { plainWords } from '@/components/system/state-meaning'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
 import { readResource } from '@/lib/resource'
-import { researchLabel } from '@/lib/researchLabels'
+import { plainHead, researchLabel } from '@/lib/researchLabels'
 
 interface Status_ {
   deployment_status?: string
@@ -112,7 +112,7 @@ export default function CommandCenter() {
     {
       key: 'detail', header: 'Detail', text: (r) => `${r.detail ?? ''} ${r.void_reason ?? ''}`,
       // One line per experiment: a long note is clipped here and read in full on hover.
-      render: (r) => <span className="sys-meta sys-meta--strong" style={CLIP} title={r.detail ?? r.void_reason ?? undefined}>{r.detail ?? r.void_reason ?? '—'}</span>,
+      render: (r) => <span className="sys-meta sys-meta--strong" style={CLIP} title={r.detail ?? r.void_reason ?? undefined}>{plainHead(r.detail ?? r.void_reason ?? '—')}</span>,
     },
   ]
 
@@ -241,7 +241,7 @@ export default function CommandCenter() {
             </tbody>
           </table>
           {status?.firewall?.headline ? (
-            <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>{status.firewall.headline}</p>
+            <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>{plainHead(status.firewall.headline)}</p>
           ) : null}
         </Panel>
 

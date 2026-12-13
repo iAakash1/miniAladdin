@@ -62,8 +62,8 @@ test('no component rebuilds the sign rule by hand', () => {
 import { yesNo } from '../src/lib/format'
 
 test('a flag reads yes or no, and one that was not reported is no value', () => {
-  assert.equal(yesNo(true), 'yes')
-  assert.equal(yesNo(false), 'no')
+  assert.equal(yesNo(true), 'Yes')
+  assert.equal(yesNo(false), 'No')
   assert.equal(yesNo(undefined), '—')
   assert.equal(yesNo(null), '—')
 })

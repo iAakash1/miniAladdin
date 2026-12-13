@@ -6,6 +6,7 @@ import Thumb from '@/components/visual/Thumb'
 import { timeAgo, fmtSigned } from '@/lib/format'
 import { sourceDomain } from '@/lib/identity'
 import type { Headline, NewsStream } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 /** The engine's own headline tone: a count of bullish and bearish words. A
  *  zero means no keyword matched, which is not the same as neutral. */
@@ -112,7 +113,7 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
       subtitle={(
         <>
           {stream
-            ? `${stream.unique} stories from ${stream.providers.join(', ')} · ${stream.corroborated} corroborated`
+            ? `${stream.unique} stories from ${stream.providers.map((p) => sourceName(p)).join(', ')} · ${stream.corroborated} corroborated`
             : `${headlines.length} stories`}
           {stream?.sentiment ? ` · tone scored on ${stream.sentiment.scored} of ${stream.sentiment.scored + stream.sentiment.unscored} by ${stream.sentiment.source ?? 'one vendor'}` : ''}
         </>

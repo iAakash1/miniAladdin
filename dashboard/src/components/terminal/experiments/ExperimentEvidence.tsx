@@ -148,7 +148,7 @@ export default function ExperimentEvidence({
           <div className="sys-scroll-x">
             <table className="sys-table">
               <thead>
-                <tr><th scope="col">Control</th><th scope="col" className="num">Mean IC</th><th scope="col" className="num">t</th><th scope="col" className="num">Observations</th><th scope="col">Blocking</th><th scope="col">Result</th></tr>
+                <tr><th scope="col">Control</th><th scope="col" className="num">Mean IC</th><th scope="col" className="num">t-stat</th><th scope="col" className="num">Observations</th><th scope="col">Blocking</th><th scope="col">Result</th></tr>
               </thead>
               <tbody>
                 {controlRows.map((c) => (
@@ -157,7 +157,7 @@ export default function ExperimentEvidence({
                     <td className="num"><Value value={n(c.mean_ic)} digits={5} signed /></td>
                     <td className="num"><Value value={n(c.t_stat)} digits={3} signed /></td>
                     <td className="num"><Value value={n(c.observations)} kind="count" /></td>
-                    <td><span className="sys-meta sys-meta--strong">{c.blocking ? 'yes' : 'no'}</span></td>
+                    <td><span className="sys-meta sys-meta--strong">{c.blocking ? 'Yes' : 'No'}</span></td>
                     <td>
                       {c.passed === undefined
                         ? <span className="sys-null">—</span>

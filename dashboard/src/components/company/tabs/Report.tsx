@@ -417,7 +417,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
           <Section id="news" title="News and events">
             {gen && ai?.newsReasoning ? <p className="rp-prose rp-prose--gen">{ai.newsReasoning}<Cites ids={one('news_reasoning')} index={index} symbol={a.ticker} /></p> : null}
             <Timeline items={a.headlines.map((h) => newsItem(h, { linked: isPro }))} limit={8} />
-            {a.newsStream ? <p className="rp-src">{a.newsStream.unique} distinct stories from {a.newsStream.providers.join(', ')} · {a.newsStream.corroborated} corroborated by more than one vendor.</p> : null}
+            {a.newsStream ? <p className="rp-src">{a.newsStream.unique} distinct stories from {a.newsStream.providers.map((p) => sourceName(p)).join(', ')} · {a.newsStream.corroborated} corroborated by more than one vendor.</p> : null}
           </Section>
         ) : null}
 

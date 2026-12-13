@@ -153,7 +153,7 @@ export default function MetricInspector() {
                   </tr>
                   <tr>
                     <td style={{ color: 'var(--ink-muted)' }}>Needs return units</td>
-                    <td>{def.return_units_required ? 'yes — it is suppressed on a rank series' : 'no'}</td>
+                    <td>{def.return_units_required ? 'Yes. It is not shown for a rank series' : 'No'}</td>
                   </tr>
                   <tr>
                     <td style={{ color: 'var(--ink-muted)' }}>Minimum observations</td>
@@ -180,7 +180,7 @@ export default function MetricInspector() {
                 <tr>
                   <td style={{ color: 'var(--ink-muted)' }}>Vendors</td>
                   <td style={{ whiteSpace: 'normal', fontSize: 'var(--t-meta)' }}>
-                    {current.providers.join(', ')}
+                    {current.providers.map((p) => sourceName(p)).join(', ')}
                   </td>
                 </tr>
               ) : null}

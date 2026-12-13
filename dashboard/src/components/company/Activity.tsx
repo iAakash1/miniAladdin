@@ -195,7 +195,7 @@ export function Profile({ profile }: { profile: CompanyProfile | null }) {
   const long = (profile.description ?? '').length > 360
 
   return (
-    <Panel title="Company profile" subtitle={profile.providers?.length ? `From ${profile.providers.join(', ')}` : undefined}>
+    <Panel title="Company profile" subtitle={profile.providers?.length ? `From ${profile.providers.map((p) => sourceName(p)).join(', ')}` : undefined}>
       {profile.description ? (
         <>
           <p className="cw-profile__desc" data-open={open || !long ? '' : undefined}>{profile.description}</p>

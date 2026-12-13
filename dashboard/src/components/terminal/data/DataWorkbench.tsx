@@ -136,7 +136,7 @@ export default function DataWorkbench() {
     },
     {
       key: 'xs', header: 'Cross-sectional', width: '12%', sort: (f) => (f.cross_sectional ? 1 : 0),
-      render: (f) => <span className="sys-meta sys-meta--strong">{f.cross_sectional ? 'yes' : 'no'}</span>,
+      render: (f) => <span className="sys-meta sys-meta--strong">{f.cross_sectional ? 'Yes' : 'No'}</span>,
     },
     {
       key: 'dir', header: 'Direction', width: '12%', optional: true, sort: (f) => f.direction ?? null,
@@ -214,7 +214,7 @@ export default function DataWorkbench() {
             { label: 'Lookback', value: `${f.lookback_sessions ?? '—'} sessions`, title: 'History the feature reads' },
             { label: 'Availability lag', value: `${f.availability_lag_sessions ?? '—'} sessions`, title: 'Between the observation and the moment it could be known' },
             { label: 'Point in time', value: f.point_in_time_safe ? 'safe' : 'unsafe' },
-            { label: 'Cross-sectional', value: f.cross_sectional ? 'yes' : 'no' },
+            { label: 'Cross-sectional', value: f.cross_sectional ? 'Yes' : 'No' },
             { label: 'Direction', value: f.direction ?? '—' },
             { label: 'Requires', value: f.required_columns?.join(', ') || '—' },
           ],
@@ -388,7 +388,7 @@ export default function DataWorkbench() {
                 { label: 'Lookback', value: `${selectedFeature.lookback_sessions ?? '—'} sessions` },
                 { label: 'Availability lag', value: `${selectedFeature.availability_lag_sessions ?? '—'} sessions` },
                 { label: 'Point in time', value: selectedFeature.point_in_time_safe ? 'safe' : 'unsafe' },
-                { label: 'Cross-sectional', value: selectedFeature.cross_sectional ? 'yes' : 'no' },
+                { label: 'Cross-sectional', value: selectedFeature.cross_sectional ? 'Yes' : 'No' },
                 ...(selectedFeature.direction ? [{ label: 'Direction', value: selectedFeature.direction }] : []),
                 ...(selectedFeature.required_columns?.length
                   ? [{ label: 'Requires', value: selectedFeature.required_columns.join(', ') }] : []),

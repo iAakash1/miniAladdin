@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import Skeleton from '@/components/ui/Skeleton'
 import { Panel, Status } from '@/components/system'
 import { EDGE_LABELS, fetchKnowledge, unavailableSources, type CompanyKnowledge } from '@/lib/knowledge'
+import { sourceName } from '@/lib/sources'
 
 const TONE_COLOR = { pos: 'var(--e-pos)', neg: 'var(--e-neg)', neutral: 'var(--ink-muted)' } as const
 
@@ -69,7 +70,7 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
   return (
     <Panel
       title="Ecosystem"
-      subtitle={`${data.graph.nodes} entities · ${data.graph.edges} relationships · ${data.graph.providers.join(' · ') || 'no sources'}`}
+      subtitle={`${data.graph.nodes} entities · ${data.graph.edges} relationships · ${data.graph.providers.map((p) => sourceName(p)).join(' · ') || 'no sources'}`}
     >
       {down.length > 0 && (
         <p className="sys-state__detail" role="status" style={{ marginBottom: 12 }}>

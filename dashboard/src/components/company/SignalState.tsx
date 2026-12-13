@@ -19,6 +19,7 @@ import { ordinal, fmtSigned } from '@/lib/format'
 import { formatMoment } from '@/lib/quantity'
 import { FREE_DAILY_LIMIT } from '@/lib/usage'
 import type { Analysis } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 const GRADE_TONE: Record<string, Tone> = {
   STRONG: 'pass', ACCEPTABLE: 'info', WEAK: 'warn', INSUFFICIENT: 'fail',
@@ -78,7 +79,7 @@ export function SignalGrid({ a }: { a: Analysis }) {
     si && si.providers.length > 1
       ? `History ${si.agreement_pct.toFixed(1)}% agree over ${si.shared_sessions} sessions`
       : 'Price history from one provider',
-    cp?.session_excluded?.length ? `${cp.session_excluded.join(', ')} quoted an earlier session` : null,
+    cp?.session_excluded?.length ? `${cp.session_excluded.map((p) => sourceName(p)).join(', ')} quoted an earlier session` : null,
   ].filter(Boolean).join(' · ')
 
   return (

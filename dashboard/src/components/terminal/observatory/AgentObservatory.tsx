@@ -22,6 +22,7 @@ import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/sys
 import { plainWords } from '@/components/system/state-meaning'
 import { readerError } from '@/lib/failure'
 import { authFetch } from '@/lib/persistence'
+import { sourceName } from '@/lib/sources'
 
 const dash = '—'
 
@@ -235,7 +236,7 @@ export default function AgentObservatory({ initialSymbol = '' }: { initialSymbol
               ) : null}
               {run.reconciliation.dimensions.filter((row) => row.status === 'CONFLICTED').map((row) => (
                 <p key={row.key} className="sys-empty" style={{ marginTop: 'var(--d-2)' }}>
-                  <Status state="blocked" label="Sources conflict" /> {row.field}: {row.providers.join(', ')} — {row.reason}.
+                  <Status state="blocked" label="Sources conflict" /> {row.field.replace(/_/g, ' ')}: {row.providers.map((p) => sourceName(p)).join(', ')} — {row.reason}.
                   Values: {row.values.map(String).join(' / ')}
                 </p>
               ))}

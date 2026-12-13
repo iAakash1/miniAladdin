@@ -40,6 +40,7 @@ import { EmptyLine, Inspectable, Panel, Prose, StateBlock, Value } from '@/compo
 import { readerError } from '@/lib/failure'
 import { fetchResearch } from '@/lib/research-cache'
 import { format } from '@/lib/quantity'
+import { sourceName } from '@/lib/sources'
 
 interface Observation {
   provider?: string
@@ -132,7 +133,7 @@ export default function Reported({ symbol }: { symbol: string }) {
   return (
     <Panel
       title="Reported figures"
-      subtitle={`${settled.providers.join(' · ') || 'vendor'} — published, not filed`}
+      subtitle={`${settled.providers.map((p) => sourceName(p)).join(' · ') || 'vendor'} — published, not filed`}
       flush
     >
       <div className="sys-scroll-x">

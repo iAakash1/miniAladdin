@@ -3553,6 +3553,11 @@ a.cid:hover .cid__sym { color: var(--accent); }
 .home-wl__t td:first-child, .home-wl__t th:first-child,
 .home-ideas__t td:first-child, .home-ideas__t th:first-child { width: 100%; max-width: 0; min-width: 140px; }
 .home-wl__t td:first-child .cid, .home-ideas__t td:first-child .cid { max-width: 100%; min-width: 0; }
+/* On a phone the table scrolls sideways anyway, so the name gets room to be read. */
+@media (max-width: 640px) {
+  .home-wl__t td:first-child, .home-wl__t th:first-child,
+  .home-ideas__t td:first-child, .home-ideas__t th:first-child { min-width: 216px; }
+}
 .home-run { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .home-run__t { font-size: var(--t-meta); color: var(--ink-faint); }
 
