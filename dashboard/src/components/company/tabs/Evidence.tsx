@@ -11,7 +11,8 @@ import DataQuality from '@/components/terminal/security/DataQuality'
 import ModelValidation from '@/components/terminal/security/ModelValidation'
 import { Badge, Grid, Panel, Status, type Tone } from '@/components/system'
 import { Segmented } from '@/components/system/composition'
-import { sanitizeError } from '@/lib/providerHealth'
+import { inputNote, sanitizeError } from '@/lib/providerHealth'
+import { outcomeLabel } from '@/lib/providerRegistry'
 import { quantFetch } from '@/lib/quantApi'
 import type { AiEvidenceItem, Analysis, ProvenanceInput } from '@/lib/types'
 import { sourceName } from '@/lib/sources'
@@ -116,7 +117,7 @@ function Inputs({ a, agents }: { a: Analysis; agents: boolean }) {
                     <tr className="ev-detail">
                       <td colSpan={7}>
                         {i.detail ? <p>{i.detail}</p> : null}
-                        {i.note ? <p className="sys-warn">{sanitizeError(i.note)}</p> : null}
+                        {i.note ? <p className="sys-warn">{inputNote(i.note)}</p> : null}
                         {i.contributors?.length ? (
                           <table className="ev-contrib">
                             <thead>
@@ -131,7 +132,7 @@ function Inputs({ a, agents }: { a: Analysis; agents: boolean }) {
                               {i.contributors.map((c) => (
                                 <tr key={c.provider}>
                                   <td className="ev-mono">{sourceName(c.provider)}</td>
-                                  <td><Badge tone={c.ok ? 'pass' : c.status === 'not_entitled' ? 'warn' : 'fail'}>{c.ok ? 'answered' : c.status.replace(/_/g, ' ')}</Badge></td>
+                                  <td><Badge tone={c.ok ? 'pass' : c.status === 'not_entitled' ? 'warn' : 'fail'}>{outcomeLabel(c.ok ? 'ok' : c.status)}</Badge></td>
                                   <td className="num">{Math.round(c.latency_ms)} ms</td>
                                   <td className="ev-dim">{c.error ? sanitizeError(c.error) : '—'}</td>
                                 </tr>

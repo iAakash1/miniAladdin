@@ -6,7 +6,9 @@ import type { ReactNode } from 'react'
 
 import { FAMILY_LABEL, FAMILY_ORDER, factorName, familyScore } from './derive'
 import { Panel } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
 import { companyHref } from '@/lib/context-commands'
+import { inputNote } from '@/lib/providerHealth'
 import type { Analysis } from '@/lib/types'
 
 /** A section whose research has not arrived yet: its name over the shape of what is coming. */
@@ -153,7 +155,7 @@ export function EvidenceCondition({ a, links = true }: { a: Analysis; links?: bo
               {problems.slice(0, 4).map((i) => (
                 <li key={i.label} data-tone={i.health === 'missing' ? 'neg' : 'warn'}>
                   <span className="cw-issues__label">{i.label}</span>
-                  <span className="cw-issues__note">{i.note ?? i.health}</span>
+                  <span className="cw-issues__note">{inputNote(i.note) ?? plainWords(i.health)}</span>
                 </li>
               ))}
             </ul>

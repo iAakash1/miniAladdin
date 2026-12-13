@@ -57,7 +57,7 @@ interface Preflight {
 }
 
 /** Long text in a table cell stays on one line; the full text is its title. */
-const CLIP = { display: 'block', maxWidth: '72ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+const CLIP = { maxWidth: '72ch' } as const
 
 export default function HoldoutPreflight() {
   const [state, setState] = useState<Preflight | null>(null)
@@ -137,7 +137,7 @@ export default function HoldoutPreflight() {
                   />
                 </td>
                 {/* One line per check: the full explanation is on hover. */}
-                <td><span className="sys-meta" style={CLIP} title={gate.detail}>{gate.detail}</span></td>
+                <td><span className="sys-meta sys-clip" style={CLIP} title={gate.detail}>{gate.detail}</span></td>
               </tr>
             ))}
           </tbody>

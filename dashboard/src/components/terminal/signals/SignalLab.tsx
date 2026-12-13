@@ -81,7 +81,7 @@ function num(v: unknown): number | null {
 }
 
 /** Long text in a table cell stays on one line; the full text is its title. */
-const CLIP = { display: 'block', maxWidth: '48ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+const CLIP = { maxWidth: '48ch' } as const
 
 const ENVELOPE_STATE: Record<string, ResearchState> = {
   live: 'live', recorded: 'recorded', stale: 'stale', waking: 'waking', unavailable: 'unavailable', unknown: 'unknown',
@@ -206,10 +206,10 @@ export default function SignalLab() {
                           : <Value value={value} digits={d.digits} signed={d.signed} tone={d.tone} unit={env?.unit ?? undefined} measure={d.method} />}
                       </td>
                       <td>{env ? <Status state={ENVELOPE_STATE[env.status ?? 'unknown'] ?? 'unknown'} /> : <span className="sys-null">—</span>}</td>
-                      <td><span className="sys-meta" style={CLIP} title={env?.method ?? undefined}>{env?.method ?? '—'}</span></td>
+                      <td><span className="sys-meta sys-clip" style={CLIP} title={env?.method ?? undefined}>{env?.method ?? '—'}</span></td>
                       <td>
                         <span
-                          className="sys-meta sys-mono" style={CLIP}
+                          className="sys-meta sys-mono sys-clip" style={CLIP}
                           title={env ? `${sourceName(env.source) ?? 'no source recorded'} · ${env.as_of ? `as of ${env.as_of}` : 'not dated'}${env.detail ? ` · ${env.detail}` : ''}` : undefined}
                         >
                           {sourceName(env?.source) ?? '—'}

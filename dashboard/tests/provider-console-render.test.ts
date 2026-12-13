@@ -55,7 +55,7 @@ const table = (list: ProviderRecord[]) =>
   renderToStaticMarkup(createElement(Catalogue, { list, capLabel, onOpen: () => {}, openId: null }))
 
 const rowOf = (html: string, id: string) => {
-  const start = html.indexOf(`>${id}</span>`)
+  const start = html.indexOf(`title="${id}"`)
   assert.ok(start >= 0, `row for ${id} not rendered`)
   return html.slice(start, html.indexOf('</tr>', start))
 }

@@ -112,9 +112,9 @@ export function SignalGrid({ a }: { a: Analysis }) {
       <Item label="Inputs" title={inputsNote}>
         {p ? (
           <>
-            <span className="sys-num">{p.ok}</span><span className="u">ok</span>
-            <span className="sys-num">&nbsp;&nbsp;{p.degraded}</span><span className="u">degraded</span>
-            <span className="sys-num">&nbsp;&nbsp;{p.missing}</span><span className="u">missing</span>
+            <span className="vg"><span className="sys-num">{p.ok}</span><span className="u">ok</span></span>
+            <span className="vg"><span className="sys-num">{p.degraded}</span><span className="u">degraded</span></span>
+            <span className="vg"><span className="sys-num">{p.missing}</span><span className="u">missing</span></span>
           </>
         ) : dash}
       </Item>
@@ -122,10 +122,10 @@ export function SignalGrid({ a }: { a: Analysis }) {
       <Item label="Provider agreement" title={agreementNote}>
         {cp ? (
           cp.provider_count > 1
-            ? <><span className="sys-num">{cp.agreeing}/{cp.provider_count}</span><span className="u">price sources agree</span></>
-            : <span className="u">single source</span>
+            ? <span className="vg"><span className="sys-num">{cp.agreeing}/{cp.provider_count}</span><span className="u">price sources agree</span></span>
+            : <span className="vg"><span className="u">single source</span></span>
         ) : dash}
-        {conflicts ? <>&nbsp;&nbsp;<Badge tone="warn">{`${conflicts} conflict${conflicts === 1 ? '' : 's'}`}</Badge></> : null}
+        {conflicts ? <Badge tone="warn">{`${conflicts} conflict${conflicts === 1 ? '' : 's'}`}</Badge> : null}
       </Item>
     </section>
   )

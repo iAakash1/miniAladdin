@@ -10,6 +10,8 @@
  *   held some calls back. Healthy, with that stated.
  */
 
+import { sourceName } from './sources'
+
 export interface VendorSnapshot {
   vendor: string
   configured: boolean
@@ -63,6 +65,26 @@ const FAILURE_LABEL: Record<string, string> = {
 export function failureLabel(cls: string | null | undefined): string | null {
   if (!cls) return null
   return FAILURE_LABEL[cls] ?? cls.replace(/_/g, ' ')
+}
+
+/**
+ * Why an input is degraded or missing, as the engine recorded it:
+ * "alpha_vantage: not_entitled; finnhub: timeout". Each part names a provider
+ * and the class of its failure, so each part is read through the two lists
+ * that name them. A note that is already a sentence passes through.
+ */
+export function inputNote(raw: string | null | undefined): string | null {
+  const text = sanitizeError(raw)
+  if (!text) return null
+  const fellBack = /^primary \(([a-z_]+)\) unavailable, fell back$/.exec(text)
+  if (fellBack) return `${sourceName(fellBack[1])} gave no answer, so another source was used`
+  return text
+    .split('; ')
+    .map((part) => {
+      const pair = /^([a-z][a-z0-9_]*): ([a-z_]+)$/.exec(part)
+      return pair ? `${sourceName(pair[1])}: ${failureLabel(pair[2])}` : part
+    })
+    .join('; ')
 }
 
 /**

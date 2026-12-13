@@ -135,7 +135,7 @@ function plainReason(text: string): string {
 }
 
 /** One line per row: a long method is cut short and read in full on hover. */
-const CLIP = { maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+const CLIP = { maxWidth: 260 } as const
 
 function unitFor(m: Metric | undefined): string | undefined {
   const u = m?.methodology?.unit
@@ -252,7 +252,7 @@ function MetricTable({ keys, metrics }: { keys: string[]; metrics: Record<string
                   title={title || undefined}
                 />
               </td>
-              <td className="sys-meta sys-meta--strong" style={CLIP} title={[m.method, m.caveat].filter(Boolean).join(' · ')}>
+              <td className="sys-meta sys-meta--strong sys-clip" style={CLIP} title={[m.method, m.caveat].filter(Boolean).join(' · ')}>
                 {methodWords(m.method)}
               </td>
               <td className="num"><Value value={m.observations} kind="count" /></td>

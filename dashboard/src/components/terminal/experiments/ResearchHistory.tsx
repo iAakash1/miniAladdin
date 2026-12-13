@@ -34,7 +34,7 @@ export interface HistoryPayload {
 }
 
 /** Long text in a table cell stays on one line; the full text is its title. */
-const CLIP = { display: 'block', maxWidth: '72ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+const CLIP = { maxWidth: '72ch' } as const
 
 /** The label a reader sees for a row's run state. Not-run studies are never dressed as results. */
 export function runStateLabel(status: HistoryRow['status']): string {
@@ -72,7 +72,7 @@ export default function ResearchHistory() {
       // One line per study: the finding is clipped here and read in full on hover.
       render: (r) => {
         const found = `${r.title}. ${r.summary}${r.caveat ? ` Caveat: ${r.caveat}.` : ''}`
-        return <span className="sys-meta" style={CLIP} title={found}>{found}</span>
+        return <span className="sys-meta sys-clip" style={CLIP} title={found}>{found}</span>
       },
     },
     { key: 'holdout', header: 'Holdout', width: '10%', text: (r) => (r.holdout_touched ? 'spent' : 'untouched'), render: (r) => <span className="sys-meta sys-meta--strong">{r.holdout_touched ? 'spent' : 'untouched'}</span> },

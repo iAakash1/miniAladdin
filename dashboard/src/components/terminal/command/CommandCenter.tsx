@@ -60,7 +60,7 @@ interface Selection {
 }
 
 /** Long text in a table cell stays on one line; the full text is its title. */
-const CLIP = { display: 'block', maxWidth: '60ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+const CLIP = { maxWidth: '60ch' } as const
 
 function fmt(v: unknown): string {
   if (typeof v === 'number') return v.toFixed(4)
@@ -112,7 +112,7 @@ export default function CommandCenter() {
     {
       key: 'detail', header: 'Detail', text: (r) => `${r.detail ?? ''} ${r.void_reason ?? ''}`,
       // One line per experiment: a long note is clipped here and read in full on hover.
-      render: (r) => <span className="sys-meta sys-meta--strong" style={CLIP} title={r.detail ?? r.void_reason ?? undefined}>{plainHead(r.detail ?? r.void_reason ?? '—')}</span>,
+      render: (r) => <span className="sys-meta sys-meta--strong sys-clip" style={CLIP} title={r.detail ?? r.void_reason ?? undefined}>{plainHead(r.detail ?? r.void_reason ?? '—')}</span>,
     },
   ]
 

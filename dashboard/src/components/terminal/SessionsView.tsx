@@ -129,7 +129,7 @@ function Counts({ substance }: { substance: Substance }) {
 }
 
 /** A long cell is clipped to one line; its full text is the cell's title. */
-const CLIP = { maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+const CLIP = { maxWidth: 420 } as const
 
 function Symbols({ symbols }: { symbols: string[] }) {
   if (!symbols.length) return null
@@ -353,7 +353,7 @@ export default function SessionsView() {
                   {hits.notes.map((note) => (
                     <tr key={note.id}>
                       <td className="sys-meta">Note</td>
-                      <td style={CLIP} title={note.body}>
+                      <td className="sys-clip" style={CLIP} title={note.body}>
                         <Link href={graphHref(note.session_id)} className="ws-link">
                           <Excerpt body={note.body} term={query.trim()} />
                         </Link>
@@ -363,7 +363,7 @@ export default function SessionsView() {
                   {hits.sessions.map((s) => (
                     <tr key={s.id}>
                       <td className="sys-meta">Investigation</td>
-                      <td style={CLIP} title={s.title}>
+                      <td className="sys-clip" style={CLIP} title={s.title}>
                         <Link href={graphHref(s.id)} className="ws-link">{s.title}</Link>
                       </td>
                     </tr>
@@ -452,7 +452,7 @@ export default function SessionsView() {
                         const about = [s.description, s.tags.join(' · ')].filter(Boolean).join(' · ')
                         return (
                           <tr key={s.id}>
-                            <td style={CLIP} title={about || s.title}>
+                            <td className="sys-clip" style={CLIP} title={about || s.title}>
                               <Link href={graphHref(s.id)} className="ws-link">{s.title}</Link>
                               {s.tags.length ? <span className="sys-meta">{` · ${s.tags.join(' · ')}`}</span> : null}
                             </td>

@@ -223,10 +223,10 @@ export function Catalogue({
                         className="sys-btn sys-btn--ghost sys-btn--xs"
                         aria-haspopup="dialog"
                         aria-expanded={openId === p.id}
+                        title={p.id}
                         onClick={(e) => onOpen(p, e.currentTarget)}
                       >
                         {p.display_name}
-                        <span className="pv-id">{p.id}</span>
                       </button>
                     </th>
                     <td className="pv-caps-cell" title={caps.join(', ')}>
@@ -422,7 +422,7 @@ export function Coverage({ reg, capLabel }: { reg: Registry; capLabel: (k: strin
             const idle = c.implemented_by.filter((v) => !c.eligible.includes(v))
             return (
               <tr key={c.key}>
-                <th scope="row" title={c.description}>{capLabel(c.key)}<span className="pv-id">{c.key}</span></th>
+                <th scope="row" title={[c.description, c.key].filter(Boolean).join(' · ')}>{capLabel(c.key)}</th>
                 <td>{c.reconciliation.replace(/_/g, ' ')}{c.fanout_limit ? ` · up to ${c.fanout_limit}` : ''}</td>
                 <td title={c.eligible.map(name).join(', ') || undefined}>{c.eligible.length ? c.eligible.map(name).join(', ') : <span className="pv-none">none</span>}</td>
                 <td className="pv-muted" title={idle.map(name).join(', ') || undefined}>{idle.length ? idle.map(name).join(', ') : '—'}</td>

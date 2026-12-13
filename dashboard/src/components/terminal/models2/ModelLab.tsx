@@ -118,7 +118,7 @@ const fmt = (value: number | null | undefined, digits = 4) =>
   value === null || value === undefined ? '—' : value.toFixed(digits)
 
 /** Long text in a registry cell stays on one line; the full text is its title. */
-const CLIP = { display: 'block', maxWidth: '60ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+const CLIP = { maxWidth: '60ch' } as const
 
 export default function ModelLab() {
   const [data, setData] = useState<Payload | null>(null)
@@ -160,7 +160,7 @@ export default function ModelLab() {
     {
       key: 'reason', header: 'Retained reason', text: (row) => row.error ?? '',
       // One line per trial: a long error is clipped here and read in full on hover.
-      render: (row) => <span className="sys-meta" style={CLIP} title={row.error || undefined}>{row.error || 'No reason recorded'}</span>,
+      render: (row) => <span className="sys-meta sys-clip" style={CLIP} title={row.error || undefined}>{row.error || 'No reason recorded'}</span>,
     },
     { key: 'commit', header: 'Method commit', text: (row) => row.git_commit, render: (row) => <span className="sys-mono">{row.git_commit.slice(0, 8)}</span> },
   ], [])

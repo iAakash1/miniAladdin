@@ -148,7 +148,7 @@ export default function SystemHealthBoard({ compact = false }: { compact?: boole
                   <td style={{ whiteSpace: 'nowrap' }}>{LABEL[row.component] ?? row.component}</td>
                   <td className="sys-meta">{row.critical ? 'Critical' : 'Optional'}</td>
                   <td style={{ whiteSpace: 'nowrap' }}><Status state={STATE[row.status]} label={row.status} /></td>
-                  <td className="sys-meta" style={{ maxWidth: 460, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={why(row.reason)}>{why(row.reason)}</td>
+                  <td className="sys-meta sys-clip" style={{ maxWidth: 460 }} title={why(row.reason)}>{why(row.reason)}</td>
                   <td className="sys-mono sys-meta">{row.version ?? '—'}</td>
                 </tr>
               ))}

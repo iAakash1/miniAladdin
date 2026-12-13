@@ -110,7 +110,7 @@ export default function Memos({ initialId }: { initialId?: string }) {
                 <tbody>
                   {all.map((m) => (
                     <tr key={m.id} data-selected={selected?.id === m.id ? 'true' : undefined}>
-                      <td style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <td className="sys-clip" style={{ maxWidth: 260 }}>
                         <button
                           type="button"
                           className="sys-btn sys-btn--ghost sys-btn--xs"

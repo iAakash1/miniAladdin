@@ -23,7 +23,7 @@ import { readResource } from '@/lib/resource'
 import { plainHead } from '@/lib/researchLabels'
 
 /** Long text in a table cell stays on one line; the full text is its title. */
-const CLIP = { display: 'block', maxWidth: '72ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+const CLIP = { maxWidth: '72ch' } as const
 
 interface Row {
   experiment_id: string
@@ -116,7 +116,7 @@ export default function ExperimentRegistry() {
     {
       key: 'detail', header: 'Detail', text: (r) => `${r.detail ?? ''} ${r.void_reason ?? ''}`,
       // One line per experiment: a long note is clipped here and read in full on hover.
-      render: (r) => <span className="sys-meta sys-meta--strong" style={CLIP} title={r.detail ?? r.void_reason ?? undefined}>{plainHead(r.detail ?? r.void_reason ?? '—')}</span>,
+      render: (r) => <span className="sys-meta sys-meta--strong sys-clip" style={CLIP} title={r.detail ?? r.void_reason ?? undefined}>{plainHead(r.detail ?? r.void_reason ?? '—')}</span>,
     },
   ], [])
 

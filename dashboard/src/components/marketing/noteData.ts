@@ -117,14 +117,14 @@ const ai = a.ai
 
 export const LINES: NoteLine[] = [
   join('verdict', 'Signal', sentence(ai?.verdictRationale, 0), [
-    ['Buy', 'decision.verdict'], ['53%', 'decision.confidence'], ['MEDIUM', 'decision.risk'],
+    ['Buy', 'decision.verdict'], ['53%', 'decision.confidence'], ['medium', 'decision.risk'],
   ]),
   join('score', 'Why', sentence(ai?.verdictRationale, 1), [
     ['0.21', 'quant.raw_score'], ['0.4005', 'quant.momentum_score'],
     ['0.3812', 'quant.quality_score'], ['-0.0481', 'quant.fundamental_score'],
   ]),
   join('macro', 'Why', sentence(ai?.verdictRationale, 2), [
-    ['STABLE', 'macro.status'], ['1.0', 'macro.risk_multiplier'],
+    ['stable', 'macro.status'], ['1.0', 'macro.risk_multiplier'],
   ]),
   join('bull', 'For', sentence(ai?.bullCase, 2), [
     ['8.6%', 'technical.return_21d'], ['3.01', 'technical.sharpe_ratio'],
