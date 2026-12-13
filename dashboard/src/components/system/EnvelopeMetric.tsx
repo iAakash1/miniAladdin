@@ -16,6 +16,7 @@
 import { useState } from 'react'
 
 import { Badge, Status, Value, type ResearchState } from './index'
+import { formatTimestamp } from '@/lib/quantity'
 
 export interface Envelope {
   value: number | string | null
@@ -112,7 +113,7 @@ export function EnvelopeMetric({
             </tr>
             <tr><td>Source</td><td className="num" style={{ textAlign: 'left', wordBreak: 'break-all', fontSize: 'var(--t-micro)' }}>{envelope.source ?? '—'}</td></tr>
             <tr><td>As of</td><td className="num" style={{ textAlign: 'left' }}>{envelope.as_of ?? <span className="sys-null">not dated</span>}</td></tr>
-            <tr><td>Retrieved</td><td className="num" style={{ textAlign: 'left' }}>{envelope.retrieved_at?.slice(0, 19) ?? '—'}</td></tr>
+            <tr><td>Retrieved</td><td className="num" style={{ textAlign: 'left' }}>{formatTimestamp(envelope.retrieved_at)}</td></tr>
             {envelope.detail ? (
               <tr>
                 <td>Detail</td>

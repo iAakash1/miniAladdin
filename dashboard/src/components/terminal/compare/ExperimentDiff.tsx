@@ -21,6 +21,7 @@ import { yesNo } from '@/lib/format'
 import { recordVisit } from '@/lib/research/history'
 import { ObjectHeader, TableSkeleton } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
+import { formatTimestamp } from '@/lib/quantity'
 
 interface Detail {
   experiment_id?: string
@@ -138,7 +139,7 @@ export default function ExperimentDiff() {
     return [
       compareValues('Experiment', 'Identity', a.experiment_id, b.experiment_id),
       compareValues('Void', 'Identity', yesNo(a.void ?? false), yesNo(b.void ?? false)),
-      compareValues('Generated', 'Identity', a.generated_at?.slice(0, 19), b.generated_at?.slice(0, 19)),
+      compareValues('Generated', 'Identity', a.generated_at && formatTimestamp(a.generated_at), b.generated_at && formatTimestamp(b.generated_at)),
       compareValues('Commit', 'Identity', a.git_commit?.slice(0, 10), b.git_commit?.slice(0, 10)),
       compareValues('Fingerprint', 'Identity', a.fingerprint?.slice(0, 14), b.fingerprint?.slice(0, 14)),
 
@@ -241,8 +242,8 @@ export default function ExperimentDiff() {
               <thead>
                 <tr>
                   <th scope="col" style={{ minWidth: 170 }}>Field</th>
-                  <th scope="col" className="num" style={{ minWidth: 160 }}>{left}</th>
-                  <th scope="col" className="num" style={{ minWidth: 160 }}>{right}</th>
+                  <th scope="col" style={{ minWidth: 160 }}>{left}</th>
+                  <th scope="col" style={{ minWidth: 160 }}>{right}</th>
                   <th scope="col" style={{ minWidth: 100 }}>Change</th>
                 </tr>
               </thead>

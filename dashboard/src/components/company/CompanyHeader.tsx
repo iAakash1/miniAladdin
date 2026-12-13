@@ -21,6 +21,7 @@ import type { CompanyProfile } from '@/lib/types'
 import {
   addTicker, listsContaining, removeTicker, unwatchSymbol, useWatchlists, useWatchlistsStatus, watchSymbol,
 } from '@/lib/watchlists'
+import { sourceName } from '@/lib/sources'
 
 /** Quote changes arrive in percent units already (−0.80 means −0.80%), and a
  *  session move keeps two decimals: a −0.05% day is not a −0.1% day. */
@@ -167,7 +168,7 @@ function QuoteLine({ quote, quoteError }: { quote: Quote | null; quoteError: str
     ? `${quote.price_basis ?? 'last price'}${quote.as_of ? ` · ${quote.as_of.slice(0, 10)}` : ''}`
     : quoteError ? 'quote unavailable' : 'reading quote…'
   const provenance = quote
-    ? [quote.price_basis ?? 'last price', quote.as_of ? quote.as_of.slice(0, 16).replace('T', ' ') : null, quote.source].filter(Boolean).join(' · ')
+    ? [quote.price_basis ?? 'last price', quote.as_of ? quote.as_of.slice(0, 16).replace('T', ' ') : null, sourceName(quote.source)].filter(Boolean).join(' · ')
     : undefined
   return (
     <span className="cw-quote" aria-live="polite">

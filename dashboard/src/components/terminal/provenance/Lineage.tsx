@@ -20,6 +20,7 @@ import { Panel, StateBlock, Status, Value, type ResearchState } from '@/componen
 import { ObjectHeader, TableSkeleton } from '@/components/system/composition'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
+import { formatTimestamp } from '@/lib/quantity'
 
 interface SourceRow {
   dataset_id: string
@@ -176,7 +177,7 @@ export default function Lineage({ label, model }: { label: string; model: string
                               <td><span className="sys-meta sys-meta--strong">{r.point_in_time_status ?? '—'}</span></td>
                               <td><span className="sys-meta sys-meta--strong">{r.survivorship_status ?? '—'}</span></td>
                               <td className="num"><Value value={r.partitions ?? null} kind="count" /></td>
-                              <td><span className="sys-meta sys-meta--strong">{r.retrieved_at?.slice(0, 19) ?? '—'}</span></td>
+                              <td><span className="sys-meta sys-meta--strong">{formatTimestamp(r.retrieved_at)}</span></td>
                             </tr>
                           ))}
                         </tbody>

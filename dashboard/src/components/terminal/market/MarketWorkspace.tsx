@@ -24,7 +24,7 @@ import { Grid, Panel, Prose, StateBlock, Status, Strip, Value, type ResearchStat
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
-import { formatMoment } from '@/lib/quantity'
+import { formatMoment, formatTimestamp } from '@/lib/quantity'
 import { StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import WhatChanged from './WhatChanged'
 import MarketMap from './MarketMap'
@@ -470,7 +470,7 @@ export default function MarketWorkspace() {
 
       <Panel title="What this is, and is not">
         <Prose>
-          Live vendor data, generated {data.generated_at?.slice(0, 19) ?? 'at an unrecorded time'}
+          Live vendor data, generated {data.generated_at ? formatTimestamp(data.generated_at) : 'at an unrecorded time'}
           {data.cached ? ' and served from cache' : ''}. It is a different kind of
           number from the recorded research elsewhere in this product: it describes
           the market now, changes between one view and the next, and is not

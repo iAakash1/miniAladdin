@@ -179,7 +179,7 @@ export default function FactorWorkbench() {
   }
 
   if (lab.status === 'BUILD_REQUIRED') {
-    return <Panel title="Factors" state="unavailable"><StateBlock state="unavailable" title="Research artifact has not been generated" detail={lab.message ?? lab.error ?? 'Run the explicit offline Factor Lab build and publish its immutable artifact.'} /></Panel>
+    return <Panel title="Factors" state="unavailable"><StateBlock state="unavailable" title="No factor evaluations are published yet" detail="They are computed offline and appear here once that run is published." /></Panel>
   }
 
   if (lab.status === 'UNAVAILABLE') {

@@ -15,6 +15,7 @@ import { Status, type ResearchState } from './index'
 import { useDrawerFocus } from './useDrawerFocus'
 import { useMetrics } from './MetricContext'
 import { sourceName } from '@/lib/sources'
+import { formatTimestamp } from '@/lib/quantity'
 
 const STATUS_MAP: Record<string, ResearchState> = {
   live: 'live', recorded: 'recorded', stale: 'stale', waking: 'waking',
@@ -197,7 +198,7 @@ export default function MetricInspector() {
                 </tr>
               ) : null}
               {current.retrievedAt ? (
-                <tr><td style={{ color: 'var(--ink-muted)' }}>Retrieved</td><td className="num" style={{ textAlign: 'left' }}>{current.retrievedAt.slice(0, 19)}</td></tr>
+                <tr><td style={{ color: 'var(--ink-muted)' }}>Retrieved</td><td className="num" style={{ textAlign: 'left' }}>{formatTimestamp(current.retrievedAt)}</td></tr>
               ) : null}
             </tbody>
           </table>
