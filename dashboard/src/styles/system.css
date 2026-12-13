@@ -3093,6 +3093,10 @@ a.tape:hover .tape__sym { color: var(--ink); }
    not, the head wraps them onto their own line, where they wrap again rather
    than run past a phone's edge. */
 .sys-panel-head__end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-2); flex: 0 1 auto; min-width: 0; min-height: 36px; max-width: 100%; margin-left: auto; }
+/* Nothing in it, or only the state word hidden below: it must not hold a line of
+   its own under a heading that wrapped. The head keeps its own least height. */
+.sys-panel-head__end:empty,
+.sys-panel:has(> .sys-panel-body > .sys-state:first-child) > .sys-panel-head > .sys-panel-head__end:has(> .sys-status:only-child) { display: none; }
 /* A panel whose body opens with a state block already names its state there,
    with the explanation beside it. The header's copy only repeated the word
    ("UNAVAILABLE UNAVAILABLE"); the top hairline still carries the state. */
@@ -3415,6 +3419,14 @@ a.cid:hover .cid__sym { color: var(--accent); }
 .cid[data-size='lg'] { gap: 14px; }
 .cid[data-size='lg'] .cid__sym { font-size: var(--t-lead); }
 .cid[data-size='lg'] .cid__name { font-size: var(--t-body-lg); }
+/* On a phone a table has no room for a name beside its ticker, and no hover to
+   read a cut one, so the name goes under the ticker and may take two lines. */
+@media (max-width: 640px) {
+  .sys-table tbody td:has(> .cid) { min-width: 176px; }
+  .sys-table .cid__line { flex-wrap: wrap; gap: 2px 8px; }
+  .sys-table .cid__name { flex-basis: 100%; white-space: normal; line-height: 1.25; }
+  .sys-table td > .cid { padding: 4px 0; }
+}
 
 .thumb {
   position: relative;
@@ -3566,11 +3578,6 @@ a.cid:hover .cid__sym { color: var(--accent); }
 .home-wl__t td:first-child, .home-wl__t th:first-child,
 .home-ideas__t td:first-child, .home-ideas__t th:first-child { width: 100%; max-width: 0; min-width: 140px; }
 .home-wl__t td:first-child .cid, .home-ideas__t td:first-child .cid { max-width: 100%; min-width: 0; }
-/* On a phone the table scrolls sideways anyway, so the name gets room to be read. */
-@media (max-width: 640px) {
-  .home-wl__t td:first-child, .home-wl__t th:first-child,
-  .home-ideas__t td:first-child, .home-ideas__t th:first-child { min-width: 216px; }
-}
 .home-run { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .home-run__t { font-size: var(--t-meta); color: var(--ink-faint); }
 

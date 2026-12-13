@@ -23,6 +23,7 @@ import { companyHref } from '@/lib/context-commands'
 import { fetchPaperStatus } from '@/lib/paper'
 import { readResource } from '@/lib/resource'
 import { publishStickyInset, workspaceRoot } from '@/lib/section-nav'
+import { titleCase } from '@/lib/text'
 import { useQuotes } from '@/lib/use-quotes'
 
 export const TABS = [
@@ -124,7 +125,10 @@ export default function CompanyWorkspace({ ticker }: { ticker: string }) {
   }, [tab])
 
   const profile = analysis?.profile
-  const name = profile?.name ?? identity?.name ?? (analysis?.companyName !== ticker ? analysis?.companyName : null) ?? null
+  // The symbol search answers first, in capitals ("APPLE INC"); the title must
+  // not shout and then change when the analysis arrives.
+  const named = profile?.name ?? identity?.name ?? (analysis?.companyName !== ticker ? analysis?.companyName : null) ?? null
+  const name = named ? titleCase(named) : null
   const counts: Partial<Record<TabKey, number>> = analysis ? {
     news: analysis.headlines.length || undefined,
     filings: analysis.filings?.filings.length || undefined,
