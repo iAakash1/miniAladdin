@@ -106,7 +106,7 @@ test('the market workspace no longer hard-codes "live" on panels built from part
 test('the home band treats an empty snapshot as unreadable, and says what was not reported', () => {
   const band = read('components', 'terminal', 'home', 'MarketBand.tsx')
   assert.match(band, /d\?\.status === 'unavailable' \? 'the market feeds did not answer'/)
-  assert.match(band, /\$\{d\.status === 'partial' \? ' · partial' : ''\}/)
+  assert.match(band, /\$\{d\?\.status === 'partial' \? '\. Some figures are missing\.' : ''\}/)
   assert.match(band, /not reported\)/)
 })
 

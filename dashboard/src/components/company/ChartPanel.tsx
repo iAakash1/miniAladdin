@@ -4,8 +4,11 @@ import { useState } from 'react'
 
 import PriceChart from './PriceChart'
 import { RANGES, usePriceSeries, type Range } from './useCompany'
+import { Panel } from '@/components/system'
+import { Segmented } from '@/components/system/composition'
 import { windowShortfall } from '@/lib/security'
 import type { ChartSeries } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 /**
  * Why there is no line, in the reader's terms. Three different facts: no
@@ -22,14 +25,7 @@ export function SeriesUnavailable({ series, onRetry }: { series: ChartSeries | n
       : ['Price history unavailable', 'The historical series could not be retrieved. Other company research remains available.']
   return (
     <div className="cw-series-na" role="status">
-      <svg className="cw-series-na__art" viewBox="0 0 120 40" aria-hidden>
-        <path d="M0 30 H120 M0 20 H120 M0 10 H120" />
-        <path className="cw-series-na__gap" d="M4 26 L22 22 L34 24 M86 14 L100 17 L116 9" />
-      </svg>
-      <div className="cw-series-na__text">
-        <span className="cw-series-na__title">{title}</span>
-        <span className="cw-series-na__detail">{detail}</span>
-      </div>
+      <p className="sys-empty">{title}. {detail}</p>
       {onRetry && status !== 'empty' ? (
         <button type="button" className="sys-btn sys-btn--ghost" onClick={onRetry}>Retry</button>
       ) : null}
@@ -60,37 +56,22 @@ export default function ChartPanel({
   const closes = points.map((p) => p.close)
   const hi = closes.length ? Math.max(...closes) : null
   const lo = closes.length ? Math.min(...closes) : null
+  const locked = (value: Range) => !isPro && value !== '3mo'
 
   return (
-    <section className="sys-panel cw-chart" aria-label={`${symbol} price history`}>
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">{title}</h2>
-          <span className="sys-panel-sub">
-            daily close{series?.source ? ` · ${series.source}` : ''}{series?.status === 'stale' ? ' · stale' : ''}
-          </span>
-        </div>
-        <div className="sys-panel-head__end">
-          <div className="sys-seg" role="group" aria-label="Chart window">
-            {RANGES.map((r) => {
-              const locked = !isPro && r.value !== '3mo'
-              return (
-                <button
-                  key={r.value}
-                  type="button"
-                  className="sys-btn"
-                  aria-pressed={range === r.value}
-                  title={locked ? `${r.label} window — Pro` : `${r.label} window`}
-                  onClick={() => (locked ? requestUpgrade('feature') : setRange(r.value))}
-                >
-                  {r.label}
-                  {locked ? <span className="cw-pro" role="img" aria-label="Pro">·</span> : null}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </header>
+    <Panel
+      title={title}
+      subtitle={`Daily close${series?.source ? ` · ${sourceName(series.source)}` : ''}${series?.status === 'stale' ? ' · stale' : ''}${isPro ? '' : ' · longer windows with Pro'}`}
+      actions={(
+        <Segmented<Range>
+          label="Chart window"
+          options={RANGES.map((r) => ({ value: r.value, label: r.label, title: locked(r.value) ? `${r.label} window — Pro` : `${r.label} window` }))}
+          value={range}
+          onChange={(next) => (locked(next) ? requestUpgrade('feature') : setRange(next))}
+        />
+      )}
+      flush
+    >
       <div className="cw-chart__body">
         {loading ? (
           <div className="sys-skeleton" style={{ height, borderRadius: 0 }} role="status" aria-label="Loading price history" />
@@ -108,6 +89,6 @@ export default function ChartPanel({
           {shortfall ? <span className="sys-warn">{shortfall}</span> : null}
         </footer>
       ) : null}
-    </section>
+    </Panel>
   )
 }

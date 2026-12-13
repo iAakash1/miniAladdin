@@ -197,7 +197,7 @@ export default function FiledComparison({ symbols }: { symbols: string[] }) {
                             <span className="fcmp__fy">FY{f.year}</span>
                           </Inspectable>
                         ) : (
-                          <span className="sys-null" title="no filed fact returned for this concept">—</span>
+                          <span className="sys-null" title="No filed fact returned for this concept">—</span>
                         )}
                       </td>
                     ))}

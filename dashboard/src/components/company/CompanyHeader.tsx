@@ -1,12 +1,17 @@
 'use client'
 
+/**
+ * What the Workbench head carries for one company: the subtitle line (ticker,
+ * venue, sector, website) and the actions at its right (the price and its
+ * moves, then Watch, Save, Compare and Paper trade). The company name is the
+ * head's own title, so nothing here repeats it.
+ */
+
 import Link from 'next/link'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
-import { profileRef } from './profileRef'
 import Icon from '@/components/shell/Icon'
-import { Inspectable } from '@/components/system'
-import CompanyMark from '@/components/ui/CompanyMark'
+import { Status } from '@/components/system'
 import { saveReport } from '@/lib/persistence'
 import { format } from '@/lib/quantity'
 import { quoteState, type Quote } from '@/lib/security'
@@ -33,6 +38,7 @@ function WatchControl({ symbol }: { symbol: string }) {
   const holding = listsContaining(symbol, lists)
   const watched = holding.length > 0
   const unavailable = status === 'unauthenticated' || status === 'error'
+  const several = lists.length > 1
 
   useEffect(() => {
     if (!open) return undefined
@@ -44,7 +50,7 @@ function WatchControl({ symbol }: { symbol: string }) {
   }, [open])
 
   const toggle = async () => {
-    if (lists.length > 1) { setOpen((v) => !v); return }
+    if (several) { setOpen((v) => !v); return }
     if (watched) { unwatchSymbol(symbol); return }
     setBusy(true)
     await watchSymbol(symbol)
@@ -53,13 +59,16 @@ function WatchControl({ symbol }: { symbol: string }) {
 
   return (
     <div className="cw-watch" ref={menu}>
+      {/* One list: an on/off, so it says whether it is on. Several lists: a
+          menu of them, so it says whether the menu is open. */}
       <button
         type="button"
-        className={`sys-btn${watched ? ' is-active' : ''}`}
+        className={`sys-btn${several && watched ? ' is-active' : ''}`}
         onClick={() => void toggle()}
         disabled={busy || unavailable || status === 'loading'}
-        aria-haspopup={lists.length > 1 ? 'menu' : undefined}
-        aria-expanded={lists.length > 1 ? open : undefined}
+        aria-pressed={several ? undefined : watched}
+        aria-haspopup={several ? 'menu' : undefined}
+        aria-expanded={several ? open : undefined}
         title={unavailable ? 'Watchlists are unavailable right now' : watched ? `On ${holding.map((l) => l.name).join(', ')}` : 'Add to a watchlist'}
       >
         <Icon name="star" size={14} />
@@ -108,26 +117,6 @@ function SaveControl({ historyId }: { historyId: string }) {
   )
 }
 
-function compactMoney(v: number | null | undefined, currency = 'USD'): string | null {
-  if (v === null || v === undefined || !Number.isFinite(v) || v <= 0) return null
-  const unit = v >= 1e12 ? [1e12, 'T'] : v >= 1e9 ? [1e9, 'B'] : v >= 1e6 ? [1e6, 'M'] : [1, '']
-  const sym = currency === 'USD' ? '$' : ''
-  return `${sym}${(v / (unit[0] as number)).toFixed(v >= 1e12 ? 2 : 1)}${unit[1]}${sym ? '' : ` ${currency}`}`
-}
-
-/** Profile facts that were actually reported; an absent field is left out, not zeroed. */
-function profileFacts(p: CompanyProfile | null | undefined): Array<[string, string, string]> {
-  if (!p) return []
-  const facts: Array<[string, string, string | null]> = [
-    ['Market cap', 'market_cap', compactMoney(p.market_cap, p.currency || 'USD')],
-    ['Employees', 'employees', p.employees && p.employees > 0 ? p.employees.toLocaleString('en-US') : null],
-    ['Country', 'country', p.country || null],
-    ['Listed', 'ipo_date', p.ipo_date ? p.ipo_date.slice(0, 4) : null],
-    ['CEO', 'ceo', p.ceo || null],
-  ]
-  return facts.filter((f): f is [string, string, string] => Boolean(f[2]))
-}
-
 function siteLabel(p: CompanyProfile | null | undefined): { href: string; label: string } | null {
   const raw = p?.website?.trim()
   if (!raw) return null
@@ -140,16 +129,68 @@ function siteLabel(p: CompanyProfile | null | undefined): { href: string; label:
   }
 }
 
-export default function CompanyHeader({
-  symbol, name, exchange, sector, industry, profile, quote, quoteError, historyId, onPaper, paperAvailable,
-}: {
+/** The head's one subtitle line: ticker · venue · sector · website. The
+ *  ticker is left out while it is also the title, before the name is known. */
+export function CompanySubtitle({ symbol, named, exchange, sector, profile }: {
   symbol: string
-  name: string | null
+  /** Whether the title is the company's name rather than its ticker. */
+  named: boolean
   exchange: string | null
   sector: string | null
-  industry: string | null
   /** From the research run; absent until it lands. */
   profile?: CompanyProfile | null
+}) {
+  const venue = venueLabel(exchange)
+  const site = siteLabel(profile)
+  const parts = [named ? symbol : null, venue, sector].filter((p): p is string => Boolean(p))
+  return (
+    <>
+      {parts.join(' · ')}
+      {site ? (
+        <>
+          {parts.length ? ' · ' : null}
+          <a className="cw-site" href={site.href} target="_blank" rel="noreferrer">
+            {site.label}<Icon name="external" size={12} />
+          </a>
+        </>
+      ) : null}
+    </>
+  )
+}
+
+/** The last price and its moves, with where the price came from on hover. */
+function QuoteLine({ quote, quoteError }: { quote: Quote | null; quoteError: string | null }) {
+  const state = quoteState(quote)
+  const c1 = quote?.change_1d ?? null
+  const c1w = quote?.change_1w ?? null
+  const basis = quote
+    ? `${quote.price_basis ?? 'last price'}${quote.as_of ? ` · ${quote.as_of.slice(0, 10)}` : ''}`
+    : quoteError ? 'quote unavailable' : 'reading quote…'
+  const provenance = quote
+    ? [quote.price_basis ?? 'last price', quote.as_of ? quote.as_of.slice(0, 16).replace('T', ' ') : null, quote.source].filter(Boolean).join(' · ')
+    : undefined
+  return (
+    <span className="cw-quote" aria-live="polite">
+      <span className="cw-price" title={provenance}>
+        {quote?.price !== null && quote?.price !== undefined
+          ? <>${format(quote.price, 'currency').text}</>
+          : <span className="sys-null">—</span>}
+      </span>
+      <span className={`sys-num ${c1 === null ? 'sys-null' : c1 >= 0 ? 'sys-pos' : 'sys-neg'}`}>{signedPct(quote?.change_1d, 2)}</span>
+      <span className="sys-meta">1D</span>
+      <span className={`sys-num ${c1w === null ? 'sys-null' : c1w >= 0 ? 'sys-pos' : 'sys-neg'}`}>{signedPct(quote?.change_1w, 2)}</span>
+      <span className="sys-meta">1W</span>
+      <span className="sys-meta" title={provenance}>{basis}</span>
+      {state === 'stale' ? <Status state="stale" /> : null}
+    </span>
+  )
+}
+
+/** Everything at the right of the head. */
+export function CompanyActions({
+  symbol, quote, quoteError, historyId, onPaper, paperAvailable,
+}: {
+  symbol: string
   quote: Quote | null
   quoteError: string | null
   historyId: string | null
@@ -158,81 +199,19 @@ export default function CompanyHeader({
 }) {
   const recent = useSyncExternalStore(subscribeSymbols, recentSnapshot, emptySnapshot)
   const against = recent.find((s) => s !== symbol)
-  const state = quoteState(quote)
-  const venue = venueLabel(exchange)
-  const meta = [venue, sector, industry].filter(Boolean)
-  const c1 = quote?.change_1d ?? null
-  const c1w = quote?.change_1w ?? null
-  const facts = profileFacts(profile)
-  const site = siteLabel(profile)
-
   return (
-    <header className="cw-head">
-      <div className="cw-id">
-        <CompanyMark ticker={symbol} name={name} size={52} />
-        <div className="cw-id__text">
-          <div className="cw-id__line">
-            <h1 className="cw-ticker">{symbol}</h1>
-            <span className="cw-name">{name ?? '\u00a0'}</span>
-          </div>
-          <div className="cw-meta">
-            {meta.length ? meta.map((m, i) => <span key={`${m}-${i}`}>{m}</span>) : <span>Identity loading…</span>}
-            {site ? (
-              <span>
-                <a className="cw-site" href={site.href} target="_blank" rel="noreferrer">
-                  {site.label}<Icon name="external" size={12} />
-                </a>
-              </span>
-            ) : null}
-          </div>
-          {facts.length ? (
-            <dl className="cw-facts">
-              {facts.map(([k, field, v]) => {
-                const ref = profile ? profileRef(profile, field, k, v) : null
-                return <div key={k} className="cw-fact"><dt>{k}</dt><dd>{ref ? <Inspectable refValue={ref}>{v}</Inspectable> : v}</dd></div>
-              })}
-            </dl>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="cw-quote" aria-live="polite">
-        <div className="cw-price">
-          {quote?.price !== null && quote?.price !== undefined
-            ? <>${format(quote.price, 'currency').text}</>
-            : <span className="sys-null">—</span>}
-        </div>
-        <div className="cw-change">
-          <span className={c1 === null ? 'sys-null' : c1 >= 0 ? 'sys-pos' : 'sys-neg'}>{signedPct(quote?.change_1d, 2)}</span>
-          <span className="cw-change__k">1D</span>
-          <span className={c1w === null ? 'sys-null' : c1w >= 0 ? 'sys-pos' : 'sys-neg'}>{signedPct(quote?.change_1w, 2)}</span>
-          <span className="cw-change__k">1W</span>
-        </div>
-        <div className="cw-asof">
-          {quote ? (
-            <>
-              <span className="dot" data-tone={state === 'stale' ? 'warn' : 'muted'} aria-hidden />
-              {quote.price_basis ?? 'last price'}
-              {quote.as_of ? ` · ${quote.as_of.slice(0, 16).replace('T', ' ')}` : ''}
-              {quote.source ? ` · ${quote.source}` : ''}
-              {state === 'stale' ? ' · stale' : ''}
-            </>
-          ) : quoteError ? 'quote unavailable' : 'reading quote…'}
-        </div>
-      </div>
-
-      <div className="cw-actions">
-        <WatchControl symbol={symbol} />
-        {historyId ? <SaveControl historyId={historyId} /> : null}
-        {against ? (
-          <Link className="sys-btn" href={`/terminal/compare?a=${encodeURIComponent(symbol)}&b=${encodeURIComponent(against)}`}>
-            Compare with {against}
-          </Link>
-        ) : null}
-        {paperAvailable ? (
-          <button type="button" className="sys-btn" onClick={onPaper}>Paper trade</button>
-        ) : null}
-      </div>
-    </header>
+    <>
+      <QuoteLine quote={quote} quoteError={quoteError} />
+      <WatchControl symbol={symbol} />
+      {historyId ? <SaveControl historyId={historyId} /> : null}
+      {against ? (
+        <Link className="sys-btn" href={`/terminal/compare?a=${encodeURIComponent(symbol)}&b=${encodeURIComponent(against)}`}>
+          Compare with {against}
+        </Link>
+      ) : null}
+      {paperAvailable ? (
+        <button type="button" className="sys-btn" onClick={onPaper}>Paper trade</button>
+      ) : null}
+    </>
   )
 }

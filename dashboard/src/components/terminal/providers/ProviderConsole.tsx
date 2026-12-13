@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import RoutingFigure from './RoutingFigure'
-import { Panel, StateBlock, Status, type ResearchState } from '@/components/system'
+import { Panel, StateBlock, Status, Strip, type ResearchState, type StripMetric } from '@/components/system'
 import { useDrawerFocus } from '@/components/system/useDrawerFocus'
 import { failureLabel, type HealthTone } from '@/lib/providerHealth'
 import {
@@ -93,32 +93,27 @@ function useRegistry() {
 
 export function Summary({ reg }: { reg: Registry }) {
   const s = summarizeRegistry(reg)
-  const cells: Array<[string, number, HealthTone, string]> = [
-    ['Registered', s.registered, 'muted', 'Every adapter the backend knows about'],
-    ['Configured', s.configured, 'muted', 'Credential present (or none needed) and not disabled. Not proof it works.'],
-    ['Answered recently', s.answeringNow, 'pos', `At least one answer in the last ${windowLabel(reg.health_window_seconds)}`],
-    ['Failing', s.failing, 'neg', 'Latest answer was a failure, or the credential was rejected'],
-    ['Rate limited or degraded', s.constrained, 'warn', 'Answering with limits, or with failures in the window'],
-    ['Stale or idle', s.staleOrIdle, 'info', 'Configured, but nothing observed recently enough to say'],
-    ['Not configured', s.notConfigured, 'muted', 'No credential in this deployment, so never asked'],
+  const metrics: StripMetric[] = [
+    { label: 'Registered', value: s.registered, kind: 'count', title: 'Every adapter the backend knows about' },
+    { label: 'Configured', value: s.configured, kind: 'count', title: 'Credential present (or none needed) and not disabled. Not proof it works.' },
+    { label: 'Answered recently', value: s.answeringNow, kind: 'count', title: `At least one answer in the last ${windowLabel(reg.health_window_seconds)}` },
+    { label: 'Failing', value: s.failing, kind: 'count', title: 'Latest answer was a failure, or the credential was rejected' },
+    { label: 'Rate limited or degraded', value: s.constrained, kind: 'count', title: 'Answering with limits, or with failures in the window' },
+    { label: 'Stale or idle', value: s.staleOrIdle, kind: 'count', title: 'Configured, but nothing observed recently enough to say' },
+    { label: 'Not configured', value: s.notConfigured, kind: 'count', title: 'No credential in this deployment, so never asked' },
   ]
-  if (s.disabled) cells.push(['Disabled', s.disabled, 'muted', 'Taken out of routing by the operator'])
+  if (s.disabled) metrics.push({ label: 'Disabled', value: s.disabled, kind: 'count', title: 'Taken out of routing by the operator' })
+  if (reg.adapter_version) metrics.push({ label: 'Adapter build', value: reg.adapter_version, title: 'The build of the vendor adapters on this server' })
+  const one = s.uncovered.length === 1
   return (
     <>
-      <dl className="pv-summary">
-        {cells.map(([k, v, tone, title]) => (
-          <div key={k} data-tone={tone} title={title}>
-            <dt><span className="dot" data-tone={tone} aria-hidden />{k}</dt>
-            <dd className="sys-num">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <Strip metrics={metrics} />
       {s.uncovered.length ? (
-        <p className="pv-alert" role="note">
-          <strong>{s.uncovered.length} {s.uncovered.length === 1 ? 'capability has' : 'capabilities have'} no eligible source:</strong>{' '}
-          {s.uncovered.map((c) => c.label).join(', ')}. Requests for {s.uncovered.length === 1 ? 'it' : 'them'} return
-          “unavailable”, not an empty answer.
-        </p>
+        <StateBlock
+          state="warning"
+          title={`${s.uncovered.length} ${one ? 'capability has' : 'capabilities have'} no eligible source`}
+          detail={`${s.uncovered.map((c) => c.label).join(', ')}. Requests for ${one ? 'it' : 'them'} return “unavailable”, not an empty answer.`}
+        />
       ) : null}
     </>
   )
@@ -131,10 +126,10 @@ function Toolbar({
   const capabilities = useMemo(() => [...reg.capabilities].sort((a, b) => a.label.localeCompare(b.label)), [reg])
   return (
     <div className="pv-toolbar" role="search" aria-label="Filter providers">
-      <label className="pv-field pv-field--grow">
-        <span className="sys-label">Search</span>
+      <label className="pv-field">
+        <span className="visually-hidden">Search</span>
         <input
-          className="sys-input sys-input--block"
+          className="sys-input pv-search"
           type="search"
           placeholder="Name, id, host or capability"
           value={filters.query}
@@ -142,21 +137,21 @@ function Toolbar({
         />
       </label>
       <label className="pv-field">
-        <span className="sys-label">Domain</span>
+        <span className="visually-hidden">Domain</span>
         <select className="sys-input" value={filters.domain} onChange={(e) => setFilters({ ...filters, domain: e.target.value })}>
           <option value="all">All domains</option>
           {domains.map((d) => <option key={d} value={d}>{DOMAIN_LABEL[d] ?? d}</option>)}
         </select>
       </label>
       <label className="pv-field">
-        <span className="sys-label">Capability</span>
+        <span className="visually-hidden">Capability</span>
         <select className="sys-input" value={filters.capability} onChange={(e) => setFilters({ ...filters, capability: e.target.value })}>
           <option value="all">Any capability</option>
           {capabilities.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
       </label>
       <label className="pv-field">
-        <span className="sys-label">State</span>
+        <span className="visually-hidden">State</span>
         <select className="sys-input" value={filters.state} onChange={(e) => setFilters({ ...filters, state: e.target.value as StateFilter })}>
           {STATE_FILTERS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
@@ -194,7 +189,7 @@ export function Catalogue({
 }: { list: ProviderRecord[]; capLabel: (k: string) => string; onOpen: (p: ProviderRecord, el: HTMLElement) => void; openId: string | null }) {
   return (
     <div className="sys-scroll-x">
-      <table className="sys-table sys-table--compact pv-table">
+      <table className="sys-table pv-table">
         <caption className="visually-hidden">Data providers by domain, their configuration and observed health</caption>
         <thead>
           <tr>
@@ -225,13 +220,13 @@ export function Catalogue({
                     <th scope="row">
                       <button
                         type="button"
-                        className="pv-open"
+                        className="sys-btn sys-btn--ghost sys-btn--xs"
                         aria-haspopup="dialog"
                         aria-expanded={openId === p.id}
                         onClick={(e) => onOpen(p, e.currentTarget)}
                       >
-                        <span className="pv-open__name">{p.display_name}</span>
-                        <span className="pv-open__id">{p.id}</span>
+                        {p.display_name}
+                        <span className="pv-id">{p.id}</span>
                       </button>
                     </th>
                     <td className="pv-caps-cell" title={caps.join(', ')}>
@@ -417,7 +412,7 @@ export function Coverage({ reg, capLabel }: { reg: Registry; capLabel: (k: strin
   const rows = [...reg.capabilities].sort((a: CapabilityRecord, b: CapabilityRecord) => a.eligible.length - b.eligible.length || a.label.localeCompare(b.label))
   return (
     <div className="sys-scroll-x">
-      <table className="sys-table sys-table--compact pv-coverage">
+      <table className="sys-table pv-coverage">
         <caption className="visually-hidden">Which providers can answer each capability now</caption>
         <thead>
           <tr><th scope="col">Capability</th><th scope="col">Combined by</th><th scope="col">Eligible now</th><th scope="col">Implemented, not eligible</th></tr>
@@ -427,10 +422,10 @@ export function Coverage({ reg, capLabel }: { reg: Registry; capLabel: (k: strin
             const idle = c.implemented_by.filter((v) => !c.eligible.includes(v))
             return (
               <tr key={c.key}>
-                <th scope="row" title={c.description}>{capLabel(c.key)}<span className="pv-open__id">{c.key}</span></th>
+                <th scope="row" title={c.description}>{capLabel(c.key)}<span className="pv-id">{c.key}</span></th>
                 <td>{c.reconciliation.replace(/_/g, ' ')}{c.fanout_limit ? ` · up to ${c.fanout_limit}` : ''}</td>
-                <td>{c.eligible.length ? c.eligible.map(name).join(', ') : <span className="pv-none">none</span>}</td>
-                <td className="pv-muted">{idle.length ? idle.map(name).join(', ') : '—'}</td>
+                <td title={c.eligible.map(name).join(', ') || undefined}>{c.eligible.length ? c.eligible.map(name).join(', ') : <span className="pv-none">none</span>}</td>
+                <td className="pv-muted" title={idle.map(name).join(', ') || undefined}>{idle.length ? idle.map(name).join(', ') : '—'}</td>
               </tr>
             )
           })}
@@ -456,61 +451,51 @@ export default function ProviderConsole() {
   }, [])
 
   if (load.kind === 'loading') {
-    return <Panel title="Providers" state="waking"><StateBlock state="waking" title="Reading the provider registry" /></Panel>
+    return <StateBlock state="waking" title="Reading the provider registry" />
   }
   if (load.kind === 'forbidden') {
     return (
-      <Panel title="Providers" state="blocked">
-        <StateBlock state="blocked" title="Provider diagnostics are not available to this account" detail="Sign in again, or ask the operator for access. Nothing is described as healthy without being read." />
-      </Panel>
+      <StateBlock state="blocked" title="Provider diagnostics are not available to this account" detail="Sign in again, or ask the operator for access. Nothing is described as healthy without being read." />
     )
   }
   if (load.kind === 'unreadable') {
     return (
-      <Panel title="Providers" state="unavailable">
-        <StateBlock state="unavailable" title="The provider registry answered with something unreadable" detail="This usually means the backend is older than this page or a proxy answered instead. No provider is shown rather than a guessed list." />
-      </Panel>
+      <StateBlock state="unavailable" title="The provider registry answered with something unreadable" detail="This usually means the backend is older than this page or a proxy answered instead. No provider is shown rather than a guessed list." />
     )
   }
   if (load.kind === 'failed' || !reg) {
     const status = load.kind === 'failed' ? load.status : null
     return (
-      <Panel title="Providers" state="unavailable">
-        <StateBlock
-          state="unavailable"
-          title="The provider registry could not be read"
-          detail={`${status ? `The backend answered ${status}. ` : 'The request did not complete. '}No vendor is described as healthy on the strength of a failed request.`}
-        >
-          <button type="button" className="sys-btn" onClick={() => void refresh()}>Try again</button>
-        </StateBlock>
-      </Panel>
+      <StateBlock
+        state="unavailable"
+        title="The provider registry could not be read"
+        detail={`${status ? `The backend answered ${status}. ` : 'The request did not complete. '}No vendor is described as healthy on the strength of a failed request.`}
+      >
+        <button type="button" className="sys-btn" onClick={() => void refresh()}>Try again</button>
+      </StateBlock>
     )
   }
 
   return (
-    <div className="pv">
-      <div className="pv-head">
-        <p className="pv-lede">
-          Counters since this server started ({stamp(reg.process_started_at)}). A vendor is healthy only if it answered in
-          the last {windowLabel(reg.health_window_seconds)}; configured but quiet reads as idle or stale, not healthy.
-          {reg.adapter_version ? <> Adapters at build <code>{reg.adapter_version}</code>.</> : null}
-        </p>
-        <div className="pv-refresh">
-          <button type="button" className="sys-btn" onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing}>
-            {refreshing ? 'Reading…' : 'Refresh'}
-          </button>
-          <span className="sys-meta" aria-live="polite">{load.note ?? ''}</span>
-        </div>
-      </div>
-
+    <>
       {reg.providers.length === 0 ? (
-        <Panel title="Providers" state="unavailable">
-          <StateBlock state="unavailable" title="No providers are registered" detail="The backend reported an empty registry. That is a deployment fault: every build ships its adapters." />
-        </Panel>
+        <StateBlock state="unavailable" title="No providers are registered" detail="The backend reported an empty registry. That is a deployment fault: every build ships its adapters." />
       ) : (
         <>
           <Summary reg={reg} />
-          <Panel title="Catalog" subtitle="select a provider for its configuration, recent calls and terms" flush>
+          <Panel
+            title="Catalog"
+            subtitle={`Counts since ${stamp(reg.process_started_at)} · healthy means it answered in the last ${windowLabel(reg.health_window_seconds)}`}
+            flush
+            actions={
+              <>
+                <span className="sys-meta" aria-live="polite">{load.note ?? ''}</span>
+                <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing}>
+                  {refreshing ? 'Reading…' : 'Refresh'}
+                </button>
+              </>
+            }
+          >
             <Toolbar reg={reg} filters={filters} setFilters={setFilters} shown={list.length} />
             {list.length ? (
               <Catalogue
@@ -520,22 +505,20 @@ export default function ProviderConsole() {
                 onOpen={(p, el) => { opener.current = el; setOpen(p.id) }}
               />
             ) : (
-              <StateBlock
-                state="info"
-                title="No provider matches these filters"
-              >
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--d-2)', padding: 'var(--d-3)' }}>
+                <p className="sys-empty">No provider matches these filters.</p>
                 <button type="button" className="sys-btn" onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>
-              </StateBlock>
+              </div>
             )}
           </Panel>
           <RoutingFigure />
-          <Panel title="Coverage" subtitle="who can answer each question right now" flush>
+          <Panel title="Coverage" subtitle="Who can answer each question right now" flush>
             <Coverage reg={reg} capLabel={capLabel} />
           </Panel>
         </>
       )}
 
       {openRecord ? <Detail p={openRecord} reg={reg} capLabel={capLabel} onClose={close} /> : null}
-    </div>
+    </>
   )
 }

@@ -5,7 +5,7 @@ import CommandCenter from '@/components/terminal/command/CommandCenter'
 import ResearchContext from '@/components/terminal/command/ResearchContext'
 import EvidenceChain from '@/components/terminal/models/EvidenceChain'
 import SelectionPopulation from '@/components/terminal/models/SelectionPopulation'
-import { Panel, Provenance, Section } from '@/components/system'
+import { Panel, Prose, Provenance, Section } from '@/components/system'
 
 export const metadata: Metadata = {
   title: 'Governance',
@@ -16,23 +16,23 @@ export default function EvidencePage() {
   return (
     <Workbench
       title="Governance"
-      subtitle="model registry and promotion gates"
+      subtitle="Which models have earned trust, and what evidence each one still lacks."
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <Prose>
               Not which model ranks highest. Whether a given model has earned the
               right to be trusted, and if not, exactly which piece of evidence is
               missing.
-            </p>
+            </Prose>
           </Panel>
           <Panel title="Why a leaderboard is not enough">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <Prose size="tight">
               A rank orders models by a number. It cannot say whether that number
               survived costs, whether it was the best of a thousand tries, or
               whether the holdout that would settle it has been spent. Those are
               separate gates and each can fail on its own.
-            </p>
+            </Prose>
           </Panel>
           <Panel title="The chain">
             <Provenance steps={[
@@ -47,11 +47,11 @@ export default function EvidencePage() {
             ]} />
           </Panel>
           <Panel title="Reading a gate">
-            <Section title="not recorded">
-              <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <Section title="Not recorded">
+              <Prose size="tight">
                 Counts as unmet. Absent evidence is not passing evidence — treating
                 it as such is how an unmeasured model reaches production.
-              </p>
+              </Prose>
             </Section>
           </Panel>
         </>

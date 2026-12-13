@@ -124,13 +124,13 @@ export default function RegimePerformance({
       >
         <DataTable
           columns={columns} rows={rows} rowKey={(r) => r.regime}
-          density="compact" filterPlaceholder="Filter regimes"
+          density="normal" filterPlaceholder="Filter regimes"
           initialSort={{ key: 'share', direction: 'desc' }}
         />
       </Panel>
 
       <Grid>
-        <Panel title="IC by regime" subtitle="thin regimes included, and marked">
+        <Panel title="IC by regime" subtitle="Thin regimes included, and marked">
           <BarRows
             unit="mean IC"
             rows={rows.map((r) => ({

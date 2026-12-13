@@ -17,11 +17,12 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
 import { Grid, Panel, StateBlock, Status, Strip, Value, type ResearchState } from '@/components/system'
-import { ObjectHeader } from '@/components/system/composition'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
+import { plainWords } from '@/components/system/state-meaning'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
 import { readResource } from '@/lib/resource'
+import { researchLabel } from '@/lib/researchLabels'
 
 interface Status_ {
   deployment_status?: string
@@ -57,6 +58,9 @@ interface Selection {
   verdict?: { passed: boolean; status: string; gates: Gate[]; failed: string[]; note?: string }
   holdout?: { touched?: boolean; note?: string }
 }
+
+/** Long text in a table cell stays on one line; the full text is its title. */
+const CLIP = { display: 'block', maxWidth: '60ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 
 function fmt(v: unknown): string {
   if (typeof v === 'number') return v.toFixed(4)
@@ -105,7 +109,11 @@ export default function CommandCenter() {
       sort: (r) => (r.void ? 'void' : r.status ?? ''), text: (r) => (r.void ? 'void' : r.status ?? ''),
       render: (r) => <Status state={r.void ? 'unavailable' : 'recorded'} label={r.void ? 'void' : (r.status ?? 'recorded')} />,
     },
-    { key: 'detail', header: 'Detail', text: (r) => `${r.detail ?? ''} ${r.void_reason ?? ''}`, render: (r) => <span className="sys-meta sys-meta--strong">{r.detail ?? r.void_reason ?? '—'}</span> },
+    {
+      key: 'detail', header: 'Detail', text: (r) => `${r.detail ?? ''} ${r.void_reason ?? ''}`,
+      // One line per experiment: a long note is clipped here and read in full on hover.
+      render: (r) => <span className="sys-meta sys-meta--strong" style={CLIP} title={r.detail ?? r.void_reason ?? undefined}>{r.detail ?? r.void_reason ?? '—'}</span>,
+    },
   ]
 
   const failedGates = (selection?.verdict?.gates ?? []).filter((g) => !g.passed)
@@ -151,28 +159,38 @@ export default function CommandCenter() {
 
   return (
     <>
-      {/* Blockers first. A headline figure above the reason it does not count
-          invites the reader to take the figure and stop. */}
+      {/* The registry's population, counted once for the whole page. Counts
+          only: the blockers below come before any performance figure, since a
+          headline number above the reason it does not count invites the
+          reader to take the number and stop. */}
+      <Strip metrics={[
+        { label: 'Registered', value: status?.total_entries ?? null, digits: 0, kind: 'count' },
+        { label: 'Production', value: status?.production ?? null, digits: 0, kind: 'count' },
+        { label: 'Candidates', value: status?.candidates ?? null, digits: 0, kind: 'count' },
+        { label: 'Validated', value: status?.validated ?? null, digits: 0, kind: 'count', title: 'Cleared the validation gates; not promoted' },
+        { label: 'Retired', value: status?.retired ?? null, digits: 0, kind: 'count', title: 'Withdrawn from consideration' },
+        { label: 'Experiments', value: experiments?.length ?? null, digits: 0, kind: 'count' },
+        { label: 'Unmet gates', value: failedGates.length || null, digits: 0, kind: 'count' },
+      ]} />
+
       <Panel
         title="Why nothing is promoted"
-        subtitle={selection?.experiment ?? 'EXP-007'}
+        subtitle={selection?.verdict
+          ? `${selection.experiment ?? 'EXP-007'} · ${failedGates.length} of ${selection.verdict.gates.length} gates unmet`
+          : selection?.experiment ?? 'EXP-007'}
         state={verdictState}
+        badge={selection?.verdict?.status}
+        badgeTone={selection?.verdict?.passed ? 'pass' : 'fail'}
       >
         {selection?.verdict ? (
           <>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--d-3)', marginBottom: 'var(--d-3)' }}>
-              <span className="sys-title">{selection.verdict.status}</span>
-              <span className="sys-meta">
-                {failedGates.length} of {selection.verdict.gates.length} gates unmet
-              </span>
-            </div>
             {failedGates.length ? (
-              <table className="sys-table sys-table--compact">
+              <table className="sys-table">
                 <thead><tr><th scope="col">Gate</th><th scope="col" className="num">Observed</th><th scope="col">Required</th></tr></thead>
                 <tbody>
                   {failedGates.map((g) => (
                     <tr key={g.gate}>
-                      <td style={{ fontFamily: 'var(--font-num)' }}>{g.gate}</td>
+                      <td title={g.gate}>{researchLabel(g.gate)}</td>
                       <td className="num sys-neg">{fmt(g.observed)}</td>
                       <td><span className="sys-meta sys-meta--strong">{g.required}</span></td>
                     </tr>
@@ -196,36 +214,11 @@ export default function CommandCenter() {
         )}
       </Panel>
 
-      <ObjectHeader
-        glyph="⊘"
-        name="Deployment"
-        kind="what stands between this research and a deployed model"
-        state={verdictState}
-        detail={selection?.verdict?.status ?? deployment}
-        facts={[
-          { label: 'Production', value: status?.production ?? null, digits: 0, kind: 'count' },
-          { label: 'Candidates', value: status?.candidates ?? null, digits: 0, kind: 'count' },
-          { label: 'Registered', value: status?.total_entries ?? null, digits: 0 , kind: 'count'},
-          { label: 'Experiments', value: experiments?.length ?? null, digits: 0 , kind: 'count'},
-          { label: 'Unmet gates', value: failedGates.length || null, digits: 0, kind: 'count' },
-        ]}
-      />
-
-      {/* The masthead already carries production, candidates, registered and
-          experiments. Repeating them forty pixels below was the same six
-          numbers twice, which teaches a reader to skip one of the two rows and
-          then to skip both. The strip keeps only what the masthead does not
-          say: how the registry's population divides. */}
-      <Strip metrics={[
-        { label: 'Validated', value: status?.validated ?? null, digits: 0, kind: 'count', title: 'Cleared the validation gates; not promoted' },
-        { label: 'Retired', value: status?.retired ?? null, digits: 0, kind: 'count', title: 'Withdrawn from consideration' },
-      ]} />
-
       <Grid>
         <Panel title="Deployment" state={deployState}>
-          <table className="sys-table sys-table--compact">
+          <table className="sys-table">
             <tbody>
-              <tr><td>Status</td><td className="num">{deployment}</td></tr>
+              <tr><td>Status</td><td className="num">{plainWords(deployment)}</td></tr>
               <tr><td>Registry readable</td><td className="num">{yesNo(status?.registry_available)}</td></tr>
               <tr><td>Serving predictions</td><td className="num">{yesNo(status?.serving_predictions)}</td></tr>
             </tbody>
@@ -239,9 +232,9 @@ export default function CommandCenter() {
           title="Firewall"
           state={firewallState}
         >
-          <table className="sys-table sys-table--compact">
+          <table className="sys-table">
             <tbody>
-              <tr><td>Contract</td><td className="num">{status?.firewall?.contract_state ?? '—'}</td></tr>
+              <tr><td>Contract</td><td className="num">{plainWords(status?.firewall?.contract_state ?? '—')}</td></tr>
               <tr><td>Armed</td><td className="num">{yesNo(status?.firewall?.contract_armed)}</td></tr>
               <tr><td>Engaged</td><td className="num">{yesNo(status?.firewall?.engaged)}</td></tr>
               <tr><td>Breaches prevented</td><td className="num"><Value value={status?.firewall?.breaches_prevented ?? null} kind="count" /></td></tr>
@@ -253,7 +246,7 @@ export default function CommandCenter() {
         </Panel>
 
         <Panel title="Holdout" state={holdoutState}>
-          <table className="sys-table sys-table--compact">
+          <table className="sys-table">
             <tbody>
               <tr><td>Touched</td><td className="num">{yesNo(selection?.holdout?.touched)}</td></tr>
             </tbody>
@@ -269,11 +262,11 @@ export default function CommandCenter() {
 
       <Panel title="Experiments" subtitle={experiments ? `${experiments.length} recorded` : undefined} flush>
         {experiments
-          ? <DataTable columns={expColumns} rows={experiments} rowKey={(r) => r.experiment_id} density="compact" filterPlaceholder="Filter" />
+          ? <DataTable columns={expColumns} rows={experiments} rowKey={(r) => r.experiment_id} density="normal" filterPlaceholder="Filter experiments" />
           : <StateBlock state="waking" title="Reading experiments" />}
       </Panel>
 
-      <Panel title="Start here">
+      <Panel title="Where to look next">
         <div style={{ display: 'flex', gap: 'var(--d-2)', flexWrap: 'wrap' }}>
           <Link href="/terminal/gates" className="sys-btn">Which gate blocks everything</Link>
           <Link href="/terminal/signals" className="sys-btn">How many ideas were tried</Link>
@@ -288,7 +281,7 @@ export default function CommandCenter() {
       </Panel>
 
       {errors.length ? (
-        <Panel title="Unavailable" state="unavailable">
+        <Panel title="Could not be read" state="unavailable">
           <ul style={{ margin: 0, paddingLeft: 'var(--d-4)', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)' }}>
             {errors.map((e) => <li key={e}>{e}</li>)}
           </ul>

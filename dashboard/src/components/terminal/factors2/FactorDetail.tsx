@@ -99,7 +99,7 @@ export default function FactorDetail({
       {stability ? (
         <Panel
           title="Stability"
-          subtitle={stability.decayed ? 'decayed' : 'no decay detected'}
+          subtitle={stability.decayed ? 'Decayed' : 'No decay detected'}
           state={stability.decayed ? 'blocked' : 'recorded'}
         >
           <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr)' }}>

@@ -16,13 +16,16 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 
-import { Grid, Panel, Section, StateBlock, Status, Strip, Value } from '@/components/system'
+import { Grid, Panel, Prose, StateBlock, Status, Strip, Value, type ResearchState } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
+import type { Envelope } from '@/components/system/EnvelopeMetric'
 import { readerError } from '@/lib/failure'
+import { yesNo } from '@/lib/format'
 import { recordVisit } from '@/lib/research/history'
-import { ObjectHeader, StripSkeleton, TableSkeleton } from '@/components/system/composition'
-import { EnvelopeGrid, type Envelope } from '@/components/system/EnvelopeMetric'
+import { StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
+import { sourceName } from '@/lib/sources'
+import { researchLabel } from '@/lib/researchLabels'
 
 interface Finalist {
   config_id: string
@@ -76,6 +79,23 @@ interface Selection {
 function num(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
 }
+
+/** Long text in a table cell stays on one line; the full text is its title. */
+const CLIP = { display: 'block', maxWidth: '48ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+
+const ENVELOPE_STATE: Record<string, ResearchState> = {
+  live: 'live', recorded: 'recorded', stale: 'stale', waking: 'waking', unavailable: 'unavailable', unknown: 'unknown',
+}
+
+/** The six figures a promotion decision turns on, in the order they are read. */
+const DECISION: { key: string; label: string; digits: number; signed?: boolean; tone?: boolean; method?: string }[] = [
+  { key: 'ic_t_stat', label: 'IC t-stat', digits: 3, signed: true, method: 'ic_t_stat' },
+  { key: 'gross_sharpe', label: 'Gross Sharpe', digits: 4, signed: true, tone: true, method: 'sharpe' },
+  { key: 'net_sharpe', label: 'Net Sharpe', digits: 4, signed: true, tone: true, method: 'net_sharpe' },
+  { key: 'alpha_t_stat', label: 'Alpha t-stat', digits: 3, signed: true },
+  { key: 'deflated_sharpe_probability', label: 'Deflated Sharpe', digits: 4 },
+  { key: 'pbo', label: 'Overfitting probability', digits: 4, method: 'pbo' },
+]
 
 export default function SignalLab() {
   const [data, setData] = useState<Selection | null>(null)
@@ -135,59 +155,75 @@ export default function SignalLab() {
 
   return (
     <>
-      <ObjectHeader
-        glyph="S"
-        name="Signals"
-        kind={data.experiment ? `search record · ${data.experiment}` : 'search record'}
-        state={data.verdict?.passed ? 'candidate' : 'blocked'}
-        detail={data.verdict?.status}
-        facts={[
-          { label: 'Cumulative trials', value: mt.cumulative_trials ?? null, digits: 0, kind: 'count', title: 'What every significance claim is corrected against' },
-          { label: 'This search', value: mt.new_trials ?? null, digits: 0, kind: 'count' },
-          { label: 'Expected max |t|', value: mt.expected_max_abs_t_under_null ?? null, digits: 2 },
-          { label: 'Finalists', value: finalists.length, digits: 0, kind: 'count' },
-          { label: 'Unmet gates', value: data.verdict?.failed?.length ?? null, digits: 0, kind: 'count' },
-        ]}
-      />
+      {/* The account of how many ideas were tried leads the page, before
+          any result: these are the counts every significance claim below is
+          corrected against. */}
+      <Strip metrics={[
+        { label: 'Prior trials', value: mt.prior_trials ?? null, digits: 0, kind: 'count' },
+        { label: 'This search', value: mt.new_trials ?? null, digits: 0, kind: 'count' },
+        { label: 'Cumulative trials', value: mt.cumulative_trials ?? null, digits: 0, kind: 'count', title: 'The count every significance claim is corrected against' },
+        { label: 'Expected max |t| by chance', value: mt.expected_max_abs_t_under_null ?? null, kind: 'tstat', digits: 2, signed: false, tone: false, title: 'The best of this many zero-skill configurations would reach roughly this t by chance' },
+        { label: 'Bonferroni 5%', value: mt.bonferroni_threshold_5pct ?? null, kind: 'tstat', digits: 2, signed: false, tone: false, title: 'The |t| a single finding must clear once corrected for every trial' },
+        { label: 'Finalists', value: finalists.length, digits: 0, kind: 'count' },
+        { label: 'Unmet gates', value: data.verdict?.failed?.length ?? null, digits: 0, kind: 'count' },
+      ]} />
+
+      {mt.interpretation ? (
+        <Panel title="Multiple testing" subtitle={data.experiment} state="recorded">
+          <Prose>{mt.interpretation}</Prose>
+        </Panel>
+      ) : null}
 
       {data.envelopes && Object.keys(data.envelopes).length ? (
         <Panel
           title="Decision figures"
-          subtitle="click a number for its envelope"
+          subtitle="The six numbers a promotion decision turns on, and where each came from"
           state="recorded"
+          flush
         >
-          <EnvelopeGrid
-            metrics={[
-              { label: 'IC t-stat', envelope: data.envelopes.ic_t_stat, digits: 3, signed: true, method: 'ic_t_stat' },
-              { label: 'Gross Sharpe', envelope: data.envelopes.gross_sharpe, digits: 4, signed: true, tone: true, method: 'sharpe' },
-              { label: 'Net Sharpe', envelope: data.envelopes.net_sharpe, digits: 4, signed: true, tone: true, method: 'net_sharpe' },
-              { label: 'Alpha t-stat', envelope: data.envelopes.alpha_t_stat, digits: 3, signed: true },
-              { label: 'Deflated Sharpe', envelope: data.envelopes.deflated_sharpe_probability, digits: 4 },
-              { label: 'PBO', envelope: data.envelopes.pbo, digits: 4, method: 'pbo' },
-            ]}
-          />
-          <p style={{ margin: 'var(--d-3) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '86ch' }}>
-            These are the six numbers a promotion decision turns on. Each carries
-            the artifact it was read from, the method that produced it and the
-            moment it was retrieved, so none of them has to be taken on trust.
-          </p>
+          <div className="sys-scroll-x">
+            <table className="sys-table">
+              <thead>
+                <tr>
+                  <th scope="col">Figure</th>
+                  <th scope="col" className="num">Value</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Method</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Retrieved</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DECISION.map((d) => {
+                  const env: Envelope | undefined = data.envelopes?.[d.key]
+                  const value = env ? num(env.value) : null
+                  return (
+                    <tr key={d.key}>
+                      <td>{d.label}</td>
+                      <td className="num">
+                        {env && value === null && env.value !== null
+                          ? <span className="sys-num">{String(env.value)}</span>
+                          : <Value value={value} digits={d.digits} signed={d.signed} tone={d.tone} unit={env?.unit ?? undefined} measure={d.method} />}
+                      </td>
+                      <td>{env ? <Status state={ENVELOPE_STATE[env.status ?? 'unknown'] ?? 'unknown'} /> : <span className="sys-null">—</span>}</td>
+                      <td><span className="sys-meta" style={CLIP} title={env?.method ?? undefined}>{env?.method ?? '—'}</span></td>
+                      <td>
+                        <span
+                          className="sys-meta sys-mono" style={CLIP}
+                          title={env ? `${sourceName(env.source) ?? 'no source recorded'} · ${env.as_of ? `as of ${env.as_of}` : 'not dated'}${env.detail ? ` · ${env.detail}` : ''}` : undefined}
+                        >
+                          {sourceName(env?.source) ?? '—'}
+                        </span>
+                      </td>
+                      <td><span className="sys-meta">{env?.retrieved_at?.slice(0, 10) ?? '—'}</span></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </Panel>
       ) : null}
-
-      {/* The account of how many ideas were tried comes before any result. */}
-      <Panel title="Multiple testing" subtitle={data.experiment} state="recorded">
-        <Strip metrics={[
-        { label: 'Prior trials', value: mt.prior_trials ?? null, digits: 0, kind: 'count' },
-        { label: 'Cumulative', value: mt.cumulative_trials ?? null, digits: 0, kind: 'count', title: 'The count every significance claim is corrected against' },
-        { label: 'Expected max |t| under null', value: mt.expected_max_abs_t_under_null ?? null, digits: 2, title: 'The best of this many zero-skill configurations would reach roughly this t by chance' },
-        { label: 'Bonferroni 5%', value: mt.bonferroni_threshold_5pct ?? null, digits: 2 },
-      ]} />
-        {mt.interpretation ? (
-          <p style={{ margin: 'var(--d-3) 0 0', fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)', maxWidth: '86ch' }}>
-            {mt.interpretation}
-          </p>
-        ) : null}
-      </Panel>
 
       <Panel title="Finalists" subtitle={`${finalists.length} survived the search`} flush>
         <DataTable
@@ -204,8 +240,8 @@ export default function SignalLab() {
 
       {selected ? (
         <Grid>
-          <Panel title="Signal quality" subtitle="rank units" state="recorded">
-            <table className="sys-table sys-table--compact">
+          <Panel title="Signal quality" subtitle="Rank units" state="recorded">
+            <table className="sys-table">
               <tbody>
                 <tr><td>Target</td><td className="num">{econ?.target ?? '—'}</td></tr>
                 <tr><td>Features</td><td className="num"><Value value={num(econ?.feature_count)} kind="count" /></td></tr>
@@ -223,7 +259,7 @@ export default function SignalLab() {
             state={dsr ? (dsr.significant ? 'candidate' : 'blocked') : 'unavailable'}
           >
             {dsr ? (
-              <table className="sys-table sys-table--compact">
+              <table className="sys-table">
                 <tbody>
                   <tr><td>Observed Sharpe</td><td className="num"><Value value={num(dsr.observed_sharpe)} digits={4} signed /></td></tr>
                   <tr><td>Expected max under null</td><td className="num"><Value value={num(dsr.expected_max_sharpe_under_null)} digits={4} /></td></tr>
@@ -232,8 +268,8 @@ export default function SignalLab() {
                   <tr><td>Observations</td><td className="num"><Value value={num(dsr.observations)} kind="count" /></td></tr>
                   <tr><td>Skew</td><td className="num"><Value value={num(dsr.skew)} digits={3} signed /></td></tr>
                   <tr><td>Excess kurtosis</td><td className="num"><Value value={num(dsr.excess_kurtosis)} digits={3} /></td></tr>
-                  <tr><td>Variance source</td><td className="num">{dsr.variance_source ?? '—'}</td></tr>
-                  <tr><td>Significant</td><td className="num">{dsr.significant === undefined ? '—' : String(dsr.significant)}</td></tr>
+                  <tr><td>Variance source</td><td className="num">{dsr.variance_source ? researchLabel(dsr.variance_source) : '—'}</td></tr>
+                  <tr><td>Significant</td><td className="num">{yesNo(dsr.significant)}</td></tr>
                 </tbody>
               </table>
             ) : <StateBlock
@@ -248,11 +284,11 @@ export default function SignalLab() {
 
           <Panel title="Configuration">
             {finalists.find((f) => f.config_id === selected)?.params ? (
-              <table className="sys-table sys-table--compact">
+              <table className="sys-table">
                 <tbody>
                   {Object.entries(finalists.find((f) => f.config_id === selected)!.params ?? {}).map(([k, v]) => (
                     <tr key={k}>
-                      <td style={{ fontFamily: 'var(--font-mono)' }}>{k}</td>
+                      <td title={k}>{researchLabel(k)}</td>
                       <td className="num">{typeof v === 'number' ? <Value value={v} kind="count" /> : String(v)}</td>
                     </tr>
                   ))}
@@ -267,17 +303,21 @@ export default function SignalLab() {
         </Grid>
       ) : null}
 
-      <Panel title="Verdict" state={data.verdict?.passed ? 'candidate' : 'blocked'}>
-        <Section title={data.verdict?.status ?? 'unknown'}>
-          {data.verdict?.failed?.length ? (
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
-              Unmet: {data.verdict.failed.join(', ')}.{' '}
-              <Link href="/terminal/evidence" style={{ color: 'var(--ink)' }}>Inspect the evidence chain →</Link>
-            </p>
-          ) : (
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', color: 'var(--ink-muted)' }}>No unmet gate recorded.</p>
-          )}
-        </Section>
+      <Panel
+        title="Verdict"
+        subtitle={data.experiment}
+        state={data.verdict?.passed ? 'candidate' : 'blocked'}
+        badge={data.verdict?.status ?? 'Unknown'}
+        badgeTone={data.verdict?.passed ? 'pass' : 'fail'}
+      >
+        {data.verdict?.failed?.length ? (
+          <Prose>
+            Unmet: {data.verdict.failed.map(researchLabel).join(', ')}.{' '}
+            <Link href="/terminal/evidence" style={{ color: 'var(--ink)' }}>Inspect the evidence chain →</Link>
+          </Prose>
+        ) : (
+          <Prose>No unmet gate recorded.</Prose>
+        )}
       </Panel>
     </>
   )

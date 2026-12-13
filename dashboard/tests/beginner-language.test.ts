@@ -13,6 +13,7 @@
    reasons shown here are the engine's own factor contributions rather than
    anything authored to sound encouraging. */
 import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import {
@@ -125,7 +126,7 @@ test('no factors yields no reasons rather than invented ones', () => {
 
 test('a documented factor is named in plain language', () => {
   const { positive } = reasons([factor('r12_1', 0.1)])
-  assert.equal(positive[0].label, '12-1 Month Momentum')
+  assert.equal(positive[0].label, '12-1 month momentum')
   assert.ok(positive[0].detail.length > 0)
 })
 
@@ -141,7 +142,7 @@ test('an undocumented factor is still shown rather than dropped', () => {
 test('what-could-change is built from the factors carrying the verdict', () => {
   const lines = whatCouldChange([factor('r12_1', 0.08), factor('earnings_yield', -0.03, 'fundamental')], 'Buy')
   assert.ok(lines.length > 0)
-  assert.ok(lines.some((l) => l.includes('12-1 Month Momentum')))
+  assert.ok(lines.some((l) => l.includes('12-1 month momentum')))
 })
 
 test('what-could-change never predicts a dated event', () => {
@@ -202,4 +203,28 @@ test('the two cut points match the values the backend actually scores on', () =>
   // are not arbitrary.
   assert.equal(SIGNAL_CUT_ACTION, 0.15)
   assert.equal(SIGNAL_CUT_STRONG, 0.40)
+})
+
+test('every detail level shows the final signal, not the one before the macro gate', () => {
+  // The run carries two: the raw signal, and the one the macro regime has
+  // adjusted. Advanced, the saved history and every ranking use the second, so
+  // a page that shows the first can call the same stock a Buy next to a Hold.
+  for (const file of [
+    'src/components/beginner/BeginnerAnalysis.tsx',
+    'src/components/intermediate/IntermediateAnalysis.tsx',
+  ]) {
+    const source = readFileSync(file, 'utf8')
+    assert.match(source, /<SignalWord signal=\{a\.riskAdjusted\} \/>/, file)
+    assert.doesNotMatch(source, /\ba\.verdict\b/, file)
+  }
+})
+
+test('a factor name keeps its acronyms when it is used inside a sentence', () => {
+  const sentence = whyNotStronger(signalBoundary(
+    [factor('r63', 0.2), factor('rel21_vs_spy', 0.1), factor('pe_gap', -0.3)], 0.1,
+  ))
+  assert.equal(
+    sentence,
+    '63-day momentum and relative strength vs SPY are supportive, but forward vs trailing P/E subtracts 0.30 points.',
+  )
 })

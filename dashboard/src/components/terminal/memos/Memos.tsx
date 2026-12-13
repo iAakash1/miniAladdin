@@ -16,8 +16,8 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 
-import { Panel, Prose, StateBlock } from '@/components/system'
-import { ObjectHeader, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { Grid, Panel, Strip } from '@/components/system'
+import { Segmented, Toolbar, ToolbarGroup } from '@/components/system/composition'
 import { addReference, createMemo, deleteMemo, removeReference, updateMemo, useMemos, type Memo } from '@/lib/research/memos'
 import { usePinnedObjects, useRecentObjects } from '@/lib/research/history'
 import { KINDS, href as objectHref, type ResearchObject } from '@/lib/research/objects'
@@ -59,102 +59,113 @@ export default function Memos({ initialId }: { initialId?: string }) {
 
   return (
     <>
-      <ObjectHeader
-        glyph="N"
-        name="Memos"
-        kind="what you concluded, and what it rests on"
-        state="recorded"
-        detail="stored in this browser only"
-        facts={[
-          { label: 'Memos', value: all.length, digits: 0 , kind: 'count'},
-          { label: 'Drafts', value: all.filter((m) => m.status === 'draft').length, digits: 0, kind: 'count' },
-          { label: 'Open', value: all.filter((m) => m.status === 'open').length, digits: 0, kind: 'count' },
-          { label: 'Resolved', value: all.filter((m) => m.status === 'resolved').length, digits: 0, kind: 'count' },
-          { label: 'References', value: all.reduce((s, m) => s + m.references.length, 0), digits: 0, kind: 'count' },
-        ]}
-      />
-
-      
+      <Strip metrics={[
+        { label: 'Memos', value: all.length, kind: 'count' },
+        { label: 'Drafts', value: all.filter((m) => m.status === 'draft').length, kind: 'count' },
+        { label: 'Open', value: all.filter((m) => m.status === 'open').length, kind: 'count' },
+        { label: 'Resolved', value: all.filter((m) => m.status === 'resolved').length, kind: 'count' },
+        { label: 'References', value: all.reduce((s, m) => s + m.references.length, 0), kind: 'count' },
+      ]} />
 
       <Toolbar>
-        <ToolbarGroup label="trace">
+        <ToolbarGroup label="Related pages">
           <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
           <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
           <Link href="/terminal/timeline" className="sys-btn">Timeline</Link>
         </ToolbarGroup>
-        <ToolbarSpacer />
-        <span className="sys-meta">stored in this browser only</span>
       </Toolbar>
 
-      <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(220px, 300px) minmax(0, 1fr)', alignItems: 'start' }}>
+      <Grid variant="wide">
         <Panel
           title="Notebook"
-          subtitle={`${all.length} memos`}
-          flush
+          subtitle={`${all.length} memo${all.length === 1 ? '' : 's'}`}
+          flush={all.length > 0}
           actions={
             <button
-              className="sys-btn"
+              type="button"
+              className="sys-btn sys-btn--ghost sys-btn--xs"
               onClick={() => { const m = createMemo(); setSelectedId(m.id); setEditing(true) }}
             >
-              New
+              New memo
             </button>
           }
         >
           {all.length === 0 ? (
-            <StateBlock
-              state="unknown"
-              title="No memos yet"
-              detail="A memo records a claim and what it rests on, so a later reader can check whether the evidence still says the same thing."
-            />
+            <p className="sys-empty">
+              No memos yet. A memo records a claim and what it rests on, so a later reader can check
+              whether the evidence still says the same thing.
+            </p>
           ) : (
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              {all.map((m) => (
-                <li key={m.id}>
-                  <button
-                    className={`pal-row${selected?.id === m.id ? ' is-active' : ''}`}
-                    style={{ height: 'auto', padding: 'var(--d-2) var(--d-3)', alignItems: 'flex-start', flexDirection: 'column', gap: 2 }}
-                    onClick={() => { setSelectedId(m.id); setEditing(false) }}
-                  >
-                    <span style={{ fontSize: 'var(--t-body)', color: 'var(--ink)' }}>{m.title || 'Untitled'}</span>
-                    <span className="sys-meta">
-                      {m.status} · {m.references.length} refs · {isoPrefix(m.updatedAt, 10)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="sys-scroll-x">
+              <table className="sys-table">
+                <caption className="visually-hidden">Your memos</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Memo</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="num">References</th>
+                    <th scope="col">Updated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {all.map((m) => (
+                    <tr key={m.id} data-selected={selected?.id === m.id ? 'true' : undefined}>
+                      <td style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <button
+                          type="button"
+                          className="sys-btn sys-btn--ghost sys-btn--xs"
+                          aria-current={selected?.id === m.id ? 'true' : undefined}
+                          title={m.title || 'Untitled'}
+                          onClick={() => { setSelectedId(m.id); setEditing(false) }}
+                        >
+                          {m.title || 'Untitled'}
+                        </button>
+                      </td>
+                      <td className="sys-meta">{m.status[0].toUpperCase() + m.status.slice(1)}</td>
+                      <td className="num">{m.references.length}</td>
+                      <td className="sys-meta num">{isoPrefix(m.updatedAt, 10)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Panel>
 
         {selected ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-4)', minWidth: 0 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-3)', minWidth: 0 }}>
             <Panel
               title="Memo"
               subtitle={isoPrefix(selected.updatedAt, 16).replace('T', ' ')}
-              state={selected.status === 'resolved' ? 'recorded' : selected.status === 'open' ? 'experimental' : 'unknown'}
+              state={selected.status === 'resolved' ? 'recorded' : selected.status === 'open' ? 'experimental' : undefined}
               actions={
-                <div style={{ display: 'flex', gap: 'var(--d-1)' }}>
-                  <div className="sys-seg">
-                    {(['draft', 'open', 'resolved'] as const).map((s) => (
-                      <button key={s} className="sys-btn" aria-pressed={selected.status === s} onClick={() => updateMemo(selected.id, { status: s })}>{s[0].toUpperCase() + s.slice(1)}</button>
-                    ))}
-                  </div>
-                  <button className="sys-btn" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>{editing ? 'Read' : 'Edit'}</button>
-                  <button className="sys-btn" onClick={() => { deleteMemo(selected.id); setSelectedId(null) }}>Delete</button>
-                </div>
+                <>
+                  <Segmented<Memo['status']>
+                    label="Memo status"
+                    value={selected.status}
+                    onChange={(s) => updateMemo(selected.id, { status: s })}
+                    options={[
+                      { value: 'draft', label: 'Draft' },
+                      { value: 'open', label: 'Open' },
+                      { value: 'resolved', label: 'Resolved' },
+                    ]}
+                  />
+                  <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>{editing ? 'Read' : 'Edit'}</button>
+                  <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => { deleteMemo(selected.id); setSelectedId(null) }}>Delete</button>
+                </>
               }
             >
               {editing ? (
                 <input
-                  className="sys-input"
-                  style={{ width: '100%', fontSize: 'var(--t-lead)', fontFamily: 'var(--font-sans)', marginBottom: 'var(--d-3)' }}
+                  className="sys-input sys-input--block"
+                  style={{ marginBottom: 'var(--d-3)' }}
                   value={selected.title}
                   onChange={(e) => updateMemo(selected.id, { title: e.target.value })}
                   placeholder="Title"
                   aria-label="Memo title"
                 />
               ) : (
-                <h2 className="sys-lead" style={{ margin: '0 0 var(--d-3)' }}>{selected.title || 'Untitled'}</h2>
+                <h3 className="sys-lead" style={{ margin: '0 0 var(--d-3)' }}>{selected.title || 'Untitled'}</h3>
               )}
 
               {FIELDS.map((f) => (
@@ -164,7 +175,7 @@ export default function Memos({ initialId }: { initialId?: string }) {
                     <>
                       <textarea
                         className="sys-input"
-                        style={{ width: '100%', resize: 'vertical', fontFamily: 'var(--font-sans)', fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)' }}
+                        style={{ width: '100%', height: 'auto', padding: '6px 8px', resize: 'vertical', fontFamily: 'var(--font-sans)', fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)' }}
                         rows={f.rows}
                         value={selected[f.key]}
                         onChange={(e) => updateMemo(selected.id, { [f.key]: e.target.value })}
@@ -186,7 +197,8 @@ export default function Memos({ initialId }: { initialId?: string }) {
 
             <Panel title="References" subtitle={`${selected.references.length} attached`}>
               {selected.references.length ? (
-                <table className="sys-table sys-table--compact">
+                <table className="sys-table">
+                  <caption className="visually-hidden">Objects this memo rests on</caption>
                   <tbody>
                     {selected.references.map((r) => (
                       <tr key={`${r.kind}:${r.id}`}>
@@ -196,27 +208,28 @@ export default function Memos({ initialId }: { initialId?: string }) {
                         </td>
                         <td><span className="sys-meta sys-meta--strong">{KINDS[r.kind].workspace}</span></td>
                         <td className="num">
-                          <button className="sys-btn" onClick={() => removeReference(selected.id, r)}>Remove</button>
+                          <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => removeReference(selected.id, r)}>Remove</button>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               ) : (
-                <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '78ch' }}>
+                <p className="sys-empty" style={{ maxWidth: '78ch' }}>
                   Nothing attached. A claim that names its evidence in prose cannot be
                   followed back; a claim that points at the experiment can.
                 </p>
               )}
 
               {attachable.length ? (
-                <div style={{ marginTop: 'var(--d-3)' }}>
+                <div className="hairline-top" style={{ marginTop: 'var(--d-3)', paddingTop: 'var(--d-3)' }}>
                   <div className="sys-label" style={{ marginBottom: 'var(--d-1)' }}>Attach from recent and pinned</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--d-1)' }}>
                     {attachable.map((o) => (
                       <button
                         key={`${o.kind}:${o.id}`}
-                        className="sys-btn"
+                        type="button"
+                        className="sys-btn sys-btn--xs"
                         onClick={() => addReference(selected.id, o)}
                         title={`${KINDS[o.kind].plural} · ${o.detail ?? ''}`}
                       >
@@ -226,26 +239,18 @@ export default function Memos({ initialId }: { initialId?: string }) {
                   </div>
                 </div>
               ) : (
-                <p style={{ margin: 'var(--d-3) 0 0', fontSize: 'var(--t-micro)', color: 'var(--ink-faint)' }}>
+                <p className="sys-meta" style={{ margin: 'var(--d-3) 0 0' }}>
                   Open an object anywhere in the product and it becomes attachable here.
                 </p>
               )}
             </Panel>
-
-            <Panel title="Where these are stored">
-              <Prose size="tight">
-                In this browser only. There is no memo backend, and presenting a
-                local notebook as shared storage would be a claim the product
-                cannot honour. Clearing site data clears these.
-              </Prose>
-            </Panel>
           </div>
         ) : (
           <Panel title="Memo">
-            <StateBlock state="unknown" title="No memo selected" detail="Create one, or choose from the notebook." />
+            <p className="sys-empty">No memo selected. Create one, or choose one from the notebook.</p>
           </Panel>
         )}
-      </div>
+      </Grid>
     </>
   )
 }

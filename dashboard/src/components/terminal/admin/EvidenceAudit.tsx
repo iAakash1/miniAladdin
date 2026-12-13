@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { DataTable } from '@/components/system/DataTable'
-import { EmptyLine, Panel, Prose, StateBlock, Status, Strip } from '@/components/system'
+import { Panel, Prose, Status, Strip } from '@/components/system'
 import { readerError } from '@/lib/failure'
 import { authFetch } from '@/lib/persistence'
 import ClaimInspector, { type Claim, type EvidenceRecord } from '@/components/terminal/evidence/ClaimInspector'
@@ -123,34 +123,34 @@ export default function EvidenceAudit({
     : []
 
   return (
-    <Panel title="Evidence audit" subtitle="claims, sources and whether they hold up">
+    <Panel title="Evidence audit" subtitle="Claims, sources and whether they hold up">
       <Prose>
         Runs the agent pipeline for one security and shows every claim it made
         with the evidence supporting it. Nothing here decides anything — the
         signal is the scoring engine&apos;s and travels alongside.
       </Prose>
 
-      <form onSubmit={run} className="bg__search" role="search" aria-label="Audit a ticker">
+      <form onSubmit={run} className="u-row" style={{ marginTop: 'var(--d-3)' }} role="search" aria-label="Audit a ticker">
         <label htmlFor="audit-symbol" className="visually-hidden">Ticker symbol</label>
         <input
           id="audit-symbol"
+          className="sys-input"
+          style={{ width: 220 }}
           value={symbol}
           onChange={(ev) => setSymbol(ev.target.value)}
           placeholder="Ticker, e.g. MSFT"
           autoComplete="off"
           spellCheck={false}
         />
-        <button type="submit" disabled={busy}>{busy ? 'Running…' : 'Audit'}</button>
+        <button type="submit" className="sys-btn sys-btn--primary" disabled={busy}>{busy ? 'Running…' : 'Audit'}</button>
       </form>
 
-      {error ? <StateBlock state="unavailable" title="Pipeline unavailable" detail={`${readerError(error)}.`} /> : null}
+      {error ? <p className="sys-empty" role="status" style={{ marginTop: 'var(--d-3)' }}>The pipeline is unavailable. {readerError(error)}.</p> : null}
 
       {data && data.status !== 'ok' ? (
-        <StateBlock
-          state="unavailable"
-          title={`No evidence for ${data.symbol}`}
-          detail={data.detail ?? 'no provider answered'}
-        />
+        <p className="sys-empty" style={{ marginTop: 'var(--d-3)' }}>
+          No evidence for {data.symbol}: {data.detail ?? 'no provider answered'}.
+        </p>
       ) : null}
 
       {data && data.status === 'ok' ? (
@@ -174,17 +174,12 @@ export default function EvidenceAudit({
           />
 
           {!data.validation.narrative_admissible ? (
-            <StateBlock
-              state="blocked"
-              title="Narrative withheld"
-              detail={data.validation.rejected_reason ?? 'it failed validation'}
-            >
-              <Prose>
-                The generated explanation did not survive checking, so the
-                deterministic summary is served instead. A narrative that fails
-                validation is withheld rather than shown with a footnote.
-              </Prose>
-            </StateBlock>
+            <p className="sys-empty" style={{ marginTop: 'var(--d-3)' }}>
+              <Status state="blocked" label="Narrative withheld" /> {data.validation.rejected_reason ?? 'it failed validation'}.
+              The generated explanation did not survive checking, so the
+              deterministic summary is served instead. A narrative that fails
+              validation is withheld rather than shown with a footnote.
+            </p>
           ) : null}
 
           <DataTable
@@ -214,7 +209,7 @@ export default function EvidenceAudit({
           />
 
           {ordered.length === 0 ? (
-            <EmptyLine label="Claims">No agent made a claim about this security.</EmptyLine>
+            <p className="sys-empty" style={{ marginTop: 'var(--d-3)' }}>No agent made a claim about this security.</p>
           ) : (
             <ul className="bg__reasons">
               {ordered.map((c) => (

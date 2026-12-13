@@ -18,8 +18,7 @@ export default async function MemosPage({
   return (
     <Workbench
       title="Memos"
-      subtitle="what you concluded, and what it rests on"
-      rail={[{ label: 'Storage', state: 'recorded', detail: 'this browser only' }]}
+      subtitle="What you concluded and what it rests on. Saved in this browser only."
       context={
         <>
           <Panel title="What this answers">
@@ -40,6 +39,13 @@ export default async function MemosPage({
               Every word here is yours. The product does not write research
               conclusions, and a memo that appeared without an author would be
               exactly the kind of confident text this system exists to avoid.
+            </p>
+          </Panel>
+          <Panel title="Where these are stored">
+            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+              In this browser only. There is no memo backend, and presenting a
+              local notebook as shared storage would be a claim the product
+              cannot honour. Clearing site data clears these.
             </p>
           </Panel>
         </>

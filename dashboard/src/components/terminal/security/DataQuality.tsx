@@ -47,6 +47,7 @@ import { comparable } from '@/lib/semantics'
 import { fetchResearch } from '@/lib/research-cache'
 import { format } from '@/lib/quantity'
 import { timeAgo } from '@/lib/format'
+import { sourceName } from '@/lib/sources'
 
 interface Integrity {
   providers?: string[]
@@ -229,14 +230,14 @@ export default function DataQuality({ symbol }: { symbol: string }) {
   const settled = answer?.for === symbol ? answer : null
   if (!settled) {
     return (
-      <Panel title="Data quality" subtitle="how much of this can be relied on" state="waking">
+      <Panel title="Data quality" subtitle="How much of this can be relied on" state="waking">
         <StateBlock state="waking" title="Reconciling the providers against each other" />
       </Panel>
     )
   }
   if ('error' in settled) {
     return (
-      <Panel title="Data quality" subtitle="how much of this can be relied on" state="unavailable">
+      <Panel title="Data quality" subtitle="How much of this can be relied on" state="unavailable">
         <StateBlock
           state="unavailable"
           title="The cross-provider audit could not be read"
@@ -280,7 +281,7 @@ export default function DataQuality({ symbol }: { symbol: string }) {
   const highest = sorted[sorted.length - 1]
 
   return (
-    <Panel title="Data quality" subtitle="how much of this can be relied on" flush>
+    <Panel title="Data quality" subtitle="How much of this can be relied on" flush>
 
       {integrity ? (
         <div className="dq__block">
@@ -319,7 +320,7 @@ export default function DataQuality({ symbol }: { symbol: string }) {
           ) : null}
 
           <div className="sys-scroll-x">
-            <table className="sys-table sys-table--compact dq__tbl">
+            <table className="sys-table dq__tbl">
               <thead>
                 <tr>
                   <th scope="col">Provider</th>
@@ -350,7 +351,7 @@ export default function DataQuality({ symbol }: { symbol: string }) {
                     <td className="num">
                       {integrity.session_gaps?.[p]
                         ? <Value value={integrity.session_gaps[p]} kind="count" digits={0} />
-                        : <span className="sys-null" title="no session missing inside the window every provider covers">—</span>}
+                        : <span className="sys-null" title="No session missing inside the window every provider covers">—</span>}
                     </td>
                   </tr>
                 ))}
@@ -397,7 +398,7 @@ export default function DataQuality({ symbol }: { symbol: string }) {
               <ul>
                 {integrity.adjustment_mismatch.map((m) => (
                   <li key={m.provider}>
-                    {m.provider} sits at {m.ratio}× the median across{' '}
+                    {sourceName(m.provider)} sits at {m.ratio}× the median across{' '}
                     {m.sessions} sessions
                     {m.likely_split ? `, which is close to a ${m.likely_split} split` : ''}
                   </li>
@@ -435,7 +436,7 @@ export default function DataQuality({ symbol }: { symbol: string }) {
           ) : null}
 
           <div className="sys-scroll-x">
-            <table className="sys-table sys-table--compact dq__tbl">
+            <table className="sys-table dq__tbl">
               <thead>
                 <tr>
                   <th scope="col">Provider</th>
@@ -448,14 +449,14 @@ export default function DataQuality({ symbol }: { symbol: string }) {
               <tbody>
                 {ordered.map((r) => (
                   <tr key={r.provider ?? String(r.price)}>
-                    <td>{r.provider ?? 'unnamed provider'}</td>
+                    <td>{sourceName(r.provider) ?? 'Unnamed provider'}</td>
                     <td className="num">
                       <Inspectable refValue={{
-                        label: `${r.provider ?? 'provider'} · last price`,
+                        label: `${sourceName(r.provider) ?? 'provider'} · last price`,
                         display: format(r.price, 'currency').text,
                         claim: r.basis
-                          ? `${r.provider ?? 'This provider'} reports the ${r.basis} at ${format(r.price, 'currency').text}.`
-                          : `${r.provider ?? 'This provider'} reports ${format(r.price, 'currency').text} without saying what the figure is of.`,
+                          ? `${sourceName(r.provider) ?? 'This provider'} reports the ${r.basis} at ${format(r.price, 'currency').text}.`
+                          : `${sourceName(r.provider) ?? 'This provider'} reports ${format(r.price, 'currency').text} without saying what the figure is of.`,
                         observation: r.as_of
                           ? `One reading, observed ${r.as_of}.`
                           : 'One reading, with no observation time supplied.',
@@ -476,7 +477,7 @@ export default function DataQuality({ symbol }: { symbol: string }) {
                     <td>
                       {r.basis
                         ? r.basis
-                        : <span className="dq__unstated" title="the provider returned a price without stating what it is a price of">not stated</span>}
+                        : <span className="dq__unstated" title="The provider returned a price without stating what it is a price of">not stated</span>}
                     </td>
                     <td className="dq__when">
                       {r.as_of
@@ -502,8 +503,8 @@ export default function DataQuality({ symbol }: { symbol: string }) {
                   : 'The spread is a difference of measurement'}
               </div>
               <p>
-                The widest gap here is between {lowest.provider} at{' '}
-                {format(lowest.price, 'currency').text} and {highest.provider}{' '}
+                The widest gap here is between {sourceName(lowest.provider)} at{' '}
+                {format(lowest.price, 'currency').text} and {sourceName(highest.provider)}{' '}
                 at {format(highest.price, 'currency').text}
                 {typeof consensus?.dispersion_pct === 'number'
                   ? `, which the research run reports as a dispersion of ${consensus.dispersion_pct}%`

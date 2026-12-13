@@ -12,6 +12,7 @@
 import { formatDay } from '@/lib/quantity'
 
 import { recordedAnalysis as a } from './recordedRun'
+import { sourceName } from '@/lib/sources'
 
 /** Where a group of facts came from. */
 export type SourceKey = 'engine' | 'price' | 'statements' | 'targets' | 'news' | 'macro'
@@ -81,12 +82,8 @@ export const FACTS: Fact[] = [
   { id: 'macro.risk_multiplier', source: 'macro', label: 'Risk multiplier', value: num('macro.risk_multiplier').toFixed(1) },
 ]
 
-const VENDOR: Record<string, string> = {
-  yfinance: 'Yahoo Finance', alpha_vantage: 'Alpha Vantage', sec: 'SEC EDGAR', fred: 'FRED',
-}
 const input = (label: string) => a.provenance?.inputs.find((i) => i.label === label)
-const vendors = (label: string) => (input(label)?.source ?? '')
-  .split(',').map((v) => v.trim()).filter(Boolean).map((v) => VENDOR[v] ?? v).join(', ')
+const vendors = (label: string) => sourceName(input(label)?.source) ?? ''
 const count = (label: string, of: RegExp) => of.exec(input(label)?.detail ?? '')?.[1] ?? '—'
 
 export const SOURCES: Source[] = [
@@ -95,7 +92,7 @@ export const SOURCES: Source[] = [
   { key: 'statements', name: vendors('Reported statements'), note: 'Reported statements' },
   { key: 'targets', name: vendors('Analyst targets'), note: 'Analyst consensus' },
   { key: 'news', name: vendors('News & headlines'), note: `${count('News & headlines', /(\d+) unique/)} headlines` },
-  { key: 'macro', name: VENDOR[a.macro?.source ?? ''] ?? 'FRED', note: `Read ${formatDay(a.macro?.observationDates?.yield_spread)}` },
+  { key: 'macro', name: sourceName(a.macro?.source) ?? 'FRED', note: `Read ${formatDay(a.macro?.observationDates?.yield_spread)}` },
 ]
 
 /** The nth sentence of a recorded passage. */

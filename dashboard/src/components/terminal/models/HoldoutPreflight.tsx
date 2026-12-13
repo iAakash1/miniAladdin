@@ -29,6 +29,7 @@ import { useEffect, useState } from 'react'
 
 import { Panel, Prose, StateBlock, Status } from '@/components/system'
 import { quantFetch } from '@/lib/quantApi'
+import { researchLabel } from '@/lib/researchLabels'
 
 interface Gate {
   check: string
@@ -55,6 +56,9 @@ interface Preflight {
   note?: string
 }
 
+/** Long text in a table cell stays on one line; the full text is its title. */
+const CLIP = { display: 'block', maxWidth: '72ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+
 export default function HoldoutPreflight() {
   const [state, setState] = useState<Preflight | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -74,7 +78,7 @@ export default function HoldoutPreflight() {
   if (failed) {
     return (
       <Panel title="Holdout preflight" state="unavailable">
-        <StateBlock state="unavailable" title="Unavailable — the integrity gates" detail={failed} />
+        <StateBlock state="unavailable" title="The integrity gates could not be read" detail={failed} />
       </Panel>
     )
   }
@@ -87,7 +91,7 @@ export default function HoldoutPreflight() {
   }
   if (!state.available) {
     return (
-      <Panel title="Holdout preflight" state="unavailable" badge="NO STUDY" badgeTone="muted">
+      <Panel title="Holdout preflight" state="unavailable" badge="No study" badgeTone="muted">
         <StateBlock state="unavailable" title="No study for the gates to read" detail={state.detail} />
       </Panel>
     )
@@ -108,7 +112,7 @@ export default function HoldoutPreflight() {
       title="Holdout preflight"
       subtitle={state.experiment_id ?? undefined}
       state={blocking.length ? 'blocked' : 'recorded'}
-      badge={blocking.length ? `${blocking.length} BLOCKING` : 'FAST GATES CLEAR'}
+      badge={blocking.length ? `${blocking.length} blocking` : 'Fast gates clear'}
       badgeTone={blocking.length ? 'fail' : 'pass'}
       source={state.study_artifact}
       asOf={state.fingerprint ? `fingerprint ${state.fingerprint.slice(0, 12)}` : undefined}
@@ -117,39 +121,41 @@ export default function HoldoutPreflight() {
         {state.summary}. Holdout window {state.holdout_start} → {state.holdout_end}.
       </Prose>
 
-      <table className="sys-table sys-table--compact" style={{ marginTop: 'var(--d-3)' }}>
-        <thead>
-          <tr><th scope="col">Check</th><th scope="col" style={{ width: '7rem' }}>Verdict</th><th scope="col">What it establishes</th></tr>
-        </thead>
-        <tbody>
-          {ordered.map((gate) => (
-            <tr key={gate.check}>
-              <td className="sys-mono">{gate.check}</td>
-              <td>
-                <Status
-                  state={gate.passed ? 'recorded' : gate.blocking ? 'blocked' : 'stale'}
-                  label={gate.passed ? 'PASS' : gate.blocking ? 'BLOCKING' : 'ADVISORY'}
-                />
-              </td>
-              <td><span className="sys-meta">{gate.detail}</span></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sys-scroll-x" style={{ marginTop: 'var(--d-3)' }}>
+        <table className="sys-table">
+          <thead>
+            <tr><th scope="col">Check</th><th scope="col" style={{ width: '7rem' }}>Verdict</th><th scope="col">What it establishes</th></tr>
+          </thead>
+          <tbody>
+            {ordered.map((gate) => (
+              <tr key={gate.check}>
+                <td title={gate.check}>{researchLabel(gate.check)}</td>
+                <td>
+                  <Status
+                    state={gate.passed ? 'recorded' : gate.blocking ? 'blocked' : 'stale'}
+                    label={gate.passed ? 'Pass' : gate.blocking ? 'Blocking' : 'Advisory'}
+                  />
+                </td>
+                {/* One line per check: the full explanation is on hover. */}
+                <td><span className="sys-meta" style={CLIP} title={gate.detail}>{gate.detail}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {/* The omission is stated, not implied. A fast preflight is a read, not
           the gate the holdout runner requires. */}
-      {state.contamination_probe && !state.contamination_probe.run ? (
+      {(state.contamination_probe && !state.contamination_probe.run) || state.note ? (
         <div style={{ marginTop: 'var(--d-3)' }}>
-          <StateBlock
-            state="blocked"
-            title="Not run here — the contamination probe"
-            detail={state.contamination_probe.why}
-          />
+          {state.contamination_probe && !state.contamination_probe.run ? (
+            <Prose size="tight" caution>
+              <strong>Not run here: the contamination probe.</strong> {state.contamination_probe.why}
+            </Prose>
+          ) : null}
+          {state.note ? <Prose size="tight" caution>{state.note}</Prose> : null}
         </div>
       ) : null}
-
-      {state.note ? <Prose size="tight" caution>{state.note}</Prose> : null}
     </Panel>
   )
 }

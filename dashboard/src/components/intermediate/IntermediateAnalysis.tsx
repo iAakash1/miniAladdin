@@ -1,6 +1,5 @@
 'use client'
 
-import { fmtSigned } from '@/lib/format'
 import { useEffect, useState } from 'react'
 
 import AskOmniSignal from '@/components/beginner/AskOmniSignal'
@@ -8,12 +7,14 @@ import StockActions from '@/components/beginner/StockActions'
 import EvidenceHealth from '@/components/evidence/EvidenceHealth'
 import ResearchHistory from '@/components/research/ResearchHistory'
 import { DecisionQualityDetail } from '@/components/research/DecisionQualityBadge'
+import { FAMILY_LABEL, factorName } from '@/components/company/derive'
 import AgentObservatory from '@/components/terminal/observatory/AgentObservatory'
-import { EmptyLine, Panel, Prose, StateBlock, Strip } from '@/components/system'
+import { Panel, Prose, StateBlock, Strip, Value } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
+import { SignalWord } from '@/components/ui/DataMarks'
 import WhatIfLab from '@/components/whatif/WhatIfLab'
 import { fetchAnalysis, normalizeAnalysis } from '@/lib/api'
 import { signalBoundary, whyNotStronger } from '@/lib/beginner'
-import { signalTone } from '@/lib/explore'
 import type { Analysis, QuantFactor } from '@/lib/types'
 
 type Load =
@@ -33,23 +34,31 @@ function topFactors(factors: QuantFactor[], direction: 'positive' | 'negative'):
 function FactorList({ factors, direction }: { factors: QuantFactor[]; direction: 'positive' | 'negative' }) {
   const rows = topFactors(factors, direction)
   if (!rows.length) {
-    return <EmptyLine label="No measured factors">No factor contributed in this direction.</EmptyLine>
+    return <p className="sys-empty desk__empty">No measured factor contributed in this direction.</p>
   }
   return (
-    <ol className="obs__stages">
-      {rows.map((factor) => (
-        <li key={`${factor.family}-${factor.name}`} className="obs__stage">
-          <span className="obs__name">{factor.name.replaceAll('_', ' ')}</span>
-          <span className="obs__num">{factor.family}</span>
-          <span className={factor.contribution > 0 ? 'sys-pos' : 'sys-neg'}>
-            {fmtSigned(factor.contribution, 3)}
-          </span>
-          <span className="obs__note">
-            score {factor.score === null ? '—' : factor.score.toFixed(2)}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div className="sys-scroll-x">
+      <table className="sys-table">
+        <thead>
+          <tr>
+            <th scope="col">Factor</th>
+            <th scope="col">Group</th>
+            <th scope="col" className="num">Score</th>
+            <th scope="col" className="num">Contribution</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((factor) => (
+            <tr key={`${factor.family}-${factor.name}`}>
+              <td>{factorName(factor.name)}</td>
+              <td>{FAMILY_LABEL[factor.family] ?? factor.family}</td>
+              <td className="num"><Value value={factor.score} kind="score" digits={2} /></td>
+              <td className="num"><Value value={factor.contribution} kind="score" digits={3} tone /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -66,7 +75,7 @@ export default function IntermediateAnalysis({ ticker }: { ticker: string }) {
   }, [ticker])
 
   if (load.kind === 'loading') {
-    return <StateBlock state="waking" title={`Analyzing ${ticker}`} detail="providers, scoring and evidence" />
+    return <StateBlock state="waking" title={`Analyzing ${ticker}`} detail="Prices, fundamentals, news and the economy" />
   }
   if (load.kind === 'error') {
     return <StateBlock state="unavailable" title={`${ticker} could not be analyzed`} detail={load.detail} />
@@ -84,23 +93,25 @@ export default function IntermediateAnalysis({ ticker }: { ticker: string }) {
 
   return (
     <>
-      <Panel title={a.companyName || ticker} subtitle={a.sector ?? undefined}>
-        <Strip metrics={[
-          { label: 'Price', value: a.price === null ? null : `$${a.price.toFixed(2)}` },
-          { label: '5-session return', value: a.return5d === null ? null : a.return5d * 100, kind: 'percent' },
-          { label: '21-session return', value: a.return21d === null ? null : a.return21d * 100, kind: 'percent' },
-          { label: 'Volatility', value: a.volatility === null ? null : a.volatility * 100, kind: 'percent' },
-        ]} />
-      </Panel>
+      {/* The page's figures, first: the ticker is the page title, so the
+          strip names the company instead of repeating it. */}
+      <Strip metrics={[
+        { label: 'Company', value: a.companyName || ticker },
+        { label: 'Sector', value: a.sector ?? null },
+        { label: 'Price', value: a.price === null ? null : `$${a.price.toFixed(2)}` },
+        { label: '5-session return', value: a.return5d === null ? null : a.return5d * 100, kind: 'percent', digits: 2 },
+        { label: '21-session return', value: a.return21d === null ? null : a.return21d * 100, kind: 'percent', digits: 2 },
+        { label: 'Volatility', value: a.volatility === null ? null : a.volatility * 100, kind: 'percent' },
+      ]} />
 
-      <Panel title="Signal and risk" subtitle={q?.modelVersion ?? 'production scoring engine'}>
+      <Panel title="Signal and risk" subtitle={q?.modelVersion ?? 'Production scoring engine'}>
         <p className="bg__verdict">
-          <span className="xp__signal" data-tone={signalTone(a.verdict)}>{a.verdict}</span>
+          <SignalWord signal={a.riskAdjusted} />
         </p>
         <Strip metrics={[
-          { label: 'Overall score', value: q?.rawScore ?? null, kind: 'count' },
+          { label: 'Overall score', value: q?.rawScore ?? null, kind: 'score', digits: 3 },
           { label: 'Confidence', value: a.engineConfidence ?? q?.confidence ?? null, kind: 'count' },
-          { label: 'Risk', value: a.riskLevel ?? null },
+          { label: 'Risk', value: a.riskLevel ? plainWords(a.riskLevel) : null },
           { label: 'Risk score', value: q?.riskScore ?? null, kind: 'count' },
           { label: 'Data complete', value: completeness === null ? null : `${Math.round(completeness * 100)}%` },
         ]} />
@@ -108,20 +119,20 @@ export default function IntermediateAnalysis({ ticker }: { ticker: string }) {
         {a.rationale ? <Prose>{a.rationale}</Prose> : null}
       </Panel>
 
-      <Panel title="Factor scorecard" subtitle="the components used by the same engine">
+      <Panel title="Factor scorecard" subtitle="The components the same engine uses">
         <Strip metrics={[
-          { label: 'Momentum', value: q?.momentumScore ?? null, kind: 'count' },
-          { label: 'Fundamental', value: q?.fundamentalScore ?? null, kind: 'count' },
-          { label: 'Quality', value: q?.qualityScore ?? null, kind: 'count' },
-          { label: 'News', value: q?.newsScore ?? null, kind: 'count' },
-          { label: 'Reversal', value: q?.reversalScore ?? null, kind: 'count' },
+          { label: 'Momentum', value: q?.momentumScore ?? null, kind: 'score', digits: 3 },
+          { label: 'Fundamental', value: q?.fundamentalScore ?? null, kind: 'score', digits: 3 },
+          { label: 'Quality', value: q?.qualityScore ?? null, kind: 'score', digits: 3 },
+          { label: 'News', value: q?.newsScore ?? null, kind: 'score', digits: 3 },
+          { label: 'Reversal', value: q?.reversalScore ?? null, kind: 'score', digits: 3 },
         ]} />
       </Panel>
 
-      <Panel title="Strongest contributions">
+      <Panel title="Strongest contributions" flush>
         <FactorList factors={q?.factors ?? []} direction="positive" />
       </Panel>
-      <Panel title="Main cautions">
+      <Panel title="Main cautions" flush>
         <FactorList factors={q?.factors ?? []} direction="negative" />
       </Panel>
 
@@ -130,7 +141,7 @@ export default function IntermediateAnalysis({ ticker }: { ticker: string }) {
         const notStronger = whyNotStronger(boundary)
         if (!notStronger && !boundary?.next) return null
         return (
-          <Panel title="Why isn't this signal stronger?">
+          <Panel title="Why not stronger">
             {notStronger ? <Prose>{notStronger}</Prose> : null}
             {boundary?.next ? (
               <Prose size="fine">
@@ -149,7 +160,7 @@ export default function IntermediateAnalysis({ ticker }: { ticker: string }) {
           { label: 'Forward P / E', value: a.forwardPe, kind: 'multiple' },
           { label: 'EPS', value: a.eps, kind: 'currency' },
           { label: 'Analyst target', value: a.analystTarget, kind: 'currency' },
-          { label: 'Beta', value: a.beta, kind: 'multiple' },
+          { label: 'Beta', value: a.beta, kind: 'magnitude', digits: 2 },
         ]} />
       </Panel>
 

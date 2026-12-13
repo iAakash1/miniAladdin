@@ -1,7 +1,9 @@
 'use client'
 
+import Link from 'next/link'
 import { useMemo } from 'react'
 
+import { Panel } from '@/components/system'
 import ClaimTree, { type Claim, type EvidenceState } from '@/components/visual/ClaimTree'
 import type { Analysis } from '@/lib/types'
 
@@ -68,23 +70,19 @@ export function claimsFor(a: Analysis): Claim[] {
 }
 
 /** The claims panel: every reconciled figure with the readings behind it. */
-export function Claims({ a }: { a: Analysis }) {
+export function Claims({ a, more }: { a: Analysis; more?: { href: string; label: string } }) {
   const claims = useMemo(() => claimsFor(a), [a])
   if (!claims.length) return null
   const agreed = claims.filter((c) => c.state === 'AGREED').length
   const single = claims.filter((c) => c.state === 'SINGLE_SOURCE').length
   const conflicted = claims.filter((c) => c.state === 'CONFLICTED').length
   return (
-    <section className="sys-panel">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">Claims and their sources</h2>
-          <span className="sys-panel-sub">{agreed} agreed · {single} single source · {conflicted} conflicted</span>
-        </div>
-      </header>
-      <div className="sys-panel-body">
-        <ClaimTree claims={claims} />
-      </div>
-    </section>
+    <Panel
+      title="Claims and their sources"
+      subtitle={`${agreed} agreed · ${single} single source · ${conflicted} conflicted`}
+      actions={more ? <Link className="sys-meta sys-meta--strong" href={more.href}>{more.label} →</Link> : undefined}
+    >
+      <ClaimTree claims={claims} />
+    </Panel>
   )
 }

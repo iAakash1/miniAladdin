@@ -1,16 +1,17 @@
 'use client'
 
 import { fmtSigned } from '@/lib/format'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { factorName } from './derive'
 import { profileRef } from './profileRef'
-import { Inspectable } from '@/components/system'
+import { Inspectable, Panel } from '@/components/system'
 import Thumb from '@/components/visual/Thumb'
 import Timeline, { type TimelineItem, type TimelineKind } from '@/components/visual/Timeline'
 import { filingItems } from '@/lib/filings'
 import { diffSnapshots, useHistory, type AnalysisSnapshot } from '@/lib/history'
 import type { Analysis, CompanyProfile, Headline, SecFiling } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 /* ── building the timeline ─────────────────────────────────────────────── */
 
@@ -117,47 +118,54 @@ export function Activity({ a, limit = 12, linked = false }: { a: Analysis; limit
   const [more, setMore] = useState(false)
   const shown = items.filter((i) => matches(i, filter))
   const count = (key: (typeof FILTERS)[number]['key']) => items.filter((i) => matches(i, key)).length
+  const tabs = useRef<Array<HTMLButtonElement | null>>([])
+  const choose = (key: (typeof FILTERS)[number]['key']) => { setFilter(key); setMore(false) }
+  const move = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? FILTERS.length - 1 : null
+    if (to === null) return
+    e.preventDefault()
+    const j = (to + FILTERS.length) % FILTERS.length
+    choose(FILTERS[j].key)
+    tabs.current[j]?.focus()
+  }
 
   return (
-    <section className="sys-panel cw-activity" aria-label="Company activity">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">Activity</h2>
-          <span className="sys-panel-sub">SEC filings, news and research runs, newest first</span>
-        </div>
-      </header>
-      <div className="sys-tabs cw-activity__filters" role="tablist" aria-label="Activity type">
-        {FILTERS.map((f) => (
+    <Panel title="Activity" subtitle="SEC filings, news and research runs, newest first" flush>
+      <div className="sys-tabs" role="tablist" aria-label="Activity type">
+        {FILTERS.map((f, i) => (
           <button
             key={f.key}
+            ref={(el) => { tabs.current[i] = el }}
             type="button"
             role="tab"
+            id={`activity-tab-${f.key}`}
+            aria-controls="activity-panel"
             className="sys-tab"
             aria-selected={filter === f.key}
-            onClick={() => { setFilter(f.key); setMore(false) }}
+            tabIndex={filter === f.key ? 0 : -1}
+            onClick={() => choose(f.key)}
+            onKeyDown={(e) => move(e, i)}
           >
             {f.label}<span className="sys-tab__count">{count(f.key)}</span>
           </button>
         ))}
       </div>
-      <div className="cw-activity__body">
+      <div id="activity-panel" role="tabpanel" aria-labelledby={`activity-tab-${filter}`} className="cw-activity__body">
         <Timeline
           items={shown}
           limit={more ? undefined : limit}
-          empty={<p className="cw-muted">Nothing of this kind was returned for this company.</p>}
+          empty={<p className="sys-empty">Nothing of this kind was returned for this company.</p>}
         />
         {!more && shown.length > limit ? (
-          <button type="button" className="sys-btn sys-btn--ghost cw-activity__more" onClick={() => setMore(true)}>
+          <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs cw-activity__more" onClick={() => setMore(true)}>
             Show {shown.length - limit} more
           </button>
         ) : null}
       </div>
       {runs.length ? (
-        <footer className="sys-panel-foot">
-          <span>Research runs are the ones recorded in this browser; the full record is in the Research log.</span>
-        </footer>
+        <footer className="sys-panel-foot">Research runs are the ones recorded in this browser; the full record is in the Research log.</footer>
       ) : null}
-    </section>
+    </Panel>
   )
 }
 
@@ -187,43 +195,35 @@ export function Profile({ profile }: { profile: CompanyProfile | null }) {
   const long = (profile.description ?? '').length > 360
 
   return (
-    <section className="sys-panel cw-profile" aria-label="Company profile">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">Company profile</h2>
-          {profile.providers?.length ? <span className="sys-panel-sub">from {profile.providers.join(', ')}</span> : null}
-        </div>
-      </header>
-      <div className="sys-panel-body">
-        {profile.description ? (
-          <>
-            <p className="cw-profile__desc" data-open={open || !long ? '' : undefined}>{profile.description}</p>
-            {long ? (
-              <button type="button" className="cw-link-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-                {open ? 'Show less' : 'Read the full description'}
-              </button>
-            ) : null}
-          </>
-        ) : <p className="cw-muted">No vendor returned a business description.</p>}
-        {known.length ? (
-          <dl className="cw-kv cw-kv--tight cw-profile__facts">
-            {known.map(([k, field, v]) => {
-              const ref = profileRef(profile, field, k, v)
-              return <div key={k}><dt>{k}</dt><dd>{ref ? <Inspectable refValue={ref}>{v}</Inspectable> : v}</dd></div>
-            })}
-          </dl>
-        ) : null}
-        {profile.conflicts?.length ? (
-          <ul className="cw-profile__conflicts">
-            {profile.conflicts.map((c) => (
-              <li key={c.field}>
-                Vendors disagree on {c.field.replace(/_/g, ' ')} by {c.spread_pct.toFixed(1)}%:{' '}
-                {c.observations.map((o) => `${o.provider} ${o.value.toLocaleString('en-US')}`).join(' vs ')}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    </section>
+    <Panel title="Company profile" subtitle={profile.providers?.length ? `From ${profile.providers.join(', ')}` : undefined}>
+      {profile.description ? (
+        <>
+          <p className="cw-profile__desc" data-open={open || !long ? '' : undefined}>{profile.description}</p>
+          {long ? (
+            <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs cw-profile__more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              {open ? 'Show less' : 'Read the full description'}
+            </button>
+          ) : null}
+        </>
+      ) : <p className="sys-empty">No vendor returned a business description.</p>}
+      {known.length ? (
+        <dl className="cw-kv cw-kv--tight cw-profile__facts">
+          {known.map(([k, field, v]) => {
+            const ref = profileRef(profile, field, k, v)
+            return <div key={k}><dt>{k}</dt><dd>{ref ? <Inspectable refValue={ref}>{v}</Inspectable> : v}</dd></div>
+          })}
+        </dl>
+      ) : null}
+      {profile.conflicts?.length ? (
+        <ul className="cw-profile__conflicts">
+          {profile.conflicts.map((c) => (
+            <li key={c.field}>
+              Vendors disagree on {c.field.replace(/_/g, ' ')} by {c.spread_pct.toFixed(1)}%:{' '}
+              {c.observations.map((o) => `${sourceName(o.provider)} ${o.value.toLocaleString('en-US')}`).join(' vs ')}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Panel>
   )
 }

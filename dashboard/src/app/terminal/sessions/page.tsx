@@ -6,22 +6,22 @@ import { Panel } from '@/components/system'
 
 export const metadata: Metadata = {
   title: 'Sessions',
-  description: 'Previous research sessions and what was looked at in each.',
+  description: 'Your saved investigations and the notes you wrote in them.',
 }
 
 export default function Page() {
   return (
-    <Workbench title="Sessions" subtitle="what you did before"
+    <Workbench title="Sessions" subtitle="Your saved investigations and the notes you wrote in them"
       context={
         <>
           <Panel title="What this answers">
             <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
-              What you looked at in earlier sessions, so a line of enquiry can be picked back up rather than restarted.
+              Where you left off. An investigation keeps the graph you were reading, what you pinned, the snapshots you took and your notes, so you can open it again exactly where you stopped.
             </p>
           </Panel>
-          <Panel title="Stored in this browser">
+          <Panel title="Where these are kept">
             <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
-              Sessions are local to this browser. They do not follow you to another machine, and clearing site data clears them.
+              Investigations and their notes are saved to your account on the server. Sign in on another device and they are there.
             </p>
           </Panel>
         </>

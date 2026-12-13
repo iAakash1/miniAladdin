@@ -14,19 +14,20 @@
  * question a research terminal is actually opened to answer. So it leads, and
  * the reader's own names sit underneath it.
  *
- * Composed as a tape rather than a table in a panel: five instruments across,
- * each a column of level over move, then one rule and a single line of market
- * facts. The point is that the whole state of the market is one glance, not
- * one scroll.
+ * Composed as a tape rather than a table: five instruments across the panel,
+ * each a column of level over move, then a single line of market facts. Each
+ * fact is said once: the share of sectors above their average is a count, not
+ * also a percentage beside it.
  */
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { Value } from '@/components/system'
+import { Panel, Value } from '@/components/system'
 import CompanyMark from '@/components/ui/CompanyMark'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
+import { sourceName } from '@/lib/sources'
 
 interface Index {
   symbol: string
@@ -38,7 +39,6 @@ interface Index {
 
 interface Dashboard {
   breadth?: {
-    breadth_score?: number | null
     sectors_above_50d?: number | null
     sector_count?: number | null
     sector_expected?: number | null
@@ -55,7 +55,23 @@ interface Dashboard {
 /** Tagged with nothing: home reads one market, and there is only ever one. */
 type Answer = { d: Dashboard } | { error: string }
 
-export default function MarketBand() {
+/** The economic reading in words. The engine's own scale has three steps. */
+const ECONOMY: Record<string, string> = { STABLE: 'Stable', ELEVATED: 'Elevated risk', CRITICAL: 'High risk' }
+
+/** "17:07 UTC" today, "Dec 3, 17:07 UTC" on another day. UTC, like every other time on the site. */
+function clock(iso: string): string | null {
+  const t = new Date(iso)
+  if (Number.isNaN(t.getTime())) return null
+  const time = t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' })
+  return t.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)
+    ? `${time} UTC`
+    : `${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}, ${time} UTC`
+}
+
+export default function MarketBand({ sectors = true }: {
+  /** Name the leading and lagging sector. Off where a fuller sector view sits below. */
+  sectors?: boolean
+} = {}) {
   const [answer, setAnswer] = useState<Answer | null>(null)
 
   useEffect(() => {
@@ -78,36 +94,34 @@ export default function MarketBand() {
   const regime = typeof regimeRaw === 'string'
     ? regimeRaw
     : regimeRaw?.available === false ? null : regimeRaw?.status ?? null
+  const economy = regime ? ECONOMY[regime.toUpperCase()] ?? null : null
+  const when = d?.generated_at ? clock(d.generated_at) : null
 
   const indexes = b?.indexes ?? []
 
   return (
-    <section className="band" aria-label="Market">
-      <div className="band__head">
-        <h2 className="band__title">Market</h2>
-        <span className="band__when">
-          {failed ? 'unavailable'
-            : d?.generated_at ? `as of ${d.generated_at.slice(0, 16).replace('T', ' ')} UTC${d.status === 'partial' ? ' · partial' : ''}`
-              : 'reading…'}
-        </span>
-        <Link href="/terminal/market" className="band__more">Open market</Link>
-      </div>
-
+    <Panel
+      title="Market"
+      subtitle={failed ? 'Not available right now'
+        : when ? `As of ${when}${d?.status === 'partial' ? '. Some figures are missing.' : ''}`
+          : 'Reading the market…'}
+      actions={<Link href="/terminal/market" className="sys-meta sys-meta--strong">Open markets →</Link>}
+      flush={!failed}
+    >
       {failed ? (
         /* An outage is a sentence, not a box. The rest of home still works and
-           putting a bordered rectangle here would suggest otherwise. */
-        <p className="band__absent">
-          The market snapshot could not be read — {readerError(failed).toLowerCase()}. Nothing is shown in
-          its place; your names below are unaffected.
+           a block of its own here would suggest otherwise. */
+        <p className="sys-empty">
+          Market data could not be loaded: {readerError(failed).toLowerCase()}. Your lists and research below still work.
         </p>
       ) : (
         <>
           {d && !indexes.length ? (
             /* The snapshot answered without index quotes. Placeholders here
                would read as still loading, and nothing more is coming. */
-            <p className="band__absent">
-              Index quotes were not returned with this snapshot; the facts below were.
-            </p>
+            <div className="band__absent">
+              <p className="sys-empty">Index prices did not come back this time. The figures below did.</p>
+            </div>
           ) : (
             <div className="band__tape" role="list">
               {indexes.length
@@ -117,7 +131,7 @@ export default function MarketBand() {
                     key={i.symbol}
                     href={`/company/${encodeURIComponent(i.symbol)}`}
                     className="tape"
-                    title={i.source ? `via ${i.source}` : undefined}
+                    title={i.source ? `Via ${sourceName(i.source)}` : undefined}
                   >
                     <span className="tape__sym"><CompanyMark ticker={i.symbol} size={16} />{i.symbol}</span>
                     <span className="tape__px"><Value value={i.price ?? null} kind="currency" /></span>
@@ -140,14 +154,11 @@ export default function MarketBand() {
           )}
 
           <dl className="band__facts">
-            <Fact k="Breadth">
-              <Value value={b?.breadth_score ?? null} kind="percent" digits={0} />
-            </Fact>
-            <Fact k="Above 50-day">
+            <Fact k="Above their 50-day average">
               {b?.sectors_above_50d != null && b?.sector_count != null
                 ? (
                   <span className="band__num">
-                    {b.sectors_above_50d} of {b.sector_count}
+                    {b.sectors_above_50d} of {b.sector_count} sectors
                     {b.sector_expected != null && b.sector_count < b.sector_expected
                       ? <span className="band__none"> ({b.sector_expected - b.sector_count} not reported)</span>
                       : null}
@@ -155,20 +166,25 @@ export default function MarketBand() {
                 )
                 : <span className="band__none">—</span>}
             </Fact>
-            <Fact k="Leading">{b?.leadership ?? <span className="band__none">—</span>}</Fact>
-            <Fact k="Lagging">{b?.laggard ?? <span className="band__none">—</span>}</Fact>
-            <Fact k="Regime">{regime ?? <span className="band__none">not recorded</span>}</Fact>
+            {sectors ? (
+              <>
+                <Fact k="Leading, 21 days">{b?.leadership ?? <span className="band__none">—</span>}</Fact>
+                <Fact k="Lagging, 21 days">{b?.laggard ?? <span className="band__none">—</span>}</Fact>
+              </>
+            ) : null}
+            <Fact k="Economy">{economy ?? <span className="band__none">not recorded</span>}</Fact>
           </dl>
         </>
       )}
-    </section>
+    </Panel>
   )
 }
 
-function Fact({ k, children }: { k: string; children: React.ReactNode }) {
+/** One labelled figure in a facts line. Home's paper account uses the same line. */
+export function Fact({ k, title, children }: { k: string; title?: string; children: React.ReactNode }) {
   return (
     <div className="band__fact">
-      <dt>{k}</dt>
+      <dt title={title}>{k}</dt>
       <dd>{children}</dd>
     </div>
   )

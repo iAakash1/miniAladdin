@@ -24,7 +24,8 @@
 
 import { useEffect, useId, useState, type ReactNode } from 'react'
 
-import { Prose, Status, Value } from '@/components/system'
+import { Panel, Prose, Status, Value } from '@/components/system'
+import { Segmented } from '@/components/system/composition'
 import CompanyMark from '@/components/ui/CompanyMark'
 import { Placed, Review } from './OrderTicket'
 import {
@@ -90,7 +91,16 @@ function tickerOf(text: string): string {
   return /^[A-Z][A-Z0-9.\-]{0,9}$/.test(t) ? t : ''
 }
 
-const QUICK_SIZES = [1, 10, 25, 100]
+const QUICK_SIZES = ['1', '10', '25', '100'] as const
+
+const SIDES: ReadonlyArray<{ value: 'buy' | 'sell'; label: string }> = [
+  { value: 'buy', label: 'Buy' },
+  { value: 'sell', label: 'Sell' },
+]
+const ORDER_TYPES: ReadonlyArray<{ value: 'market' | 'limit'; label: string }> = [
+  { value: 'market', label: 'Market' },
+  { value: 'limit', label: 'Limit' },
+]
 
 export default function TradeTicket({
   buyingPower, initialSymbol = '', initialSide = 'buy', initialQty, researchState = null,
@@ -296,202 +306,205 @@ export default function TradeTicket({
 
   return (
     <section className="tt" aria-label="Paper trade ticket">
-      <header className="tt__head">
-        <h3 className="tt__title">Trade</h3>
-        <Status state="paper" label="PAPER" />
-        <span className="tt__sub">simulated · no real money</span>
-      </header>
-
-      {stage.at === 'placed' ? (
-        <Placed order={stage.order} symbol={stage.symbol} hadThesis={stage.hadThesis} note={held} onAnother={again} />
-      ) : stage.at === 'failed' ? (
-        <div className="ticket__body">
-          <Status state="unavailable" label="NOT PLACED" />
-          <Prose size="tight">{stage.reason}</Prose>
-          <div className="ticket__acts">
-            <button type="button" className="sys-btn" onClick={() => setStage({ at: 'intent' })}>
-              Back to the ticket
-            </button>
-          </div>
-        </div>
-      ) : stage.at === 'preview' || stage.at === 'placing' ? (
-        <Review
-          preview={stage.preview}
-          symbol={symbol}
-          placing={stage.at === 'placing'}
-          thesis={thesis.trim()}
-          onBack={() => setStage({ at: 'intent' })}
-          onPlace={() => place(stage.preview)}
-        />
-      ) : (
-        <form
-          className="tt__body"
-          onSubmit={(e) => { e.preventDefault(); review() }}
-          noValidate
-        >
-          <div className="tt__field">
-            <label className="tt__label" htmlFor={fieldId}>Symbol</label>
-            <div className="tt__combo">
-              <input
-                id={fieldId}
-                className="sys-input sys-input--block sys-input--lg tt__symbol"
-                role="combobox"
-                aria-label="Symbol"
-                aria-expanded={showList}
-                aria-controls={listId}
-                aria-autocomplete="list"
-                aria-activedescendant={showList ? `${listId}-${active}` : undefined}
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                placeholder="Ticker or company"
-                value={query}
-                onChange={(e) => { setQuery(e.target.value.toUpperCase()); setNamed(null); setTyping(true) }}
-                onKeyDown={onKeyDown}
-                onBlur={() => setTyping(false)}
-              />
-              {showList ? (
-                <ul id={listId} role="listbox" className="tt__list" aria-label="Matching securities">
-                  {options.map((o, i) => (
-                    <li
-                      key={o.symbol}
-                      id={`${listId}-${i}`}
-                      role="option"
-                      aria-selected={i === active}
-                      className="tt__opt"
-                      onMouseDown={(e) => { e.preventDefault(); pick(o) }}
-                      onMouseEnter={() => setActive(i)}
-                    >
-                      <span className="tt__opt-sym">{o.symbol}</span>
-                      <span className="tt__opt-name">{o.name ?? ''}</span>
-                      {o.exchange ? <span className="tt__opt-ex">{o.exchange}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-            <SecurityCard symbol={symbol} match={picked} quote={quote} reading={quoteReading} naming={typing || looked !== symbol} />
-          </div>
-
-          <div className="tt__field">
-            <span className="tt__label" id={`${fieldId}-side`}>Side</span>
-            <div className="sys-seg tt__seg" role="group" aria-labelledby={`${fieldId}-side`}>
-              <button type="button" className="sys-btn" aria-pressed={side === 'buy'} onClick={() => setSide('buy')}>Buy</button>
-              <button type="button" className="sys-btn" aria-pressed={side === 'sell'} onClick={() => setSide('sell')}>Sell</button>
+      <Panel title="Trade" subtitle="Simulated, no real money" actions={<Status state="paper" label="PAPER" />}>
+        {stage.at === 'placed' ? (
+          <Placed order={stage.order} symbol={stage.symbol} hadThesis={stage.hadThesis} note={held} onAnother={again} />
+        ) : stage.at === 'failed' ? (
+          <div className="ticket__body">
+            <Status state="unavailable" label="Not placed" />
+            <Prose size="tight">{stage.reason}</Prose>
+            <div className="ticket__acts">
+              <button type="button" className="sys-btn" onClick={() => setStage({ at: 'intent' })}>
+                Back to the ticket
+              </button>
             </div>
           </div>
-
-          <div className="tt__field">
-            <span className="tt__label" id={`${fieldId}-type`}>Order type</span>
-            <div className="sys-seg tt__seg" role="group" aria-labelledby={`${fieldId}-type`}>
-              <button type="button" className="sys-btn" aria-pressed={orderType === 'market'} onClick={() => chooseType('market')}>Market</button>
-              <button type="button" className="sys-btn" aria-pressed={orderType === 'limit'} onClick={() => chooseType('limit')}>Limit</button>
-            </div>
-          </div>
-
-          <div className="tt__field">
-            <label className="tt__label" htmlFor={`${fieldId}-qty`}>Shares</label>
-            <div className="tt__stepper">
-              <button type="button" className="sys-btn tt__step" aria-label="Fewer shares" onClick={() => bump(-1)}>−</button>
-              <input
-                id={`${fieldId}-qty`}
-                className="sys-input tt__qty"
-                type="number" min="0" step="any" inputMode="decimal"
-                value={qty}
-                onChange={(e) => setQty(e.target.value)}
-              />
-              <button type="button" className="sys-btn tt__step" aria-label="More shares" onClick={() => bump(1)}>+</button>
-            </div>
-            <div className="tt__chips" role="group" aria-label="Common sizes">
-              {QUICK_SIZES.map((n) => (
-                <button key={n} type="button" className="tt__chip" aria-pressed={Number(qty) === n} onClick={() => setQty(String(n))}>{n}</button>
-              ))}
-            </div>
-          </div>
-
-          {orderType === 'limit' ? (
+        ) : stage.at === 'preview' || stage.at === 'placing' ? (
+          <Review
+            preview={stage.preview}
+            symbol={symbol}
+            placing={stage.at === 'placing'}
+            thesis={thesis.trim()}
+            onBack={() => setStage({ at: 'intent' })}
+            onPlace={() => place(stage.preview)}
+          />
+        ) : (
+          <form
+            className="tt__body"
+            onSubmit={(e) => { e.preventDefault(); review() }}
+            noValidate
+          >
             <div className="tt__field">
-              <label className="tt__label" htmlFor={`${fieldId}-limit`}>Limit price</label>
-              <input
-                id={`${fieldId}-limit`}
-                className="sys-input sys-input--block tt__price"
-                type="number" min="0" step="any" inputMode="decimal"
-                value={limitPrice}
-                onChange={(e) => setLimitPrice(e.target.value)}
+              <label className="tt__label" htmlFor={fieldId}>Symbol</label>
+              <div className="tt__combo">
+                <input
+                  id={fieldId}
+                  className="sys-input sys-input--block"
+                  role="combobox"
+                  aria-label="Symbol"
+                  aria-expanded={showList}
+                  aria-controls={listId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={showList ? `${listId}-${active}` : undefined}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  placeholder="Ticker or company"
+                  value={query}
+                  onChange={(e) => { setQuery(e.target.value.toUpperCase()); setNamed(null); setTyping(true) }}
+                  onKeyDown={onKeyDown}
+                  onBlur={() => setTyping(false)}
+                />
+                {showList ? (
+                  <ul id={listId} role="listbox" className="tt__list" aria-label="Matching securities">
+                    {options.map((o, i) => (
+                      <li
+                        key={o.symbol}
+                        id={`${listId}-${i}`}
+                        role="option"
+                        aria-selected={i === active}
+                        className="tt__opt"
+                        onMouseDown={(e) => { e.preventDefault(); pick(o) }}
+                        onMouseEnter={() => setActive(i)}
+                      >
+                        <span className="tt__opt-sym">{o.symbol}</span>
+                        <span className="tt__opt-name">{o.name ?? ''}</span>
+                        {o.exchange ? <span className="tt__opt-ex">{o.exchange}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+              <SecurityCard symbol={symbol} match={picked} quote={quote} reading={quoteReading} naming={typing || looked !== symbol} />
+            </div>
+
+            <div className="tt__pair">
+              <div className="tt__field">
+                <span className="tt__label" aria-hidden>Side</span>
+                <Segmented<'buy' | 'sell'>
+                  label="Side"
+                  options={SIDES}
+                  value={side}
+                  onChange={setSide}
+                />
+              </div>
+              <div className="tt__field">
+                <span className="tt__label" aria-hidden>Order type</span>
+                <Segmented<'market' | 'limit'>
+                  label="Order type"
+                  options={ORDER_TYPES}
+                  value={orderType}
+                  onChange={chooseType}
+                />
+              </div>
+            </div>
+
+            <div className="tt__field">
+              <label className="tt__label" htmlFor={`${fieldId}-qty`}>Shares</label>
+              <div className="tt__stepper">
+                <button type="button" className="sys-btn" aria-label="Fewer shares" onClick={() => bump(-1)}>−</button>
+                <input
+                  id={`${fieldId}-qty`}
+                  className="sys-input sys-input--lg tt__qty"
+                  type="number" min="0" step="any" inputMode="decimal"
+                  value={qty}
+                  onChange={(e) => setQty(e.target.value)}
+                />
+                <button type="button" className="sys-btn" aria-label="More shares" onClick={() => bump(1)}>+</button>
+              </div>
+              <Segmented
+                label="Common sizes"
+                options={QUICK_SIZES}
+                value={QUICK_SIZES.find((n) => Number(qty) === Number(n)) ?? ''}
+                onChange={setQty}
               />
             </div>
-          ) : null}
 
-          <dl className="tt__sums">
-            <div>
-              <dt>Estimated {side === 'buy' ? 'cost' : 'proceeds'}</dt>
-              <dd>
-                {estimate !== null ? <><span className="tt__approx" aria-hidden>≈</span><Value value={estimate} kind="currency" /></> : <span className="sys-null">—</span>}
-              </dd>
-            </div>
-            <div>
-              <dt>Buying power</dt>
-              <dd><Value value={buyingPower} kind="currency" /></dd>
-            </div>
-            {share !== null ? (
-              <div>
-                <dt>Share of buying power</dt>
-                <dd><Value value={share} kind="percent" digits={1} /></dd>
+            {orderType === 'limit' ? (
+              <div className="tt__field">
+                <label className="tt__label" htmlFor={`${fieldId}-limit`}>Limit price</label>
+                <input
+                  id={`${fieldId}-limit`}
+                  className="sys-input sys-input--block"
+                  type="number" min="0" step="any" inputMode="decimal"
+                  value={limitPrice}
+                  onChange={(e) => setLimitPrice(e.target.value)}
+                />
               </div>
             ) : null}
-          </dl>
-          {share !== null ? (
-            <span className="tt__meter" aria-hidden data-over={share > 100 ? 'true' : undefined}>
-              <span className="tt__meter-fill" style={{ width: `${Math.min(100, share)}%` }} />
-            </span>
-          ) : null}
-          <p className="tt__basis">
-            {orderType === 'limit' ? 'At your limit price.' : 'At the last price; a market order may fill elsewhere.'}{' '}
-            The broker confirms the real figure on review.
-          </p>
-          {aboveBuyingPower ? (
-            <p className="tt__warn" role="status">This estimate is above the account&apos;s buying power, so the broker is likely to refuse it.</p>
-          ) : null}
-          {wholeOnly ? (
-            <p className="tt__warn" role="status">{symbol} trades in whole shares only, so the broker will refuse a part of one.</p>
-          ) : null}
 
-          <div className="tt__thesis">
-            <button
-              type="button"
-              className="tt__more"
-              aria-expanded={thesisOpen}
-              onClick={() => setThesisOpen((o) => !o)}
-            >
-              {thesisOpen ? 'Hide thesis' : 'Add a thesis'} <span className="tt__opt-note">optional</span>
-            </button>
-            {thesisOpen ? (
-              <textarea
-                className="sys-input sys-input--block ticket__thesis" rows={3}
-                aria-label="Thesis"
-                placeholder="Why this trade? Recorded with the order so it can be reviewed later."
-                value={thesis} onChange={(e) => setThesis(e.target.value)}
-              />
+            <dl className="tt__sums">
+              <div>
+                <dt>Estimated {side === 'buy' ? 'cost' : 'proceeds'}</dt>
+                <dd>
+                  {estimate !== null ? <><span className="tt__approx" aria-hidden>≈</span><Value value={estimate} kind="currency" /></> : <span className="sys-null">—</span>}
+                </dd>
+              </div>
+              <div>
+                <dt>Buying power</dt>
+                <dd><Value value={buyingPower} kind="currency" /></dd>
+              </div>
+              {share !== null ? (
+                <div>
+                  <dt>Share of buying power</dt>
+                  <dd><Value value={share} kind="percent" digits={1} /></dd>
+                </div>
+              ) : null}
+            </dl>
+            {share !== null ? (
+              <span className="tt__meter" aria-hidden data-over={share > 100 ? 'true' : undefined}>
+                <span className="tt__meter-fill" style={{ width: `${Math.min(100, share)}%` }} />
+              </span>
             ) : null}
-          </div>
+            <p className="tt__basis">
+              {orderType === 'limit' ? 'At your limit price.' : 'At the last price; a market order may fill elsewhere.'}{' '}
+              The broker confirms the real figure on review.
+            </p>
 
-          <div className="tt__act">
-            {held}
-            <button
-              type="submit"
-              className="sys-btn sys-btn--primary sys-btn--lg tt__submit"
-              disabled={stage.at === 'previewing' || problem !== null}
-            >
-              {stage.at === 'previewing' ? 'Checking with the broker…' : `Review ${side} order`}
-            </button>
-            {problem ? <p className="tt__hint">{problem}</p> : null}
-          </div>
-        </form>
-      )}
+            {aboveBuyingPower ? (
+              <p className="tt__warn" role="status">This estimate is above the account&apos;s buying power, so the broker is likely to refuse it.</p>
+            ) : null}
+            {wholeOnly ? (
+              <p className="tt__warn" role="status">{symbol} trades in whole shares only, so the broker will refuse a part of one.</p>
+            ) : null}
 
-      <p className="tt__foot">
-        Day orders. Sent to Alpaca&apos;s paper environment, which settles nothing.
-      </p>
+            <div className="tt__thesis">
+              <button
+                type="button"
+                className="sys-btn sys-btn--ghost sys-btn--xs"
+                aria-expanded={thesisOpen}
+                onClick={() => setThesisOpen((o) => !o)}
+              >
+                {thesisOpen ? 'Hide thesis' : 'Add a thesis (optional)'}
+              </button>
+              {thesisOpen ? (
+                <textarea
+                  className="sys-input sys-input--block ticket__thesis" rows={3}
+                  aria-label="Thesis"
+                  placeholder="Why this trade? Recorded with the order so it can be reviewed later."
+                  value={thesis} onChange={(e) => setThesis(e.target.value)}
+                />
+              ) : null}
+            </div>
+
+            <div className="tt__act">
+              {held}
+              <button
+                type="submit"
+                className="sys-btn sys-btn--primary sys-btn--lg tt__submit"
+                disabled={stage.at === 'previewing' || problem !== null}
+              >
+                {stage.at === 'previewing' ? 'Checking with the broker…' : `Review ${side} order`}
+              </button>
+              {problem ? <p className="tt__hint">{problem}</p> : null}
+            </div>
+          </form>
+        )}
+
+        <p className="tt__foot">
+          Day orders. Sent to Alpaca&apos;s paper environment, which settles nothing.
+        </p>
+      </Panel>
     </section>
   )
 }
@@ -539,7 +552,7 @@ function SecurityCard({
         <p className="tt__quote tt__quote--idle">No price for {symbol}. The broker will say whether it can be traded.</p>
       ) : null}
       {priced && quote.stale ? (
-        <p className="tt__quote"><Status state="stale" label="LAST CLOSE" /></p>
+        <p className="tt__quote"><Status state="stale" label="Last close" /></p>
       ) : null}
     </>
   )

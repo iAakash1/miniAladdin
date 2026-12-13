@@ -13,8 +13,7 @@ export default function TimelinePage() {
   return (
     <Workbench
       title="Timeline"
-      subtitle="what was recorded, and when"
-      rail={[{ label: 'Record', state: 'recorded', detail: 'recorded timestamps only' }]}
+      subtitle="What was recorded, and when"
       context={
         <>
           <Panel title="What this answers">

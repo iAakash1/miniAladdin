@@ -31,13 +31,13 @@ export default function ExperienceCompare({
   return (
     <>
       <Panel title="Choose two companies">
-        <Prose>The comparison uses the same vendor ratios and filed facts as each company page.</Prose>
-        <form onSubmit={compare} className="bg__search">
+        <Prose>The comparison uses the same ratios and filed figures as each company page.</Prose>
+        <form onSubmit={compare} className="bg__search" aria-label="Choose two companies">
           <label htmlFor="compare-a" className="visually-hidden">First ticker</label>
-          <input id="compare-a" value={a} onChange={(event) => setA(event.target.value)} placeholder="AAPL" />
+          <input id="compare-a" className="sys-input" value={a} onChange={(event) => setA(event.target.value)} placeholder="AAPL" autoComplete="off" spellCheck={false} />
           <label htmlFor="compare-b" className="visually-hidden">Second ticker</label>
-          <input id="compare-b" value={b} onChange={(event) => setB(event.target.value)} placeholder="MSFT" />
-          <button type="submit">Compare</button>
+          <input id="compare-b" className="sys-input" value={b} onChange={(event) => setB(event.target.value)} placeholder="MSFT" autoComplete="off" spellCheck={false} />
+          <button type="submit" className="sys-btn sys-btn--primary">Compare</button>
         </form>
       </Panel>
       {initialA && initialB ? <SecurityCompare a={initialA} b={initialB} /> : null}

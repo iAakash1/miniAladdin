@@ -4,8 +4,10 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { DepthControl } from './Depth'
+import { Panel } from '@/components/system'
 import { companyHref } from '@/lib/context-commands'
 import type { AiAnalysis, AiEvidenceItem, Analysis } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 const SOURCE_LABEL: Record<string, string> = {
   deterministic_engine: 'deterministic engine',
@@ -134,7 +136,7 @@ export function Cites({ ids, index, symbol, linked = true }: {
 export function SynthesisMeta({ status }: { status: SynthesisStatus }) {
   if (!status.generated) return <span className="syn-meta">not generated · {status.reason}</span>
   const parts = [
-    status.provider ? `${status.provider}${status.model ? ` ${status.model}` : ''}` : status.model,
+    status.provider ? `${sourceName(status.provider)}${status.model ? ` ${status.model}` : ''}` : status.model,
     status.mode ? MODE_LABEL[status.mode] ?? status.mode : null,
     status.depth ? `${status.depth} depth` : null,
     status.validated
@@ -220,18 +222,15 @@ export default function Synthesis({ analysis, footer, preview = false }: {
   const many = (key: string) => (Array.isArray(links[key]) && Array.isArray((links[key] as unknown[])[0]) ? links[key] as string[][] : undefined)
 
   return (
-    <section className="syn" aria-label="Grounded synthesis">
-      <header className="syn-head">
-        <div className="syn-head__title">
-          <h3>Grounded synthesis</h3>
-          <span className="syn-tag">Explanation layer · does not set the signal</span>
-          {(status.generated || ai?.snapshotId) && !preview ? <DepthControl compact /> : null}
-        </div>
-        <SynthesisMeta status={status} />
-      </header>
-
+    <Panel
+      title="Grounded synthesis"
+      subtitle="Explains the signal in words. It never sets it."
+      actions={(status.generated || ai?.snapshotId) && !preview ? <DepthControl compact /> : undefined}
+      flush
+    >
       {status.generated && ai ? (
         <div className="syn-body">
+          <p className="sys-meta"><SynthesisMeta status={status} /></p>
           {status.fallback ? (
             <p className="syn-note">The primary writer was unavailable for this run; the fallback provider shown above wrote this text under the same validation.</p>
           ) : null}
@@ -260,6 +259,7 @@ export default function Synthesis({ analysis, footer, preview = false }: {
         </div>
       ) : (
         <div className="syn-body">
+          <p className="sys-meta"><SynthesisMeta status={status} /></p>
           <p className="syn-note">
             No narrative was produced for this run ({status.reason}). Nothing is generated in its
             place. The engine&apos;s own deterministic rationale follows.
@@ -273,14 +273,14 @@ export default function Synthesis({ analysis, footer, preview = false }: {
         </div>
       )}
 
-      <footer className="syn-foot">
+      <footer className="sys-panel-foot syn-foot">
         {footer ?? (
           <>
-            <Link href={companyHref(analysis.ticker, 'report')}>Read the full report</Link>
-            <Link href={`${companyHref(analysis.ticker, 'evidence')}#ledger`}>Inspect cited evidence</Link>
+            <Link className="sys-meta sys-meta--strong" href={companyHref(analysis.ticker, 'report')}>Read the full report →</Link>
+            <Link className="sys-meta sys-meta--strong" href={`${companyHref(analysis.ticker, 'evidence')}#ledger`}>Inspect cited evidence →</Link>
           </>
         )}
       </footer>
-    </section>
+    </Panel>
   )
 }

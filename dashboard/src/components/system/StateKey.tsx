@@ -1,3 +1,4 @@
+import { Panel } from './index'
 import { STATE_LABEL, STATE_ORDER, STATE_TITLE } from './state-meaning'
 
 /**
@@ -8,16 +9,17 @@ import { STATE_LABEL, STATE_ORDER, STATE_TITLE } from './state-meaning'
  */
 export default function StateKey() {
   return (
-    <section id="states" className="state-key" aria-labelledby="state-key-title">
-      <h2 id="state-key-title" className="state-key__title">Key to states</h2>
-      <dl className="state-key__list">
-        {STATE_ORDER.map((state) => (
-          <div key={state} className="state-key__row">
-            <dt><span className="sys-status" data-state={state}>{STATE_LABEL[state]}</span></dt>
-            <dd>{STATE_TITLE[state]}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <div id="states">
+      <Panel title="Key to states">
+        <dl className="state-key__list">
+          {STATE_ORDER.map((state) => (
+            <div key={state} className="state-key__row">
+              <dt><span className="sys-status" data-state={state}>{STATE_LABEL[state]}</span></dt>
+              <dd>{STATE_TITLE[state]}</dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
+    </div>
   )
 }

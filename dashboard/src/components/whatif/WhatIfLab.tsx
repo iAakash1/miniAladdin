@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * What-If Lab — the same engine, one input moved.
+ * What if — the same engine, one input moved.
  *
  * Every scenario here re-runs the real scoring engine with one perturbed
  * argument. There is no second model estimating what the verdict "would"
@@ -11,7 +11,7 @@
  *
  * Two presentation rules follow from that and are not cosmetic:
  *
- *   1. Everything is labelled SIMULATION. Nothing here is stored, nothing here
+ *   1. Everything is labelled a simulation. Nothing here is stored, nothing here
  *      changes the security's real signal, and a number that looks like a
  *      verdict must never be mistaken for one.
  *   2. A scenario that could not move anything says so, in words. The honest
@@ -29,7 +29,7 @@ import {
   isAvailable,
 } from '@/components/system/Availability'
 import { readerError } from '@/lib/failure'
-import { EmptyLine, Panel, Prose, StateBlock, signed } from '@/components/system'
+import { Panel, Prose, StateBlock, signed } from '@/components/system'
 
 interface Scenario {
   key: string
@@ -137,24 +137,26 @@ export default function WhatIfLab({ ticker }: { ticker: string }) {
 
   return (
     <Panel
-      title="What-If Lab"
-      subtitle="simulation only — nothing here is saved"
-      badge="SIMULATION"
+      title="What if"
+      subtitle="Simulation only. Nothing here is saved."
+      badge="Simulation"
       badgeTone="warn"
     >
       <Prose>
         Each scenario re-runs the scoring engine for {ticker} with one input
         changed, and shows what the engine returns. It does not change {ticker}
-        &rsquo;s real signal, and nothing on this panel is stored.
+        &rsquo;s real signal, and nothing on this panel is stored. The scenarios
+        start from a fresh run that reads fewer inputs than the main analysis, so
+        its current figures can differ a little from that one.
       </Prose>
 
       {scenarios.length ? (
-        <div className="ask__chips" role="group" aria-label="Scenarios">
+        <div className="bg__actions" role="group" aria-label="Scenarios">
           {scenarios.map((s) => (
             <button
               key={s.key}
               type="button"
-              className="ask__chip"
+              className="sys-btn"
               disabled={busy}
               aria-pressed={active === s.key}
               onClick={() => void run(s.key)}
@@ -166,7 +168,7 @@ export default function WhatIfLab({ ticker }: { ticker: string }) {
       ) : null}
 
       {busy ? (
-        <StateBlock state="waking" title="Re-scoring" detail="the same engine, one input moved" />
+        <StateBlock state="waking" title="Re-scoring" detail="The same engine, one input moved" />
       ) : null}
       {error ? <StateBlock state="unavailable" title="Not simulated" detail={`${readerError(error)}.`} /> : null}
 
@@ -240,16 +242,14 @@ export default function WhatIfLab({ ticker }: { ticker: string }) {
           )}
 
           <p className="ask__meta">
-            SIMULATION — {ticker}&rsquo;s stored signal, ranking and any saved
-            analysis are unchanged.
+            This is a simulation: {ticker}&rsquo;s stored signal, ranking and any
+            saved analysis are unchanged.
           </p>
         </div>
       ) : null}
 
       {!busy && !result && !error ? (
-        <EmptyLine label="What-if">
-          Pick a scenario to see how the engine responds.
-        </EmptyLine>
+        <p className="sys-empty">Pick a scenario to see how the engine responds.</p>
       ) : null}
     </Panel>
   )

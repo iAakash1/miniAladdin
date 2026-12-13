@@ -28,9 +28,11 @@
 import { useEffect, useState } from 'react'
 
 import { Inspectable, Panel, Prose, StateBlock, Status, Value } from '@/components/system'
+import { Segmented } from '@/components/system/composition'
 import { describeFailure } from '@/lib/failure'
 import { sanitizeError } from '@/lib/providerHealth'
 import { readResource } from '@/lib/resource'
+import { sourceName } from '@/lib/sources'
 
 interface Contract {
   contract: string
@@ -68,7 +70,7 @@ function Cell({ value, kind = 'currency', digits }: {
   digits?: number
 }) {
   if (value === null || value === undefined) {
-    return <span className="sys-null" title="not returned by the provider">—</span>
+    return <span className="sys-null" title="Not returned by the provider">—</span>
   }
   return <Value value={value} kind={kind} digits={digits} />
 }
@@ -117,7 +119,7 @@ export default function Options({ symbol, underlyingPrice }: {
           title={notConfigured ? 'Options data not configured' : 'No option chain returned'}
           detail={notConfigured
             ? 'No options provider is configured on this deployment. That is a configuration state, not a statement that the security has no listed options.'
-            : `${d.source ? `${d.source} answered` : 'The provider answered'} with no contracts for ${symbol}. That is what it returned, not a claim that none are listed.`}
+            : `${d.source ? `${sourceName(d.source)} answered` : 'The provider answered'} with no contracts for ${symbol}. That is what it returned, not a claim that none are listed.`}
         >
           {reason ? (
             <details className="sys-tech"><summary>Technical detail</summary><code>{d.status}{reason ? ` · ${reason}` : ''}</code></details>
@@ -144,32 +146,27 @@ export default function Options({ symbol, underlyingPrice }: {
       subtitle={`${forExpiry.length} contracts · ${active}`}
       state={freshnessState}
       actions={
-        <div className="sys-run">
-          {expirations.slice(0, 8).map((e) => (
-            <button
-              key={e}
-              type="button"
-              className={`sys-btn sys-btn--micro${e === active ? ' is-active' : ''}`}
-              aria-pressed={e === active}
-              onClick={() => setExpiry(e)}
-            >
-              {e.slice(2)}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Expiration"
+          options={expirations.slice(0, 8).map((e) => ({ value: e, label: e.slice(2), title: `Expires ${e}` }))}
+          value={active}
+          onChange={setExpiry}
+        />
       }
       flush
     >
-      <Prose size="fine">{freshnessLabel}</Prose>
-      {d.delayed ? (
-        <Prose size="fine">
-          These quotes carry the provider&apos;s delayed timeframe, not real
-          time. A chain is only as current as its least current contract.
-        </Prose>
-      ) : null}
+      <div className="sys-panel-body">
+        <Prose size="fine">{freshnessLabel}</Prose>
+        {d.delayed ? (
+          <Prose size="fine">
+            These quotes carry the provider&apos;s delayed timeframe, not real
+            time. A chain is only as current as its least current contract.
+          </Prose>
+        ) : null}
+      </div>
 
       <div className="sys-scroll-x">
-        <table className="sys-table sys-table--compact opt">
+        <table className="sys-table opt">
           <thead>
             <tr>
               <th scope="col" className="num">OI</th>
@@ -229,7 +226,7 @@ export default function Options({ symbol, underlyingPrice }: {
 
       <div className="opt__foot">
         <span>calls left · puts right</span>
-        <Status state={freshnessState} label={d.source ?? 'provider'} />
+        <Status state={freshnessState} label={sourceName(d.source) ?? 'Provider'} />
       </div>
     </Panel>
   )

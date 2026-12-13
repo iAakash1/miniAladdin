@@ -8,6 +8,7 @@ import { timeAgo } from '@/lib/format'
 import NewsCard from './NewsCard'
 import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
+import { Segmented } from '@/components/system/composition'
 
 type Status = 'loading' | 'ready' | 'error'
 type CategoryFilter = NewsCategory | 'all'
@@ -159,19 +160,12 @@ export default function NewsExplorer() {
           marginBottom: 8,
         }}
       >
-        <div className="seg" role="group" aria-label="Filter by category" style={{ flexWrap: 'wrap' }}>
-          {TABS.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              className="seg__btn"
-              aria-pressed={category === tab.value}
-              onClick={() => setParams({ category: tab.value, page: 1 })}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <Segmented<CategoryFilter>
+          options={TABS}
+          value={category}
+          onChange={(next) => setParams({ category: next, page: 1 })}
+          label="Filter by category"
+        />
 
         <div style={{ position: 'relative', width: 'min(280px, 100%)' }}>
           <label htmlFor="news-search" className="visually-hidden">
@@ -180,7 +174,7 @@ export default function NewsExplorer() {
           <input
             id="news-search"
             type="search"
-            className="sys-input sys-input--lg sys-input--block"
+            className="sys-input sys-input--block"
             placeholder="Search headlines…"
             value={inputValue}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -201,32 +195,16 @@ export default function NewsExplorer() {
           marginBottom: 4,
         }}
       >
-        <span style={{ fontSize: 'var(--t-body)', color: 'var(--ink-muted)' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 'var(--t-body)', color: 'var(--ink-muted)' }}>
           {status === 'loading' && 'Loading stories…'}
           {status === 'ready' && data && (
             <>
               {fetching ? 'Updating… · ' : ''}
               {data.total.toLocaleString('en-US')} {data.total === 1 ? 'story' : 'stories'}
               {hasFilters && (
-                <>
-                  {' · '}
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      color: 'var(--accent)',
-                      cursor: 'pointer',
-                      fontSize: 'var(--t-body)',
-                      textDecoration: 'underline',
-                      textUnderlineOffset: 3,
-                    }}
-                  >
-                    Clear filters
-                  </button>
-                </>
+                <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={clearFilters}>
+                  Clear filters
+                </button>
               )}
             </>
           )}

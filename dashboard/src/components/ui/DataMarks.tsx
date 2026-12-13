@@ -12,6 +12,8 @@
 
 import { useState } from 'react'
 
+import { Badge, type Tone } from '@/components/system'
+import { signalTone } from '@/lib/explore'
 import { faviconFor, sourceDomain } from '@/lib/identity'
 
 /* ── Source favicon ─────────────────────────────────────────────────────── */
@@ -125,26 +127,32 @@ export function AllocBar({
 
 export type StatusTone = 'pos' | 'neg' | 'warn' | 'muted' | 'accent'
 
-/** A state as a dot plus a word.
- *
- *  The dot carries a ring rather than a fill for pending states, so the two
- *  read apart in a monochrome screenshot and under forced colours — colour
- *  is the second signal here, never the only one. */
+const PILL_TONE: Record<StatusTone, Tone> = { pos: 'pass', neg: 'fail', warn: 'warn', muted: 'muted', accent: 'info' }
+
+/** A state as a small mark and a word: the system's `Badge`, so a state looks
+ *  the same here as on every other screen. The word carries the meaning; the
+ *  mark is a second, faster channel, never the only one. */
 export function StatusPill({
   tone,
   label,
-  pulse = false,
 }: {
   tone: StatusTone
   label: string
-  /** Only for states that are genuinely still moving. A pulse on a settled
-   *  state is a claim that something is happening when nothing is. */
+  /** No longer drawn: nothing loops. The word ("Fetching quotes") already
+   *  says the work is still going. Kept so existing callers still compile. */
   pulse?: boolean
 }) {
-  return (
-    <span className={`spill spill--${tone}${pulse ? ' spill--live' : ''}`}>
-      <span className="spill__dot" aria-hidden />
-      {label}
-    </span>
-  )
+  return <Badge tone={PILL_TONE[tone]}>{label}</Badge>
+}
+
+/* ── Signal ─────────────────────────────────────────────────────────────── */
+
+/** The model's signal as one plain word, drawn the same way everywhere:
+ *  Buy and Strong Buy in the gain colour, Sell and Strong Sell in the loss
+ *  colour, Hold in quiet ink. No box, no bar, no capitals, and a dash when
+ *  there is no signal. The word itself is always shown, so the colour is
+ *  never the only thing carrying the meaning. */
+export function SignalWord({ signal, title }: { signal: string | null | undefined; title?: string }) {
+  if (!signal) return <span className="sys-null" title={title}>—</span>
+  return <span className="sig-word" data-tone={signalTone(signal)} title={title}>{signal}</span>
 }

@@ -1,8 +1,9 @@
 'use client'
 
 import { fmtSigned } from '@/lib/format'
-import { Badge, type Tone } from '@/components/system'
+import { Badge, Panel, type Tone } from '@/components/system'
 import type { Analysis, RiskLevel } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 const RISK_BADGE: Record<RiskLevel, Tone> = {
   LOW: 'pass',
@@ -120,11 +121,11 @@ function EvidenceRefs({ analysis, section }: { analysis: Analysis; section: stri
       {(refs as string[]).slice(0, 6).map((id) => {
         const item = evidence.get(id)
         const detail = item
-          ? `${item.source} · ${item.field} · ${String(item.value ?? 'unavailable')} · ${item.validation ?? 'unknown'}`
+          ? `${sourceName(item.source)} · ${item.field} · ${String(item.value ?? 'unavailable')} · ${item.validation ?? 'unknown'}`
           : id
         return (
           <Badge key={id} literal title={detail}>
-            {item?.source ?? id}
+            {sourceName(item?.source) ?? id}
           </Badge>
         )
       })}
@@ -162,9 +163,10 @@ export default function AiPanel({ analysis }: { analysis: Analysis }) {
     ai.newsReasoning
 
   return (
-    <section aria-label="Research report" className="panel panel--pad">
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-        <h3 className="h-panel">Research report</h3>
+    <Panel
+      title="Research report"
+      actions={
+      <>
         {ai.generated ? (
           <Badge tone="info" title={ai.model ?? undefined}>
             AI-generated
@@ -176,23 +178,17 @@ export default function AiPanel({ analysis }: { analysis: Analysis }) {
         )}
         {ai.generated && ai.provider && (
           <Badge title={ai.model ?? undefined}>
-            {ai.analystBriefUsed ? 'Groq → ' : ''}{ai.provider}
+            {ai.analystBriefUsed ? 'Groq → ' : ''}{sourceName(ai.provider)}
           </Badge>
         )}
 
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
-            <span className="sys-label">
-              Confidence
-            </span>
-            <span className="num" style={{ fontSize: 'var(--t-body-lg)', fontWeight: 600 }}>
-              {ai.confidence}%
-            </span>
-          </span>
-          <Badge tone={RISK_BADGE[ai.risk]}>{ai.risk.toLowerCase()} risk</Badge>
-        </div>
-      </div>
-
+        <span className="sys-meta">
+          Confidence <span className="num sys-meta--strong">{ai.confidence}%</span>
+        </span>
+        <Badge tone={RISK_BADGE[ai.risk]}>{ai.risk.toLowerCase()} risk</Badge>
+      </>
+      }
+    >
       {ai.verdictRationale && (
         <div
           style={{
@@ -200,10 +196,6 @@ export default function AiPanel({ analysis }: { analysis: Analysis }) {
             fontWeight: 600,
             color: 'var(--ink)',
             marginBottom: 12,
-            padding: '10px 12px',
-            background: 'var(--p-raised)',
-            border: '1px solid var(--rule)',
-            borderRadius: 'var(--r-md)',
           }}
         >
           <p>Why {ai.recommendation}: {ai.verdictRationale}</p>
@@ -236,7 +228,7 @@ export default function AiPanel({ analysis }: { analysis: Analysis }) {
             maxWidth: '68ch',
             marginTop: 12,
             paddingLeft: 14,
-            borderLeft: '2px solid var(--accent)',
+            borderLeft: '2px solid var(--rule-strong)',
           }}
         >
           <p>{ai.investmentThesis}</p>
@@ -376,6 +368,6 @@ export default function AiPanel({ analysis }: { analysis: Analysis }) {
           </p>
         </div>
       )}
-    </section>
+    </Panel>
   )
 }

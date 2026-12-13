@@ -146,7 +146,7 @@ export default function ExperimentEvidence({
             is why these are read before anything else.
           </p>
           <div className="sys-scroll-x">
-            <table className="sys-table sys-table--compact">
+            <table className="sys-table">
               <thead>
                 <tr><th scope="col">Control</th><th scope="col" className="num">Mean IC</th><th scope="col" className="num">t</th><th scope="col" className="num">Observations</th><th scope="col">Blocking</th><th scope="col">Result</th></tr>
               </thead>
@@ -161,7 +161,7 @@ export default function ExperimentEvidence({
                     <td>
                       {c.passed === undefined
                         ? <span className="sys-null">—</span>
-                        : <Status state={c.passed ? 'recorded' : 'blocked'} label={c.passed ? 'passed' : 'FIRED'} />}
+                        : <Status state={c.passed ? 'recorded' : 'blocked'} label={c.passed ? 'Passed' : 'Fired'} />}
                     </td>
                   </tr>
                 ))}
@@ -206,7 +206,7 @@ export default function ExperimentEvidence({
         <Panel title="Fold geometry" subtitle={plan?.scheme} flush>
           <DataTable
             columns={foldColumns} rows={folds} rowKey={(f) => String(f.index)}
-            density="compact" filterPlaceholder="Filter folds"
+            density="normal" filterPlaceholder="Filter folds"
             initialSort={{ key: 'i', direction: 'asc' }}
           />
           <p style={{ margin: 0, padding: 'var(--d-2) var(--d-3)', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', borderTop: '1px solid var(--rule)' }}>
@@ -243,7 +243,7 @@ export default function ExperimentEvidence({
             height={230}
           />
           <div className="sys-scroll-x" style={{ marginTop: 'var(--d-3)' }}>
-            <table className="sys-table sys-table--compact">
+            <table className="sys-table">
               <thead>
                 <tr>
                   <th scope="col">Model</th><th scope="col" className="num">Half-spread</th><th scope="col" className="num">Gross Sharpe</th>
@@ -277,10 +277,10 @@ export default function ExperimentEvidence({
           <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.4fr)' }}>
             <Section title="Measurement">
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--d-3)', marginBottom: 'var(--d-2)' }}>
-                <span className="sys-title"><Value value={pboValue} digits={4} /></span>
+                <Value value={pboValue} digits={4} />
                 <Status state={pboState(pboValue)} />
               </div>
-              <table className="sys-table sys-table--compact">
+              <table className="sys-table">
                 <tbody>
                   <tr><td>Configurations</td><td className="num"><Value value={n(pbo.configurations)} kind="count" /></td></tr>
                   <tr><td>Splits evaluated</td><td className="num"><Value value={n(pbo.splits_evaluated)} kind="count" /></td></tr>

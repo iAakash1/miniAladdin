@@ -126,9 +126,9 @@ export default function ModelValidation({ ticker }: { ticker: string }) {
     <>
       <Panel
         title="Model record"
-        subtitle={`against ${data.ticker}`}
+        subtitle={`Against ${data.ticker}`}
         state={health ? HEALTH_STATE[health.tone] : 'unavailable'}
-        badge={health?.label.toUpperCase()}
+        badge={health?.label}
         badgeTone={health?.tone === 'pos' ? 'pass' : health?.tone === 'neg' ? 'fail' : 'warn'}
         asOf={data.period ? `${data.period.start} → ${data.period.end}` : undefined}
       >

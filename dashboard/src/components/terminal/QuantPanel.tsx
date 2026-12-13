@@ -1,9 +1,9 @@
 'use client'
 
-import { Badge } from '@/components/system'
+import { Badge, Panel } from '@/components/system'
 import { useState } from 'react'
 import { uncertaintyBreakdown, fmtSigned } from '@/lib/format'
-import { FACTOR_LABELS } from '@/lib/history'
+import { FACTOR_NAMES } from '@/lib/factorGlossary'
 import type { Analysis } from '@/lib/types'
 
 function ScorePill({ label, value }: { label: string; value: number | null }) {
@@ -67,19 +67,13 @@ export default function QuantPanel({ analysis }: { analysis: Analysis }) {
   const gatePct = Math.round((1 - quant.macroGate) * 100)
 
   return (
-    <section aria-label="Score decomposition" className="panel panel--pad">
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 12, marginBottom: 16 }}>
-        <h3 className="h-panel">Score decomposition</h3>
-        <span className="num" style={{ fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>
-          {quant.modelVersion} · composite {fmtSigned(quant.rawScore, 3)}
-        </span>
-        {quant.regimes.map((regime) => (
-          <Badge key={regime} tone="warn">{regime.replace('_', ' ')}</Badge>
-        ))}
-        <span className="num" style={{ marginLeft: 'auto', fontSize: 'var(--t-small)', color: 'var(--ink-muted)' }}>
-          risk score {quant.riskScore}/100
-        </span>
-      </div>
+    <Panel
+      title="Score decomposition"
+      subtitle={<span className="num">{quant.modelVersion} · composite {fmtSigned(quant.rawScore, 3)} · risk score {quant.riskScore}/100</span>}
+      actions={quant.regimes.length ? (
+        <>{quant.regimes.map((regime) => <Badge key={regime} tone="warn">{regime.replace(/_/g, ' ')}</Badge>)}</>
+      ) : undefined}
+    >
 
       {/* Family scores + weights */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'clamp(20px, 4vw, 44px)', marginBottom: 18 }}>
@@ -129,7 +123,7 @@ export default function QuantPanel({ analysis }: { analysis: Analysis }) {
         {visible.map((factor) => (
           <div key={factor.name} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <span style={{ flex: '0 1 172px', minWidth: 96, fontSize: 'var(--t-small)', color: 'var(--ink-muted)' }}>
-              {FACTOR_LABELS[factor.name] ?? factor.name}
+              {FACTOR_NAMES[factor.name] ?? factor.name}
               {factor.z !== null && (
                 <span className="num" style={{ color: 'var(--ink-faint)' }}> z {factor.z.toFixed(1)}</span>
               )}
@@ -191,6 +185,6 @@ export default function QuantPanel({ analysis }: { analysis: Analysis }) {
           </p>
         </div>
       </div>
-    </section>
+    </Panel>
   )
 }

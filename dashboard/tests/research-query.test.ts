@@ -122,7 +122,7 @@ test('subsequence matching keeps initials and compact runs only', async () => {
 test('ranking reasons read as words, keeping the family when it adds information', async () => {
   const { factorReason } = await import('../src/lib/history')
   assert.equal(factorReason('r63 (momentum)'), '63-day momentum')
-  assert.equal(factorReason('gross_profitability (quality)'), 'Gross profitability (GP/A) · quality')
+  assert.equal(factorReason('gross_profitability (quality)'), 'Gross profitability · quality')
   assert.equal(factorReason('mystery_factor (value)'), 'mystery factor · value')
   assert.equal(factorReason(null), null)
 })

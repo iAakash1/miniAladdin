@@ -16,7 +16,7 @@
 
 import { useEffect, useState } from 'react'
 
-import { EmptyLine, Panel, Prose, StateBlock, Status, Strip } from '@/components/system'
+import { Panel, Prose, StateBlock, Status, Strip } from '@/components/system'
 import { authFetch } from '@/lib/persistence'
 
 interface Vendor {
@@ -90,7 +90,7 @@ export default function AdminDiagnostics() {
   }, [])
 
   if (load.kind === 'loading') {
-    return <StateBlock state="waking" title="Reading operational state" detail="one request" />
+    return <StateBlock state="waking" title="Reading operational state" detail="This takes one request" />
   }
 
   if (load.kind === 'forbidden') {
@@ -98,7 +98,7 @@ export default function AdminDiagnostics() {
       <StateBlock
         state="blocked"
         title="This account is not an operator"
-        detail="the check is server-side"
+        detail="The check is made on the server."
       >
         <Prose>
           Diagnostics are gated on the backend, not on whether the link was
@@ -124,97 +124,104 @@ export default function AdminDiagnostics() {
     .filter((commit) => commit && commit !== 'unknown')
   const versionMismatch = new Set(knownCommits).size > 1
 
+  const capabilities: Array<[string, string]> = [
+    ['Persistence', d.persistence.configured ? 'Configured' : 'Absent'],
+    ['Database reachable', d.persistence.reachable ? 'Yes' : 'No'],
+    ['Clerk', d.authentication.clerk_configured ? 'Configured' : 'Absent'],
+    ['Paper trading', d.paper_trading.enabled ? 'Enabled' : 'Closed'],
+  ]
+  const services: Array<[string, string]> = [
+    ['Frontend', frontendCommit.slice(0, 12)],
+    ['Backend', backendCommit.slice(0, 12)],
+    ['Inference', inferenceCommit.slice(0, 12)],
+  ]
+
   return (
     <>
-      <Panel title="Deployment">
-        <Strip
-          metrics={[
-            { label: 'Environment', value: d.environment },
-            { label: 'Build', value: d.build_commit.slice(0, 12) || '—' },
-            { label: 'Metrics window', value: d.metrics?.window_seconds ?? null, kind: 'sessions' },
-          ]}
-        />
-      </Panel>
+      <Strip
+        metrics={[
+          { label: 'Environment', value: d.environment },
+          { label: 'Build', value: d.build_commit.slice(0, 12) || '—' },
+          { label: 'Metrics window', value: d.metrics?.window_seconds ?? null, kind: 'sessions' },
+        ]}
+      />
 
       <Panel
         title="Deployment versions"
+        subtitle={`Inference state: ${d.deployment_versions?.inference_status ?? 'unknown'}`}
         state={versionMismatch ? 'blocked' : knownCommits.length === 3 ? 'recorded' : 'unknown'}
+        flush
       >
+        <table className="sys-table">
+          <caption className="visually-hidden">Repository revision each service is running</caption>
+          <thead>
+            <tr><th scope="col">Service</th><th scope="col">Revision</th></tr>
+          </thead>
+          <tbody>
+            {services.map(([name, sha]) => (
+              <tr key={name}><td>{name}</td><td className="sys-mono">{sha}</td></tr>
+            ))}
+          </tbody>
+        </table>
         {versionMismatch ? (
-          <StateBlock
-            state="blocked"
-            title="VERSION MISMATCH"
-            detail="The frontend, backend and inference service are not running the same repository revision."
-          />
-        ) : null}
-        <Strip metrics={[
-          { label: 'Frontend SHA', value: frontendCommit.slice(0, 12) },
-          { label: 'Backend SHA', value: backendCommit.slice(0, 12) },
-          { label: 'Inference SHA', value: inferenceCommit.slice(0, 12) },
-          { label: 'Inference state', value: d.deployment_versions?.inference_status ?? 'unknown' },
-        ]} />
-        {!versionMismatch && knownCommits.length < 3 ? (
-          <Prose size="fine">At least one service did not report a deployment SHA, so equality cannot be established.</Prose>
+          <p className="sys-empty" style={{ padding: 'var(--d-3)', borderTop: '1px solid var(--rule)' }}>
+            <Status state="blocked" label="Version mismatch" /> The frontend, backend and inference service are not running the same repository revision.
+          </p>
+        ) : knownCommits.length < 3 ? (
+          <p className="sys-empty" style={{ padding: 'var(--d-3)', borderTop: '1px solid var(--rule)' }}>
+            At least one service did not report a deployment SHA, so equality cannot be established.
+          </p>
         ) : null}
       </Panel>
 
-      <Panel title="Capabilities configured">
-        <Prose>
-          Whether each capability has what it needs — never the values that
-          configure it.
-        </Prose>
-        <Strip
-          metrics={[
-            { label: 'Persistence', value: d.persistence.configured ? 'configured' : 'absent' },
-            { label: 'Database reachable', value: d.persistence.reachable ? 'yes' : 'no' },
-            { label: 'Clerk', value: d.authentication.clerk_configured ? 'configured' : 'absent' },
-            { label: 'Paper trading', value: d.paper_trading.enabled ? 'enabled' : 'closed' },
-          ]}
-        />
+      <Panel title="Capabilities configured" subtitle="Whether each one has what it needs, never the values that configure it" flush>
+        <table className="sys-table">
+          <caption className="visually-hidden">Whether each capability is configured</caption>
+          <thead>
+            <tr><th scope="col">Capability</th><th scope="col">State</th></tr>
+          </thead>
+          <tbody>
+            {capabilities.map(([name, value]) => (
+              <tr key={name}><td>{name}</td><td>{value}</td></tr>
+            ))}
+          </tbody>
+        </table>
         {!d.paper_trading.enabled && d.paper_trading.reason ? (
-          <Prose>{d.paper_trading.reason}</Prose>
+          <p className="sys-empty" style={{ padding: 'var(--d-3)', borderTop: '1px solid var(--rule)' }}>{d.paper_trading.reason}</p>
         ) : null}
       </Panel>
 
-      <Panel title="Providers">
+      <Panel
+        title="Providers"
+        subtitle={vendors.length ? `${vendors.length} vendors · ${configured} configured · ${cooling} cooling down` : undefined}
+        flush={vendors.length > 0}
+      >
         {vendors.length === 0 ? (
-          <EmptyLine label="Vendors">No vendor reported state on this instance.</EmptyLine>
+          <p className="sys-empty">No vendor reported state on this instance.</p>
         ) : (
-          <>
-            <Strip
-              metrics={[
-                { label: 'Vendors', value: vendors.length, kind: 'count' },
-                { label: 'Configured', value: configured, kind: 'count' },
-                { label: 'Cooling down', value: cooling, kind: 'count' },
-              ]}
-            />
-            <ul style={{ listStyle: 'none', margin: 'var(--d-3) 0 0', padding: 0 }}>
+          <table className="sys-table">
+            <caption className="visually-hidden">Each vendor and whether it is answering</caption>
+            <thead>
+              <tr><th scope="col">Vendor</th><th scope="col">State</th></tr>
+            </thead>
+            <tbody>
               {vendors.map((v) => (
-                <li
-                  key={v.vendor}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 'var(--d-2)',
-                    padding: 'var(--d-1) 0',
-                    borderBottom: '1px solid var(--rule)',
-                    fontSize: 'var(--t-meta)',
-                  }}
-                >
-                  <span>{v.vendor}</span>
-                  <Status
-                    state={
-                      !v.configured ? 'unavailable' : v.cooling_down ? 'stale' : 'live'
-                    }
-                    label={
-                      !v.configured ? 'no credential' : v.cooling_down ? 'cooling down' : 'answering'
-                    }
-                  />
-                </li>
+                <tr key={v.vendor}>
+                  <td>{v.vendor}</td>
+                  <td>
+                    <Status
+                      state={
+                        !v.configured ? 'unavailable' : v.cooling_down ? 'stale' : 'live'
+                      }
+                      label={
+                        !v.configured ? 'no credential' : v.cooling_down ? 'cooling down' : 'answering'
+                      }
+                    />
+                  </td>
+                </tr>
               ))}
-            </ul>
-          </>
+            </tbody>
+          </table>
         )}
       </Panel>
     </>

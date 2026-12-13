@@ -19,9 +19,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
-import { Panel, Prose, Provenance, Section, StateBlock, Status, Strip, Value, type ResearchState } from '@/components/system'
+import { Grid, Panel, Prose, Provenance, Section, StateBlock, Status, Strip, Value, type ResearchState } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
-import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { Segmented, StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { Histogram } from '@/components/system/charts'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
@@ -123,7 +123,7 @@ export default function DataWorkbench() {
     { key: 'name', header: 'Feature', width: '22%', sort: (f) => f.name, text: (f) => `${f.name} ${f.description}`, render: (f) => <span className="sys-mono">{f.name}</span> },
     { key: 'group', header: 'Group', width: '14%', sort: (f) => f.group, text: (f) => f.group, render: (f) => f.group },
     {
-      key: 'pit', header: 'PIT safe', width: '12%', sort: (f) => (f.point_in_time_safe ? 1 : 0),
+      key: 'pit', header: 'Point in time', width: '12%', sort: (f) => (f.point_in_time_safe ? 1 : 0),
       render: (f) => <Status state={f.point_in_time_safe ? 'recorded' : 'blocked'} label={f.point_in_time_safe ? 'safe' : 'unsafe'} />,
     },
     {
@@ -166,6 +166,14 @@ export default function DataWorkbench() {
   }
 
   const selectedDataset = datasets.datasets.find((d) => d.dataset_id === selected)
+  // Where a row leads next, beside whichever row is open.
+  const trace = (
+    <>
+      <Link href="/terminal/provenance" className="sys-meta sys-meta--strong">Provenance →</Link>
+      <Link href="/terminal/providers" className="sys-meta sys-meta--strong">Providers →</Link>
+      <Link href="/terminal/evidence" className="sys-meta sys-meta--strong">Models →</Link>
+    </>
+  )
   const selectedFeature = features.features.find((f) => f.name === selected)
 
   const inspectorSections = (): InspectorSection[] => {
@@ -239,61 +247,28 @@ export default function DataWorkbench() {
         />
       ) : null}
 
-      <ObjectHeader
-        glyph="D"
-        name="Data"
-        kind="dataset and feature contracts"
-        state="recorded"
-        detail={`${datasets.total} datasets · ${features.feature_count} features`}
-        facts={[
-          { label: 'Datasets', value: datasets.total, digits: 0 , kind: 'count'},
-          { label: 'Admissible', value: datasets.training_admissible, digits: 0, kind: 'count' },
-          { label: 'Gated', value: datasets.gated?.length ?? 0, digits: 0, kind: 'count' },
-          { label: 'Features', value: features.feature_count, digits: 0 , kind: 'count'},
-          { label: 'PIT unsafe', value: features.unsafe_features?.length ?? 0, digits: 0, kind: 'count' },
-          { label: 'Max lookback', value: features.max_lookback_sessions, digits: 0, unit: 'sess' , kind: 'sessions'},
-        ]}
-      />
-
+      {/* The catalog's counts, once, at the top of the page. */}
       <Strip metrics={[
+        { label: 'Datasets', value: datasets.total, digits: 0, kind: 'count' },
         { label: 'Training admissible', value: datasets.training_admissible, digits: 0, kind: 'count', title: 'Datasets whose point-in-time and survivorship classification permit training use' },
         { label: 'Excluded', value: datasets.excluded?.length ?? 0, digits: 0, kind: 'count' },
+        { label: 'Gated', value: datasets.gated?.length ?? 0, digits: 0, kind: 'count' },
+        { label: 'Features', value: features.feature_count, digits: 0, kind: 'count' },
+        { label: 'Not point-in-time safe', value: features.unsafe_features?.length ?? 0, digits: 0, kind: 'count' },
+        { label: 'Longest lookback', value: features.max_lookback_sessions, digits: 0, kind: 'sessions' },
       ]} />
-
-      <Toolbar>
-        <ToolbarGroup label="trace">
-          <Link href="/terminal/provenance" className="sys-btn">Provenance</Link>
-          <Link href="/terminal/providers" className="sys-btn">Providers</Link>
-          <Link href="/terminal/evidence" className="sys-btn">Models</Link>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <span className="sys-meta">point-in-time contracts, as published</span>
-      </Toolbar>
 
       <Panel
         title="Catalog"
-        subtitle={tab === 'datasets' ? `${datasets.total} datasets` : `${features.feature_count} features`}
+        subtitle={`${tab === 'datasets' ? `${datasets.total} datasets` : `${features.feature_count} features`} · point-in-time contracts, as published`}
         flush
         actions={
-          <div style={{ display: 'flex', gap: 0, border: '1px solid var(--rule)' }}>
-            {(['datasets', 'features'] as Tab[]).map((t) => (
-              <button
-                key={t}
-                onClick={() => { setTab(t); setSelected(null) }}
-                className="sys-focusable"
-                style={{
-                  font: '500 var(--t-micro)/1 var(--font-sans)',
-                  letterSpacing: 'var(--tracking-label)',
-                  textTransform: 'uppercase',
-                  padding: '4px 10px',
-                  border: 0,
-                  cursor: 'pointer',
-                  background: tab === t ? 'var(--p-inverse)' : 'transparent',
-                  color: tab === t ? 'var(--p-base)' : 'var(--ink-muted)',
-                }}
-              >{t}</button>
-            ))}
-          </div>
+          <Segmented<Tab>
+            label="Catalog"
+            options={[{ value: 'datasets', label: 'Datasets' }, { value: 'features', label: 'Features' }]}
+            value={tab}
+            onChange={(t) => { setTab(t); setSelected(null) }}
+          />
         }
       >
         {tab === 'datasets' ? (
@@ -301,7 +276,7 @@ export default function DataWorkbench() {
             columns={datasetColumns}
             rows={datasets.datasets}
             rowKey={(d) => d.dataset_id}
-            density="compact"
+            density="normal"
             filterPlaceholder="Filter datasets"
             selectedKey={selected ?? undefined}
             onSelect={(d) => {
@@ -316,7 +291,7 @@ export default function DataWorkbench() {
             columns={featureColumns}
             rows={features.features}
             rowKey={(f) => f.name}
-            density="compact"
+            density="normal"
             filterPlaceholder="Filter features"
             initialSort={{ key: 'lookback', direction: 'desc' }}
             selectedKey={selected ?? undefined}
@@ -333,9 +308,9 @@ export default function DataWorkbench() {
       {tab === 'features' ? (
         <Panel
           title="Lookback distribution"
-          subtitle="the warm-up every model inherits"
+          subtitle="The warm-up every model inherits"
         >
-          <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)' }}>
+          <Grid variant="wide">
             <Histogram
               values={features.features
                 .map((f) => f.lookback_sessions)
@@ -357,30 +332,18 @@ export default function DataWorkbench() {
                 experiment.
               </Prose>
             </Section>
-          </div>
+          </Grid>
         </Panel>
       ) : null}
 
       {selectedDataset ? (
-        <>
-          <ObjectHeader
-            glyph="D"
-            name={selectedDataset.dataset_id}
-            kind={`dataset · ${selectedDataset.source}`}
-            state={pitState(selectedDataset.point_in_time)}
-            detail={selectedDataset.point_in_time}
-            object={{ kind: 'dataset', id: selectedDataset.dataset_id, label: selectedDataset.dataset_id, detail: selectedDataset.source }}
-            facts={[
-              { label: 'Columns', value: selectedDataset.columns?.length ?? null, digits: 0, kind: 'count' },
-              { label: 'Survivorship', value: selectedDataset.survivorship, digits: 0, kind: 'count' },
-              { label: 'Ingestion', value: selectedDataset.ingestion ?? null, digits: 0, kind: 'count' },
-            ]}
-            actions={
-              <button className="sys-btn" onClick={() => setSelected(null)}>Clear</button>
-            }
-          />
-        <Panel title="Contract" subtitle={selectedDataset.dataset_id} state={pitState(selectedDataset.point_in_time)}>
-          <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
+        <Panel
+          title="Contract"
+          subtitle={<span className="sys-mono">{selectedDataset.dataset_id}</span>}
+          state={pitState(selectedDataset.point_in_time)}
+          actions={<>{trace}<button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => setSelected(null)}>Clear</button></>}
+        >
+          <Grid variant="halves">
             <Section title="Classification">
               <Provenance steps={[
                 { label: 'Source', value: selectedDataset.source },
@@ -389,6 +352,7 @@ export default function DataWorkbench() {
                 { label: 'Point in time', value: selectedDataset.point_in_time },
                 { label: 'Survivorship', value: selectedDataset.survivorship },
                 ...(selectedDataset.ingestion ? [{ label: 'Ingestion', value: selectedDataset.ingestion }] : []),
+                { label: 'Columns', value: String(selectedDataset.columns?.length ?? '—') },
               ]} />
             </Section>
             <Section title="Notes">
@@ -397,7 +361,7 @@ export default function DataWorkbench() {
               </Prose>
               {selectedDataset.point_in_time_note ? (
                 <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
-                  <strong style={{ color: 'var(--ink)' }}>PIT: </strong>{selectedDataset.point_in_time_note}
+                  <strong style={{ color: 'var(--ink)' }}>Point in time: </strong>{selectedDataset.point_in_time_note}
                 </p>
               ) : null}
               {selectedDataset.survivorship_note ? (
@@ -406,42 +370,25 @@ export default function DataWorkbench() {
                 </p>
               ) : null}
             </Section>
-          </div>
+          </Grid>
         </Panel>
-        </>
       ) : null}
 
       {selectedFeature ? (
-        <>
-          <ObjectHeader
-            glyph="F"
-            name={selectedFeature.name}
-            kind={`feature · ${selectedFeature.group}`}
-            state={selectedFeature.point_in_time_safe ? 'recorded' : 'blocked'}
-            detail={selectedFeature.point_in_time_safe ? 'point-in-time safe' : 'not point-in-time safe'}
-            object={{ kind: 'feature', id: selectedFeature.name, label: selectedFeature.name, detail: selectedFeature.group }}
-            facts={[
-              { label: 'Lookback', value: selectedFeature.lookback_sessions, digits: 0, kind: 'count', unit: 'sess', title: 'History this feature reads' },
-              { label: 'Availability lag', value: selectedFeature.availability_lag_sessions, digits: 0, kind: 'count', unit: 'sess', title: 'Between the observation and the moment it could be known' },
-              { label: 'Cross-sectional', value: selectedFeature.cross_sectional ? 'yes' : 'no', digits: 0, kind: 'count' },
-              { label: 'Direction', value: selectedFeature.direction ?? null, digits: 0, kind: 'count' },
-            ]}
-            actions={
-              <button className="sys-btn" onClick={() => setSelected(null)}>Clear</button>
-            }
-          />
         <Panel
           title="Definition"
-          subtitle={selectedFeature.name}
+          subtitle={<span className="sys-mono">{selectedFeature.name}</span>}
           state={selectedFeature.point_in_time_safe ? 'recorded' : 'blocked'}
+          actions={<>{trace}<button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => setSelected(null)}>Clear</button></>}
         >
-          <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
+          <Grid variant="halves">
             <Section title="Contract">
               <Provenance steps={[
                 { label: 'Group', value: selectedFeature.group },
                 { label: 'Lookback', value: `${selectedFeature.lookback_sessions ?? '—'} sessions` },
                 { label: 'Availability lag', value: `${selectedFeature.availability_lag_sessions ?? '—'} sessions` },
                 { label: 'Point in time', value: selectedFeature.point_in_time_safe ? 'safe' : 'unsafe' },
+                { label: 'Cross-sectional', value: selectedFeature.cross_sectional ? 'yes' : 'no' },
                 ...(selectedFeature.direction ? [{ label: 'Direction', value: selectedFeature.direction }] : []),
                 ...(selectedFeature.required_columns?.length
                   ? [{ label: 'Requires', value: selectedFeature.required_columns.join(', ') }] : []),
@@ -453,8 +400,7 @@ export default function DataWorkbench() {
               </Prose>
               {selectedFeature.formula ? (
                 <pre style={{
-                  margin: 0, padding: 'var(--d-2)', background: 'var(--p-sunken)',
-                  border: '1px solid var(--rule)', fontSize: 'var(--t-meta)',
+                  margin: 0, fontSize: 'var(--t-meta)',
                   fontFamily: 'var(--font-mono)', overflowX: 'auto', color: 'var(--ink)',
                 }}>{selectedFeature.formula}</pre>
               ) : null}
@@ -464,18 +410,16 @@ export default function DataWorkbench() {
                 </p>
               ) : null}
             </Section>
-          </div>
+          </Grid>
         </Panel>
-        </>
       ) : null}
 
       {!selected ? (
-        <Panel title="Selection">
-          <StateBlock
-            state="unknown"
-            title="No row selected"
-            detail="Choose a dataset or a feature above to see its point-in-time contract, its survivorship classification and the columns it depends on."
-          />
+        <Panel title="Selected row" actions={trace}>
+          <p className="sys-empty">
+            Choose a dataset or a feature above to see its point-in-time contract,
+            its survivorship classification and the columns it depends on.
+          </p>
         </Panel>
       ) : null}
     </>

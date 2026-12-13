@@ -4,10 +4,9 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import CompanyHeader from './CompanyHeader'
+import { CompanyActions, CompanySubtitle } from './CompanyHeader'
 import { NarrativeProvider, useNarrative } from './Depth'
-import SignalState from './SignalState'
-import { signalTone } from './derive'
+import SignalState, { SignalSource } from './SignalState'
 import { useIdentity, useResearch, type ResearchRun } from './useCompany'
 import Evidence from './tabs/Evidence'
 import Overview from './tabs/Overview'
@@ -16,7 +15,9 @@ import {
   FilingsTab, FinancialsTab, MacroTab, NewsTab, OptionsTab, RelationshipsTab, TechnicalsTab,
 } from './tabs/Detail'
 import Drawer from '@/components/shell/Drawer'
+import { EmptyLine, StateBlock } from '@/components/system'
 import { useEntitlement } from '@/components/system/Entitlement'
+import Workbench from '@/components/system/Workbench'
 import OrderTicket from '@/components/terminal/paper/OrderTicket'
 import { companyHref } from '@/lib/context-commands'
 import { fetchPaperStatus } from '@/lib/paper'
@@ -44,20 +45,19 @@ export function tabFrom(value: string | null): TabKey {
 }
 
 /** Shown in a tab that needs the research run before it can render. */
-function Awaiting({ run, what }: { run: ResearchRun; what: string }) {
+function Awaiting({ run, tab, what }: { run: ResearchRun; tab: TabKey; what: string }) {
+  const label = TABS.find((t) => t.key === tab)?.label ?? 'This section'
   if (run.status === 'limited') {
-    return <p className="cw-awaiting">The {what} needs a research run, and today&apos;s free runs are used. Price and history remain available on Overview and Technicals.</p>
+    return (
+      <EmptyLine label={label}>
+        The {what} needs a research run, and today&apos;s free runs are used. Price and history remain available on Overview and Technicals.
+      </EmptyLine>
+    )
   }
   if (run.status === 'error') {
-    return <p className="cw-awaiting">The {what} is unavailable because the research run did not complete. Retry from the status above.</p>
+    return <EmptyLine label={label}>The {what} is unavailable because the research run did not complete. Retry from the status above.</EmptyLine>
   }
-  return (
-    <div className="sys-loading" role="status">
-      <span className="sys-loading__line">Building the {what} from the research run</span>
-      <span className="sys-skeleton" style={{ height: 8, width: '58%' }} />
-      <span className="sys-skeleton" style={{ height: 8, width: '44%' }} />
-    </div>
-  )
+  return <StateBlock state="waking" title={`Building the ${what} from the research run`} />
 }
 
 export default function CompanyWorkspace({ ticker }: { ticker: string }) {
@@ -104,18 +104,6 @@ export default function CompanyWorkspace({ ticker }: { ticker: string }) {
     return () => { alive = false }
   }, [paperOpen])
 
-  // A compact identity joins the sticky tab bar once the header scrolls away.
-  const headRef = useRef<HTMLDivElement>(null)
-  const [compact, setCompact] = useState(false)
-  useEffect(() => {
-    const root = workspaceRoot()
-    const el = headRef.current
-    if (!root || !el) return undefined
-    const io = new IntersectionObserver(([entry]) => setCompact(!entry.isIntersecting), { root, threshold: 0 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
   // Switching tabs keeps the tab bar in view rather than leaving the reader
   // halfway down the previous tab's content.
   const tabsRef = useRef<HTMLElement>(null)
@@ -141,78 +129,78 @@ export default function CompanyWorkspace({ ticker }: { ticker: string }) {
     news: analysis.headlines.length || undefined,
     filings: analysis.filings?.filings.length || undefined,
   } : {}
-  const tone = analysis ? signalTone(analysis.riskAdjusted) : null
 
   return (
     <NarrativeProvider value={narrative.control}>
-    <div className="cw">
-      <div ref={headRef} className="cw-top">
-        <CompanyHeader
+    <Workbench
+      title={name ?? ticker}
+      subtitle={(
+        <CompanySubtitle
           symbol={ticker}
-          name={name}
+          named={Boolean(name)}
           exchange={profile?.exchange ?? null}
           sector={profile?.sector ?? analysis?.sector ?? null}
-          industry={profile?.industry && profile.industry !== profile.sector ? profile.industry : null}
           profile={profile}
+        />
+      )}
+      actions={(
+        <CompanyActions
+          symbol={ticker}
           quote={quote}
           quoteError={quoteError}
           historyId={analysis?.historyId ?? null}
           onPaper={() => setPaperOpen(true)}
           paperAvailable={paperConfigured}
         />
+      )}
+    >
         <SignalState run={run} onRetry={retry} onUpgrade={() => requestUpgrade('limit')} />
-      </div>
+        {run.status === 'ready' ? <SignalSource run={run} /> : null}
 
-      <nav ref={tabsRef} className="cw-tabs" aria-label={`${ticker} research sections`}>
-        <div className="cw-tabs__id" data-visible={compact ? '' : undefined} aria-hidden={!compact}>
-          <span className="cw-tabs__sym">{ticker}</span>
-          {quote?.price !== null && quote?.price !== undefined ? <span className="sys-num">{quote.price.toFixed(2)}</span> : null}
-          {analysis ? <span className="sig-verdict sig-verdict--sm" data-tone={tone ?? undefined}>{analysis.riskAdjusted}</span> : null}
-        </div>
-        <div className="cw-tabs__list">
+        {/* The sections are addresses (?tab=), so they are the Workbench's
+            view tabs: links, the current one marked, pinned while scrolling. */}
+        <nav ref={tabsRef} className="ws-tabs cw-tabs" aria-label={`${ticker} research sections`}>
           {TABS.map((t) => (
             <Link
               key={t.key}
               href={companyHref(ticker, t.key)}
               scroll={false}
               replace
-              className="sys-tab"
+              className="ws-tab"
               aria-current={tab === t.key ? 'page' : undefined}
             >
               {t.label}
               {counts[t.key] ? <span className="sys-tab__count">{counts[t.key]}</span> : null}
+              {tab === t.key ? <span className="ws-tab__mark" aria-hidden /> : null}
             </Link>
           ))}
-        </div>
-      </nav>
+        </nav>
 
-      <div className="cw-body" data-tab={tab}>
         {tab === 'overview' ? (
           <Overview symbol={ticker} analysis={analysis} isPro={isPro} requestUpgrade={requestUpgrade} />
         ) : null}
-        {tab === 'report' ? (analysis ? <Report analysis={analysis} /> : <Awaiting run={run} what="report" />) : null}
-        {tab === 'evidence' ? (analysis ? <Evidence analysis={analysis} /> : <Awaiting run={run} what="evidence record" />) : null}
-        {tab === 'financials' ? (researchLive ? <FinancialsTab symbol={ticker} analysis={analysis} /> : <Awaiting run={run} what="financials" />) : null}
+        {tab === 'report' ? (analysis ? <Report analysis={analysis} /> : <Awaiting run={run} tab="report" what="report" />) : null}
+        {tab === 'evidence' ? (analysis ? <Evidence analysis={analysis} /> : <Awaiting run={run} tab="evidence" what="evidence record" />) : null}
+        {tab === 'financials' ? (researchLive ? <FinancialsTab symbol={ticker} analysis={analysis} /> : <Awaiting run={run} tab="financials" what="financials" />) : null}
         {tab === 'technicals' ? (
           researchLive
             ? <TechnicalsTab symbol={ticker} analysis={analysis} isPro={isPro} requestUpgrade={requestUpgrade} />
-            : <Awaiting run={run} what="technical read" />
+            : <Awaiting run={run} tab="technicals" what="technical read" />
         ) : null}
-        {tab === 'macro' ? (analysis ? <MacroTab analysis={analysis} /> : <Awaiting run={run} what="macro context" />) : null}
-        {tab === 'news' ? (analysis ? <NewsTab analysis={analysis} isPro={isPro} requestUpgrade={requestUpgrade} /> : <Awaiting run={run} what="news record" />) : null}
-        {tab === 'filings' ? (analysis ? <FilingsTab analysis={analysis} /> : <Awaiting run={run} what="filings record" />) : null}
+        {tab === 'macro' ? (analysis ? <MacroTab analysis={analysis} /> : <Awaiting run={run} tab="macro" what="macro context" />) : null}
+        {tab === 'news' ? (analysis ? <NewsTab analysis={analysis} isPro={isPro} requestUpgrade={requestUpgrade} /> : <Awaiting run={run} tab="news" what="news record" />) : null}
+        {tab === 'filings' ? (analysis ? <FilingsTab analysis={analysis} /> : <Awaiting run={run} tab="filings" what="filings record" />) : null}
         {tab === 'relationships' ? <RelationshipsTab symbol={ticker} /> : null}
         {tab === 'options' ? <OptionsTab symbol={ticker} price={quote?.price ?? null} /> : null}
 
         <p className="cw-disclaimer">{analysis?.disclaimer ?? 'Research and education only — not investment advice.'}</p>
-      </div>
 
       {paperConfigured ? (
         <Drawer open={paperOpen} onClose={() => setPaperOpen(false)} title={`Paper trade ${ticker}`} meta="Simulated account — no real money">
           <OrderTicket symbol={ticker} researchState={programme} onClose={() => setPaperOpen(false)} />
         </Drawer>
       ) : null}
-    </div>
+    </Workbench>
     </NarrativeProvider>
   )
 }

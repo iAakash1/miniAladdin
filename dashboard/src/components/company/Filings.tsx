@@ -3,8 +3,10 @@
 import { fmtSigned } from '@/lib/format'
 import { useState } from 'react'
 
+import { Panel } from '@/components/system'
 import { filingItems } from '@/lib/filings'
 import type { FilingsBlock, SecFiling } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 type Group = 'periodic' | 'current' | 'ownership' | 'other'
 
@@ -32,13 +34,11 @@ function compact(v: number): string {
   return v.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 2 })
 }
 
+/** One filing as a row: its form, what it is, and when it was filed. Opens on EDGAR. */
 export function FilingDoc({ f }: { f: SecFiling }) {
   return (
     <a className="fl-doc" href={f.url} target="_blank" rel="noopener noreferrer" data-group={groupOf(f.form)}>
-      <span className="fl-doc__sheet" aria-hidden>
-        <span className="fl-doc__form">{f.form}</span>
-        <span className="fl-doc__lines"><i /><i /><i /></span>
-      </span>
+      <span className="fl-doc__form">{f.form}</span>
       <span className="fl-doc__text">
         <span className="fl-doc__title">{f.meaning || `Form ${f.form}`}</span>
         <span className="fl-doc__meta">
@@ -73,17 +73,17 @@ export default function Filings({ block, recorded = false }: {
 
   return (
     <div className="cw-stack">
-      <section className="sys-panel">
-        <header className="sys-panel-head">
-          <div className="sys-panel-head__title">
-            <h2 className="sys-panel-title">Regulatory filings</h2>
-            <span className="sys-panel-sub">
-              {block.source} · {block.filings.length} recent
-              {recency !== null ? ` · last filed ${recency === 0 ? 'today' : `${recency}d ago`}` : ''}
-              {recorded && block.latest ? ` · latest filed ${block.latest.filed_at}` : ''}
-            </span>
-          </div>
-        </header>
+      <Panel
+        title="Regulatory filings"
+        subtitle={(
+          <>
+            {sourceName(block.source)} · {block.filings.length} recent
+            {recency !== null ? ` · last filed ${recency === 0 ? 'today' : `${recency}d ago`}` : ''}
+            {recorded && block.latest ? ` · latest filed ${block.latest.filed_at}` : ''}
+          </>
+        )}
+        flush
+      >
         {total ? (
           <div className="fl-mix">
             <div className="fl-mix__bar" role="img" aria-label={forms.map(([f, n]) => `${n} ${f}`).join(', ')}>
@@ -103,26 +103,20 @@ export default function Filings({ block, recorded = false }: {
         <div className="fl-groups">
           {grouped.map((g) => (
             <div key={g.key} className="fl-group">
-              <h3 className="fl-group__title">{g.label}<span>{g.note}</span></h3>
+              <p className="sys-label fl-group__title">{g.label}<span>{g.note}</span></p>
               <div className="fl-docs">
                 {(all ? g.items : g.items.slice(0, 6)).map((f) => <FilingDoc key={f.accession} f={f} />)}
               </div>
             </div>
           ))}
           {!all && grouped.some((g) => g.items.length > 6) ? (
-            <button type="button" className="sys-btn sys-btn--ghost" onClick={() => setAll(true)}>Show every filing</button>
+            <div><button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => setAll(true)}>Show every filing</button></div>
           ) : null}
         </div>
-      </section>
+      </Panel>
 
       {trend.length ? (
-        <section className="sys-panel">
-          <header className="sys-panel-head">
-            <div className="sys-panel-head__title">
-              <h2 className="sys-panel-title">Reported year over year</h2>
-              <span className="sys-panel-sub">XBRL facts the company tagged, consecutive fiscal years of the same concept</span>
-            </div>
-          </header>
+        <Panel title="Reported year over year" subtitle="XBRL facts the company tagged, consecutive fiscal years of the same concept" flush>
           <ul className="fl-trend">
             {trend.slice(0, 8).map((t) => (
               <li key={t.concept}>
@@ -141,17 +135,11 @@ export default function Filings({ block, recorded = false }: {
           <footer className="sys-panel-foot">
             <span>A concept with one year of data shows no trend rather than a zero.</span>
           </footer>
-        </section>
+        </Panel>
       ) : null}
 
       {block.restatements?.length ? (
-        <section className="sys-panel">
-          <header className="sys-panel-head">
-            <div className="sys-panel-head__title">
-              <h2 className="sys-panel-title">Restated after first filing</h2>
-              <span className="sys-panel-sub">same concept, same exact period, reported differently later</span>
-            </div>
-          </header>
+        <Panel title="Restated after first filing" subtitle="Same concept, same exact period, reported differently later" flush>
           <ul className="fl-restate">
             {block.restatements.slice(0, 8).map((r) => (
               <li key={`${r.concept}-${r.period_end}`}>
@@ -163,7 +151,7 @@ export default function Filings({ block, recorded = false }: {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       ) : null}
     </div>
   )

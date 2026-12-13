@@ -26,6 +26,7 @@ import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
 import { ObjectHeader, StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
+import { plainHead, researchLabel } from '@/lib/researchLabels'
 
 interface Method { name: string; description: string }
 interface Weight { symbol: string; weight: number; side: string; signal?: number | null; risk_share: number | null }
@@ -100,7 +101,7 @@ export default function PortfolioWorkbench() {
     return (
       <>
         <StripSkeleton />
-        <Panel title="Book" subtitle="constructing from the latest predictions" state="waking" flush>
+        <Panel title="Book" subtitle="Constructing from the latest predictions" state="waking" flush>
           <TableSkeleton rows={10} columns={5} />
         </Panel>
       </>
@@ -179,14 +180,14 @@ export default function PortfolioWorkbench() {
         name="Book"
         kind={[data.model_id, data.target].filter(Boolean).join(' · ') || 'research allocation'}
         state={data.status === 'ok' ? 'recorded' : 'unavailable'}
-        detail={data.as_of ? `as of ${data.as_of}` : undefined}
+        detail={data.as_of ? `As of ${data.as_of}` : undefined}
         facts={[
           { label: 'Positions', value: weights.length, digits: 0 , kind: 'count'},
           { label: 'Long', value: longs.length, digits: 0, kind: 'count' },
           { label: 'Short', value: shorts.length, digits: 0, kind: 'count' },
           { label: 'Gross', value: gross, digits: 4, kind: 'magnitude', title: 'Sum of absolute weights. The size of the bet, and never negative.' },
           { label: 'Net', value: net, digits: 4, kind: 'weight', title: 'Sum of signed weights. Near zero for a dollar-neutral book.' },
-          { label: 'Method', value: data.method ?? null },
+          { label: 'Method', value: data.method ? researchLabel(data.method) : null },
         ]}
         actions={
           <>
@@ -200,7 +201,7 @@ export default function PortfolioWorkbench() {
                   title="Change how the book is constructed from the same signal"
                 >
                   {methods.map((m) => (
-                    <option key={m.name} value={m.name}>{m.name.replace(/_/g, ' ')}</option>
+                    <option key={m.name} value={m.name}>{researchLabel(m.name)}</option>
                   ))}
                 </select>
               </label>
@@ -217,8 +218,8 @@ export default function PortfolioWorkbench() {
       {methods.find((m) => m.name === (data.method ?? method)) ? (
         <Panel title="What this allocator assumes" state="recorded">
           <Prose>
-            <strong className="sys-mono">{(data.method ?? method).replace(/_/g, ' ')}</strong>
-            {' — '}
+            <strong>{researchLabel(data.method ?? method)}</strong>
+            {': '}
             {methods.find((m) => m.name === (data.method ?? method))?.description}
           </Prose>
           <Prose size="tight">
@@ -265,7 +266,7 @@ export default function PortfolioWorkbench() {
       </Panel>
 
       <Grid>
-        <Panel title="Largest positions" subtitle="by gross weight">
+        <Panel title="Largest positions" subtitle="By gross weight">
           <BarRows
             unit="weight"
             rows={[...weights]
@@ -324,11 +325,11 @@ export default function PortfolioWorkbench() {
                 .filter(([, v]) => typeof v === 'number' || typeof v === 'string')
                 .map(([k, v]) => (
                   <tr key={k}>
-                    <td style={{ fontFamily: 'var(--font-num)', width: '46%' }}>{k}</td>
+                    <td style={{ width: '46%' }} title={k}>{researchLabel(k)}</td>
                     <td className="num" style={{ whiteSpace: 'normal', textAlign: 'left' }}>
                       {typeof v === 'number'
                         ? <Value value={v} digits={2} />
-                        : <span className="sys-meta sys-meta--strong">{String(v)}</span>}
+                        : <span className="sys-meta sys-meta--strong">{plainHead(String(v))}</span>}
                     </td>
                   </tr>
                 ))}
@@ -347,7 +348,7 @@ export default function PortfolioWorkbench() {
               <tbody>
                 {Object.entries(data.cost.breakdown).map(([k, v]) => (
                   <tr key={k}>
-                    <td style={{ fontFamily: 'var(--font-num)' }}>{k}</td>
+                    <td title={k}>{researchLabel(k)}</td>
                     <td className="num">
                       <Value
                         value={typeof v === 'number' ? v : null}
@@ -374,9 +375,9 @@ export default function PortfolioWorkbench() {
                   .filter(([, v]) => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')
                   .map(([k, v]) => (
                     <tr key={k}>
-                      <td style={{ fontFamily: 'var(--font-num)', width: '52%' }}>{k}</td>
+                      <td style={{ width: '52%' }} title={k}>{researchLabel(k)}</td>
                       <td className="num">
-                        {typeof v === 'number' ? <Value value={v} digits={4} /> : <span className="sys-meta sys-meta--strong">{String(v)}</span>}
+                        {typeof v === 'number' ? <Value value={v} digits={4} /> : <span className="sys-meta sys-meta--strong">{typeof v === 'boolean' ? (v ? 'Yes' : 'No') : researchLabel(String(v))}</span>}
                       </td>
                     </tr>
                   ))}

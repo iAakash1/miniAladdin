@@ -169,7 +169,7 @@ export default function Financials({ symbol }: { symbol: string }) {
       flush
     >
       <div className="sys-scroll-x">
-        <table className="sys-table sys-table--compact fin">
+        <table className="sys-table fin">
           <thead>
             <tr>
               <th scope="col">Concept</th>
@@ -291,13 +291,15 @@ export default function Financials({ symbol }: { symbol: string }) {
         </div>
       ) : null}
 
-      <Prose size="fine">
-        Facts as filed with the SEC, by the company&apos;s own fiscal year — not
-        calendar years, and not trailing twelve months. A blank cell is a year
-        this concept was not returned for, never a carried-forward value. These
-        are filed figures only: margins, growth and ratios are computed
-        elsewhere from a different source and are deliberately not mixed in here.
-      </Prose>
+      <div className="sys-panel-body">
+        <Prose size="fine">
+          Facts as filed with the SEC, by the company&apos;s own fiscal year — not
+          calendar years, and not trailing twelve months. A blank cell is a year
+          this concept was not returned for, never a carried-forward value. These
+          are filed figures only: margins, growth and ratios are computed
+          elsewhere from a different source and are deliberately not mixed in here.
+        </Prose>
+      </div>
     </Panel>
   )
 }

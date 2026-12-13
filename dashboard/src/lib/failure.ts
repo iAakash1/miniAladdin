@@ -50,6 +50,8 @@ export function describeFailure(error: unknown, what: string): Failure {
 export function readerError(message?: string | null): string {
   const m = message ?? ''
   const status = Number(/\b([45]\d\d)\b/.exec(m)?.[1] ?? NaN)
+  // "QUANT_INFERENCE_URL is not set": a setting the operator has left empty.
+  if (/\b[A-Z][A-Z0-9]*_[A-Z0-9_]+ is (not set|missing|unset)/.test(m)) return 'This service is not set up on this deployment'
   if (status === 429) return 'The research server is busy with other requests'
   if (status === 401) return 'A signed-in session is required'
   if (status === 403) return 'This deployment does not include this data'

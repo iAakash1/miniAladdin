@@ -1,5 +1,6 @@
 'use client'
 
+import { EmptyLine, Panel, StateBlock } from '@/components/system'
 import EntityMark from '@/components/visual/EntityMark'
 import Thumb from '@/components/visual/Thumb'
 import { timeAgo, fmtSigned } from '@/lib/format'
@@ -79,32 +80,26 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
     // while the news vendors were down told the reader the company was quiet.
     const copy = status === 'unavailable'
       ? {
-        chip: 'unavailable',
         title: 'News sources did not answer for this run',
         detail: `${failed.length ? `${failed.join(', ')} could not be reached. ` : ''}This is not a finding that there is no news. The news factor contributes nothing, and is not read as neutral.`,
       }
       : status === 'not_requested'
         ? {
-          chip: 'skipped',
           title: 'News was not requested for this run',
           detail: 'Quick runs skip headlines and the news factor. Run the full analysis to read them.',
         }
         : {
-          chip: 'no stories',
           title: 'No company headlines were returned for this run',
           detail: 'The news factor contributes nothing when there are no stories; it is not read as neutral news.',
         }
-    return (
-      <section className="sys-panel">
-        <div className="sys-state">
-          <div className="sys-state__head">
-            <span className="sys-status" data-state="unavailable">{copy.chip}</span>
-            <span className="sys-state__title">{copy.title}</span>
-          </div>
-          <p className="sys-state__detail">{copy.detail}</p>
-        </div>
-      </section>
-    )
+    if (status === 'unavailable') {
+      return (
+        <Panel title="Company news">
+          <StateBlock state="unavailable" title={copy.title} detail={copy.detail} />
+        </Panel>
+      )
+    }
+    return <EmptyLine label="Company news">{copy.title}. {copy.detail}</EmptyLine>
   }
   const leadIndex = Math.max(0, headlines.findIndex((h) => h.imageUrl && /^https:/i.test(h.imageUrl)))
   const lead = headlines[leadIndex]
@@ -112,27 +107,27 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
   const categories = Object.entries(stream?.categories ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
 
   return (
-    <section className="sys-panel nw" aria-label="Company news">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">Company news</h2>
-          <span className="sys-panel-sub">
-            {stream
-              ? `${stream.unique} stories from ${stream.providers.join(', ')} · ${stream.corroborated} corroborated`
-              : `${headlines.length} stories`}
-            {stream?.sentiment ? ` · tone scored on ${stream.sentiment.scored} of ${stream.sentiment.scored + stream.sentiment.unscored} by ${stream.sentiment.source ?? 'one vendor'}` : ''}
-          </span>
-        </div>
-        {!isPro ? (
-          <button type="button" className="sys-btn sys-btn--ghost" onClick={onUpgrade}>Open articles with Pro</button>
-        ) : null}
-      </header>
+    <Panel
+      title="Company news"
+      subtitle={(
+        <>
+          {stream
+            ? `${stream.unique} stories from ${stream.providers.join(', ')} · ${stream.corroborated} corroborated`
+            : `${headlines.length} stories`}
+          {stream?.sentiment ? ` · tone scored on ${stream.sentiment.scored} of ${stream.sentiment.scored + stream.sentiment.unscored} by ${stream.sentiment.source ?? 'one vendor'}` : ''}
+        </>
+      )}
+      actions={!isPro ? (
+        <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={onUpgrade}>Open articles with Pro</button>
+      ) : undefined}
+      flush
+    >
       {categories.length ? (
-        <div className="nw-cats" role="group" aria-label="Story categories">
-          {categories.map(([label, n]) => (
-            <span key={label} className="nw-cat">{label}<b className="sys-num">{n}</b></span>
+        <p className="nw-cats sys-meta">
+          {categories.map(([label, n], i) => (
+            <span key={label}>{i ? ' · ' : ''}{label.toLowerCase()} <b className="sys-num">{n}</b></span>
           ))}
-        </div>
+        </p>
       ) : null}
       <div className="nw-body">
         <Story h={lead} lead linked={isPro} />
@@ -140,6 +135,6 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
           {rest.map((h, i) => <Story key={`${h.url || h.title}-${i}`} h={h} linked={isPro} />)}
         </div>
       </div>
-    </section>
+    </Panel>
   )
 }

@@ -13,11 +13,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
-import { Panel, Prose, Section, StateBlock, Status, Value } from '@/components/system'
-import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { Grid, Panel, Prose, Section, StateBlock, Status, Strip, Value } from '@/components/system'
+import { StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
+import { researchLabel } from '@/lib/researchLabels'
 import { readResource } from '@/lib/resource'
 
 interface Entry {
@@ -42,18 +43,22 @@ interface Book {
 }
 
 const UNIT_LABEL: Record<string, string> = {
-  return: 'return',
-  return_magnitude: 'magnitude',
-  annualised_volatility: 'ann. vol',
-  ratio: 'ratio',
-  other: 'other',
+  annualised_return: 'Annualised return',
+  annualised_volatility: 'Annualised volatility',
+  multiple: 'Multiple',
+  probability: 'Probability',
+  rank_correlation: 'Rank correlation',
+  ratio: 'Ratio',
+  return: 'Return',
+  return_magnitude: 'Size of return',
+  other: 'Other',
 }
 
 const ANN_LABEL: Record<string, string> = {
-  none: 'per period',
+  none: 'Per period',
   sqrt_periods_per_year: '√T',
   periods_per_year: '× T',
-  geometric_compounded: 'compounded',
+  geometric_compounded: 'Compounded',
 }
 
 export default function Handbook({ initialMeasure }: { initialMeasure?: string }) {
@@ -74,7 +79,7 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
   const rows = useMemo(() => book?.entries ?? [], [book])
 
   const columns: DataColumn<Entry>[] = useMemo(() => [
-    { key: 'name', header: 'Measure', width: '22%', sort: (e) => e.name, text: (e) => e.name, render: (e) => <span className="sys-mono">{e.name}</span> },
+    { key: 'name', header: 'Measure', width: '22%', sort: (e) => researchLabel(e.name), text: (e) => `${researchLabel(e.name)} ${e.name}`, render: (e) => <span title={e.name}>{researchLabel(e.name)}</span> },
     { key: 'unit', header: 'Unit', width: '12%', sort: (e) => e.unit, text: (e) => e.unit, render: (e) => <span className="sys-meta sys-meta--strong">{UNIT_LABEL[e.unit] ?? e.unit}</span> },
     { key: 'ann', header: 'Annualisation', width: '13%', sort: (e) => e.annualisation, text: (e) => e.annualisation, render: (e) => <span className="sys-meta sys-meta--strong">{ANN_LABEL[e.annualisation] ?? e.annualisation}</span> },
     { key: 'ret', header: 'Needs return units', width: '13%', sort: (e) => (e.return_units_required ? 1 : 0), render: (e) => <Status state={e.return_units_required ? 'blocked' : 'recorded'} label={e.return_units_required ? 'yes' : 'no'} /> },
@@ -83,9 +88,7 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
 
   if (error) {
     return (
-      <Panel title="Handbook" state="unavailable">
-        <StateBlock state="unavailable" title="The handbook could not be read" detail={`${readerError(error)}.`} />
-      </Panel>
+      <StateBlock state="unavailable" title="The handbook could not be read" detail={`${readerError(error)}.`} />
     )
   }
   if (!book) {
@@ -101,29 +104,20 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
 
   return (
     <>
-      <ObjectHeader
-        glyph="H"
-        name="Handbook"
-        kind="how every number is computed"
-        state="recorded"
-        detail="generated from the engine's own methodology table"
-        facts={[
-          { label: 'Measures', value: book.total, digits: 0 , kind: 'count'},
-          { label: 'With failure conditions', value: book.documented, digits: 0, kind: 'count' },
-          { label: 'Minimum observations', value: book.minimum_observations, digits: 0, kind: 'count' },
-        ]}
-      />
-
-      
+      <Strip metrics={[
+        { label: 'Measures', value: book.total, kind: 'count' },
+        { label: 'With failure conditions', value: book.documented, kind: 'count' },
+        { label: 'Minimum observations', value: book.minimum_observations, kind: 'count' },
+      ]} />
 
       <Toolbar>
-        <ToolbarGroup label="trace">
+        <ToolbarGroup label="Related pages">
           <Link href="/terminal/risk" className="sys-btn">Risk</Link>
           <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
           <Link href="/terminal/signals" className="sys-btn">Signals</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
-        <span className="sys-meta">generated from the engine, so it cannot drift</span>
+        <span className="sys-meta">Generated from the engine&apos;s own methodology table, so it cannot drift</span>
       </Toolbar>
 
       <Panel
@@ -137,22 +131,22 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
           selectedKey={selected ?? undefined}
           onSelect={(e) => {
             setSelected(e.name)
-            recordVisit({ kind: 'method', id: e.name, label: e.name, detail: e.unit })
+            recordVisit({ kind: 'method', id: e.name, label: researchLabel(e.name), detail: UNIT_LABEL[e.unit] ?? e.unit })
           }}
         />
       </Panel>
 
       {entry ? (
-        <Panel title="Measure" subtitle={entry.name}>
-          <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.4fr)' }}>
+        <Panel title="Measure" subtitle={researchLabel(entry.name)}>
+          <Grid variant="halves">
             <Section title="Derived from the engine">
               <table className="sys-table sys-table--compact">
                 <tbody>
                   <tr><td>Unit</td><td className="num">{UNIT_LABEL[entry.unit] ?? entry.unit}</td></tr>
                   <tr><td>Annualisation</td><td className="num">{ANN_LABEL[entry.annualisation] ?? entry.annualisation}</td></tr>
-                  <tr><td>Needs return units</td><td className="num">{entry.return_units_required ? 'yes' : 'no'}</td></tr>
+                  <tr><td>Needs return units</td><td className="num">{entry.return_units_required ? 'Yes' : 'No'}</td></tr>
                   <tr><td>Minimum observations</td><td className="num"><Value value={entry.minimum_observations} kind="count" /></td></tr>
-                  <tr><td>Inputs</td><td className="num">{entry.inputs.join(', ') || '—'}</td></tr>
+                  <tr><td>Inputs</td><td className="num">{entry.inputs.map((i) => i.replace(/_/g, ' ')).join(', ') || '—'}</td></tr>
                 </tbody>
               </table>
               <p style={{ margin: 0, fontSize: 'var(--t-micro)', color: 'var(--ink-faint)' }}>
@@ -171,11 +165,11 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
                 </Prose>
               </div>
             </Section>
-          </div>
+          </Grid>
         </Panel>
       ) : (
         <Panel title="Measure">
-          <StateBlock state="unknown" title="No measure selected" detail="Choose a row to see its unit, how it is annualised, what it is computed from, and what makes it fail." />
+          <p className="sys-empty">Choose a row to see its unit, how it is annualised, what it is computed from, and what makes it fail.</p>
         </Panel>
       )}
 

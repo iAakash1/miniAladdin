@@ -1,5 +1,9 @@
+import Link from 'next/link'
+
+import { Badge, Grid, Panel, type Tone } from '@/components/system'
 import { fmtSigned } from '@/lib/format'
 import type { Analysis, MacroRate } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 /** A value on a fixed scale, with the scale's ends labelled. */
 function Gauge({ label, value, display, min, max, lo, hi, note }: {
@@ -50,7 +54,7 @@ function Rates({ rates }: { rates: MacroRate[] }) {
             <span className="mv-rates__value sys-num">{r.value.toFixed(2)}%</span>
             <span className="mv-rates__meta">
               {r.change !== null && r.change !== 0 ? <span className={r.change > 0 ? 'sys-pos' : 'sys-neg'}>{fmtSigned(r.change, 2)} </span> : null}
-              {r.source} · {r.as_of}
+              {sourceName(r.source)} · {r.as_of}
             </span>
           </li>
         )
@@ -73,7 +77,7 @@ export default function MacroVisual({ a }: { a: Analysis }) {
   const basic = (id: string, label: string, value: number | null, date: string | undefined): MacroRate | null =>
     value === null ? null : {
       series_id: id, label, unit: '%', why: label, value, as_of: date ?? 'date not reported',
-      prior: null, change: null, source: (m.source ?? 'fred').toUpperCase(),
+      prior: null, change: null, source: sourceName(m.source ?? 'fred'),
     }
   const fallbackRates = [
     basic('fed', 'Policy rate', m.fedRate, dates.fed_funds_rate),
@@ -81,27 +85,24 @@ export default function MacroVisual({ a }: { a: Analysis }) {
     basic('spread', 'Curve slope (10y−2y)', m.yieldSpread, dates.yield_spread),
   ].filter((r): r is MacroRate => r !== null)
   const rates = ctx?.rates.length ? ctx.rates : fallbackRates
-  const chips: Array<[string, string, 'pos' | 'warn' | 'neg' | 'muted']> = [
-    ['Regime', m.status === 'UNAVAILABLE' ? 'unavailable' : m.status.toLowerCase(), m.status === 'UNAVAILABLE' ? 'muted' : m.status === 'STABLE' || m.status === 'NORMAL' ? 'pos' : 'warn'],
-    ['Curve', m.inverted === null ? 'unknown' : m.inverted ? 'inverted' : 'not inverted', m.inverted ? 'warn' : m.inverted === null ? 'muted' : 'pos'],
-    ['Recession warning', m.recessionWarning === null ? 'unknown' : m.recessionWarning ? 'raised' : 'none', m.recessionWarning ? 'neg' : m.recessionWarning === null ? 'muted' : 'pos'],
+  const chips: Array<[string, string, Tone]> = [
+    ['Regime', m.status === 'UNAVAILABLE' ? 'unavailable' : m.status.toLowerCase(), m.status === 'UNAVAILABLE' ? 'muted' : m.status === 'STABLE' || m.status === 'NORMAL' ? 'pass' : 'warn'],
+    ['Curve', m.inverted === null ? 'unknown' : m.inverted ? 'inverted' : 'not inverted', m.inverted ? 'warn' : m.inverted === null ? 'muted' : 'pass'],
+    ['Recession warning', m.recessionWarning === null ? 'unknown' : m.recessionWarning ? 'raised' : 'none', m.recessionWarning ? 'fail' : m.recessionWarning === null ? 'muted' : 'pass'],
   ]
 
   return (
-    <div className="cw-grid cw-grid--2">
-      <section className="sys-panel">
-        <header className="sys-panel-head">
-          <div className="sys-panel-head__title">
-            <h2 className="sys-panel-title">Regime and gate</h2>
-            <span className="sys-panel-sub">{m.source ? `${m.source.toUpperCase()}${m.stale ? ' · stale' : ''}` : 'what the macro environment does to this signal'}</span>
-          </div>
-        </header>
-        <div className="sys-panel-body mv">
-          <div className="mv-chips">
+    <Grid>
+      <Panel
+        title="Regime and gate"
+        subtitle={m.source ? `${sourceName(m.source)}${m.stale ? ' · stale' : ''}` : 'What the economy does to this signal'}
+      >
+        <div className="mv">
+          <dl className="cw-kv cw-kv--tight">
             {chips.map(([k, v, tone]) => (
-              <span key={k} className="mv-chip"><span className="dot" data-tone={tone} aria-hidden /><span className="mv-chip__k">{k}</span>{v}</span>
+              <div key={k}><dt>{k}</dt><dd><Badge tone={tone}>{v}</Badge></dd></div>
             ))}
-          </div>
+          </dl>
           <Gauge
             label="Momentum gate"
             value={q ? q.macroGate : null}
@@ -128,33 +129,29 @@ export default function MacroVisual({ a }: { a: Analysis }) {
               : ' For this run the gate did not change the signal.'}
           </p>
         </div>
-      </section>
-      <section className="sys-panel">
-        <header className="sys-panel-head">
-          <div className="sys-panel-head__title">
-            <h2 className="sys-panel-title">Rates</h2>
-            <span className="sys-panel-sub">each series carries its own observation date</span>
-          </div>
-        </header>
-        <div className="sys-panel-body">
-          {rates.length ? <Rates rates={rates} /> : <p className="cw-muted">No rate series were returned with this run.</p>}
-          {ctx?.stress.length ? (
-            <>
-              <h3 className="cw-sub">What gates the verdict</h3>
-              <ul className="mv-stress">
-                {ctx.stress.map((s) => (
-                  <li key={s.key}>
-                    <span className="mv-stress__label">{s.label}</span>
-                    <span className="sys-num">{s.value.toFixed(3)}</span>
-                    <span className="mv-stress__note">{s.note} · {s.source}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          {ctx?.note ? <p className="cw-note">{ctx.note}</p> : null}
-        </div>
-      </section>
-    </div>
+      </Panel>
+      <Panel
+        title="Rates"
+        subtitle="Each series carries its own observation date"
+        actions={<Link className="sys-meta sys-meta--strong" href="/terminal/market">Open markets →</Link>}
+      >
+        {rates.length ? <Rates rates={rates} /> : <p className="sys-empty">No rate series were returned with this run.</p>}
+        {ctx?.stress.length ? (
+          <>
+            <p className="sys-label cw-sub">What gates the verdict</p>
+            <ul className="mv-stress">
+              {ctx.stress.map((s) => (
+                <li key={s.key}>
+                  <span className="mv-stress__label">{s.label}</span>
+                  <span className="sys-num">{s.value.toFixed(3)}</span>
+                  <span className="mv-stress__note">{s.note} · {sourceName(s.source)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {ctx?.note ? <p className="cw-note">{ctx.note}</p> : null}
+      </Panel>
+    </Grid>
   )
 }

@@ -42,6 +42,7 @@ import { EmptyLine, Inspectable, Panel, Prose, StateBlock, Value } from '@/compo
 import { readerError } from '@/lib/failure'
 import { fetchResearch } from '@/lib/research-cache'
 import { format } from '@/lib/quantity'
+import { sourceName } from '@/lib/sources'
 
 /** One session field, and the vendor that supplied it. */
 interface Observed { value?: number; provider?: string }
@@ -145,13 +146,13 @@ export default function MarketStats({ symbol }: { symbol: string }) {
 
   const settled = answer?.for === symbol ? answer : null
   if (!settled) {
-    return <Panel title="Market" subtitle="what is happening now" state="waking">
+    return <Panel title="Market" subtitle="What is happening now" state="waking">
       <StateBlock state="waking" title="Reading the price series" />
     </Panel>
   }
   if ('error' in settled) {
     return (
-      <Panel title="Market" subtitle="what is happening now" state="unavailable">
+      <Panel title="Market" subtitle="What is happening now" state="unavailable">
         <StateBlock
           state="unavailable"
           title="The price statistics could not be read"
@@ -271,7 +272,7 @@ export default function MarketStats({ symbol }: { symbol: string }) {
   return (
     <Panel
       title="Market"
-      subtitle="what is happening now"
+      subtitle="What is happening now"
       state="live"
       flush
     >
@@ -301,7 +302,7 @@ export default function MarketStats({ symbol }: { symbol: string }) {
                       label,
                       display: format(o.value, kind, { digits }).text,
                       claim: `${label} for the session of ${settled.sessionDate ?? 'an unstated date'}.`,
-                      observation: `Reported by ${o.provider ?? 'an unnamed vendor'}. Not reconciled with any other vendor — a session figure is a fact about one venue's tape.`,
+                      observation: `Reported by ${sourceName(o.provider) ?? 'an unnamed vendor'}. Not reconciled with any other vendor — a session figure is a fact about one venue's tape.`,
                       source: o.provider,
                       asOf: settled.sessionDate ?? undefined,
                       providers: o.provider ? [o.provider] : undefined,
@@ -321,7 +322,7 @@ export default function MarketStats({ symbol }: { symbol: string }) {
                     }}>
                       <Value value={o.value} kind={kind} digits={digits} />
                     </Inspectable>
-                    {o.provider ? <span className="mkt__who">{o.provider}</span> : null}
+                    {o.provider ? <span className="mkt__who">{sourceName(o.provider)}</span> : null}
                   </dd>
                 </div>
               )
@@ -356,7 +357,7 @@ export default function MarketStats({ symbol }: { symbol: string }) {
       ) : null}
 
       <div className="sys-scroll-x">
-        <table className="sys-table sys-table--compact">
+        <table className="sys-table">
           <thead>
             <tr><th scope="col">Measure</th><th scope="col" className="num">Value</th></tr>
           </thead>
@@ -386,16 +387,18 @@ export default function MarketStats({ symbol }: { symbol: string }) {
         </table>
       </div>
 
-      <Prose size="fine">
-        The session figures above are reported: each is one vendor&apos;s
-        observation of one venue&apos;s tape, attributed and dated, and none of
-        them is reconciled against another. Everything in the table is
-        derived — this product&apos;s own arithmetic on {WINDOW}, each figure
-        carrying its method and the conditions under which it should not be
-        trusted. Returns are price returns and exclude dividends. The
-        annualised figures are annualised from three months, which is a noisy
-        basis for a yearly number.
-      </Prose>
+      <div className="sys-panel-body">
+        <Prose size="fine">
+          The session figures above are reported: each is one vendor&apos;s
+          observation of one venue&apos;s tape, attributed and dated, and none of
+          them is reconciled against another. Everything in the table is
+          derived — this product&apos;s own arithmetic on {WINDOW}, each figure
+          carrying its method and the conditions under which it should not be
+          trusted. Returns are price returns and exclude dividends. The
+          annualised figures are annualised from three months, which is a noisy
+          basis for a yearly number.
+        </Prose>
+      </div>
     </Panel>
   )
 }

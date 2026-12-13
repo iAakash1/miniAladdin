@@ -13,7 +13,7 @@ export default function BeginnerCompanyPage(
   const symbol = safeDecode(ticker).toUpperCase()
 
   return (
-    <SimpleShell title={symbol} subtitle="plain-language analysis">
+    <SimpleShell title={symbol} subtitle="What the model thinks, in plain words">
       <BeginnerAnalysis ticker={symbol} />
     </SimpleShell>
   )

@@ -28,10 +28,13 @@ export type FactorFamily = 'momentum' | 'reversal' | 'fundamental' | 'quality' |
 export const FAMILY_TITLES: Record<FactorFamily, string> = {
   momentum: 'Momentum',
   reversal: 'Reversal',
-  fundamental: 'Fundamental (Value & Earnings)',
+  fundamental: 'Value and earnings',
   quality: 'Quality',
   news: 'News',
 }
+
+/** The order the families are explained in. */
+export const FAMILY_ORDER: FactorFamily[] = ['momentum', 'reversal', 'fundamental', 'quality', 'news']
 
 export type FactorKey =
   | 'r12_1' | 'r63' | 'r21' | 'vol_confirm' | 'high52_prox' | 'rel21_vs_spy'
@@ -47,6 +50,34 @@ export const FACTOR_FAMILY: Record<FactorKey, FactorFamily> = {
   target_upside: 'fundamental', earnings_yield: 'fundamental', pe_gap: 'fundamental', pead: 'fundamental',
   gross_profitability: 'quality', net_issuance: 'quality', asset_growth: 'quality',
   sentiment: 'news',
+}
+
+/**
+ * The name each factor goes by on screen, in sentence case, everywhere.
+ * `pe_gap` compares the stock's own forward and trailing P/E; it never looks at
+ * the sector (engine.py, fundamental_factors), so no name here says it does.
+ * Older saved runs carry three keys the engine no longer scores, so they are
+ * named too.
+ */
+export const FACTOR_NAMES: Record<string, string> = {
+  r12_1: '12-1 month momentum',
+  r63: '63-day momentum',
+  r21: '21-day momentum (timing)',
+  vol_confirm: 'Volume confirmation',
+  high52_prox: '52-week-high proximity',
+  rel21_vs_spy: 'Relative strength vs SPY',
+  reversal: 'Short-term reversal',
+  target_upside: 'Analyst target upside',
+  earnings_yield: 'Earnings yield',
+  pe_gap: 'Forward vs trailing P/E',
+  pead: 'Post-earnings drift',
+  gross_profitability: 'Gross profitability',
+  net_issuance: 'Net share issuance',
+  asset_growth: 'Asset growth',
+  sentiment: 'News sentiment',
+  rsi_dev: 'RSI deviation',
+  macd_hist: 'MACD histogram',
+  rev5: '5-day reversal',
 }
 
 export const FACTOR_GLOSSARY: Record<FactorKey, MetricEntry> = {

@@ -17,11 +17,13 @@ import Link from 'next/link'
 
 import { GraphView, typeTone, type GraphEdge, type GraphNode } from '@/components/system/GraphView'
 import { Grid, Panel, Prose, Section, StateBlock, Strip, Value } from '@/components/system'
-import { ChartSkeleton, ObjectHeader, StripSkeleton } from '@/components/system/composition'
+import { ChartSkeleton, Segmented, StripSkeleton, Toolbar, ToolbarGroup } from '@/components/system/composition'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
+import { EDGE_LABELS } from '@/lib/knowledge'
 import { recordVisit } from '@/lib/research/history'
 import { readResource } from '@/lib/resource'
+import { sourceName } from '@/lib/sources'
 
 interface Analytics {
   nodes?: number
@@ -44,6 +46,26 @@ interface Workspace {
 }
 
 const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+/** A type key in plain words: `headquartered_in` → "Location", `company` → "Company". */
+const words = (key: string): string => {
+  const plain = key.replace(/_/g, ' ')
+  return plain.charAt(0).toUpperCase() + plain.slice(1)
+}
+const relationName = (type: string): string => EDGE_LABELS[type] ?? words(type)
+
+const HOPS = [
+  { value: '1', label: '1 hop' },
+  { value: '2', label: '2 hops' },
+  { value: '3', label: '3 hops' },
+]
+const CONFIDENCE = [
+  { value: '0', label: 'Any' },
+  { value: '0.5', label: '≥ 0.5' },
+  { value: '0.8', label: '≥ 0.8' },
+  { value: '0.9', label: '≥ 0.9' },
+]
+
 
 export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbol?: string }) {
   const [symbol, setSymbol] = useState(initialSymbol)
@@ -101,7 +123,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
 
   const nodeColumns: DataColumn<GraphNode>[] = useMemo(() => [
     {
-      key: 'label', header: 'Node', width: '30%', sort: (x) => x.label, text: (x) => `${x.label} ${x.description ?? ''}`,
+      key: 'label', header: 'Entity', width: '30%', sort: (x) => x.label, text: (x) => `${x.label} ${x.description ?? ''}`,
       render: (x) => (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 7, height: 7, background: typeTone(x.type, nodeTypes), flex: 'none' }} />
@@ -109,7 +131,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
         </span>
       ),
     },
-    { key: 'type', header: 'Type', width: '16%', sort: (x) => x.type, text: (x) => x.type, render: (x) => <span className="sys-meta sys-meta--strong">{x.type}</span> },
+    { key: 'type', header: 'Type', width: '16%', sort: (x) => x.type, text: (x) => words(x.type), render: (x) => <span className="sys-meta sys-meta--strong">{words(x.type)}</span> },
     { key: 'deg', header: 'Connections', numeric: true, sort: (x) => degree.get(x.id) ?? 0, render: (x) => <Value value={degree.get(x.id) ?? 0} kind="count" /> },
     { key: 'desc', header: 'Description', text: (x) => x.description ?? '', render: (x) => <span style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-muted)' }}>{x.description ?? '—'}</span> },
   ], [nodeTypes, degree])
@@ -118,13 +140,13 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
     const label = (id: string) => allNodes.find((x) => x.id === id)?.label ?? id
     return [
       { key: 'src', header: 'From', width: '22%', sort: (e) => label(e.source_id), text: (e) => label(e.source_id), render: (e) => <span className="sys-mono">{label(e.source_id)}</span> },
-      { key: 'type', header: 'Relationship', width: '18%', sort: (e) => e.type, text: (e) => e.type, render: (e) => <span className="sys-meta sys-meta--strong">{e.type}</span> },
+      { key: 'type', header: 'Relationship', width: '18%', sort: (e) => relationName(e.type), text: (e) => `${relationName(e.type)} ${e.type}`, render: (e) => <span className="sys-meta sys-meta--strong" title={e.type}>{relationName(e.type)}</span> },
       { key: 'tgt', header: 'To', width: '22%', sort: (e) => label(e.target_id), text: (e) => label(e.target_id), render: (e) => <span className="sys-mono">{label(e.target_id)}</span> },
       {
         key: 'conf', header: 'Confidence', unit: '0 to 1', numeric: true, sort: (e) => n(e.confidence),
-        render: (e) => <Value value={n(e.confidence)} digits={2} title="How strongly the provider asserts this relationship" />,
+        render: (e) => <Value value={n(e.confidence)} kind="share" digits={2} title="How strongly the provider asserts this relationship" />,
       },
-      { key: 'prov', header: 'Provider', width: '14%', sort: (e) => e.provider ?? null, text: (e) => e.provider ?? '', render: (e) => <span className="sys-meta sys-meta--strong">{e.provider ?? '—'}</span> },
+      { key: 'prov', header: 'Source', width: '14%', sort: (e) => e.provider ?? null, text: (e) => e.provider ?? '', render: (e) => <span className="sys-meta sys-meta--strong">{sourceName(e.provider) ?? '—'}</span> },
       { key: 'from', header: 'Valid from', optional: true, sort: (e) => e.valid_from ?? null, render: (e) => <span className="sys-meta">{e.valid_from ?? '—'}</span> },
       { key: 'to', header: 'Valid to', optional: true, sort: (e) => e.valid_to ?? null, render: (e) => <span className="sys-meta">{e.valid_to ?? 'open'}</span> },
       { key: 'obs', header: 'Observed', optional: true, sort: (e) => e.observed_at ?? null, render: (e) => <span className="sys-meta">{e.observed_at ?? '—'}</span> },
@@ -138,107 +160,76 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
 
   const a = data?.analytics ?? {}
 
+  const edgeType = edgeTypes.size === 1 ? [...edgeTypes][0] : ''
+
   return (
     <>
-      <Panel
-        title="Query"
-        actions={
-          <div style={{ display: 'flex', gap: 'var(--d-2)', alignItems: 'center', flexWrap: 'wrap' }}>
-            <form
-              onSubmit={(e) => { e.preventDefault(); setSymbol(query.trim().toUpperCase()); setSelected(null) }}
-              style={{ display: 'flex', gap: 'var(--d-1)' }}
-            >
-              <input
-                className="sys-input" value={query} onChange={(e) => setQuery(e.target.value)}
-                placeholder="symbol" aria-label="Root symbol" style={{ width: 96 }}
-              />
-              <button className="sys-btn" type="submit">Load</button>
-            </form>
-            <div className="sys-seg">
-              {[1, 2, 3].map((h) => (
-                <button key={h} className="sys-btn" aria-pressed={hops === h} onClick={() => setHops(h)}>{h} hop</button>
-              ))}
-            </div>
-            <div className="sys-seg">
-              {[0, 0.5, 0.8, 0.9].map((c) => (
-                <button key={c} className="sys-btn" aria-pressed={minConfidence === c} onClick={() => setMinConfidence(c)}>
-                  {c === 0 ? 'all' : `≥${c}`}
-                </button>
-              ))}
-            </div>
-          </div>
-        }
-      >
-        <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '86ch' }}>
-          Relationships are asserted by providers with a confidence and a validity
-          window. A claim at 0.5 from one source is not the same as one at 0.95
-          from three, so both travel with every edge and the confidence filter is
-          part of the query rather than a display option.
-        </p>
-      </Panel>
+      {error ? null : !data ? (
+        <StripSkeleton items={7} />
+      ) : allNodes.length ? (
+        <Strip metrics={[
+          { label: 'Entities', value: nodes.length, kind: 'count' },
+          { label: 'Relationships shown', value: edges.length, kind: 'count' },
+          { label: 'Relationships in all', value: allEdges.length, kind: 'count' },
+          { label: 'Density', value: n(a.density), kind: 'share' },
+          { label: 'Mean confidence', value: n(a.avg_confidence), kind: 'share' },
+          { label: 'Entity types', value: nodeTypes.length, kind: 'count' },
+          { label: 'Relationship types', value: availableEdgeTypes.length, kind: 'count' },
+        ]} />
+      ) : null}
+
+      {/* Confidence is part of the query rather than a display option: a claim
+          at 0.5 from one source is not the same as one at 0.95 from three. */}
+      <Toolbar>
+        <form
+          onSubmit={(e) => { e.preventDefault(); setSymbol(query.trim().toUpperCase()); setSelected(null) }}
+          style={{ display: 'flex', gap: 'var(--d-1)' }}
+        >
+          <input
+            className="sys-input" value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder="Ticker" aria-label="Root symbol" style={{ width: 96 }}
+          />
+          <button className="sys-btn" type="submit">Load</button>
+        </form>
+        <Segmented label="Hops from the company" options={HOPS} value={String(hops)} onChange={(v) => setHops(Number(v))} />
+        <ToolbarGroup label="Confidence">
+          <Segmented label="Minimum confidence" options={CONFIDENCE} value={String(minConfidence)} onChange={(v) => setMinConfidence(Number(v))} />
+        </ToolbarGroup>
+        {availableEdgeTypes.length ? (
+          <ToolbarGroup label="Relationship">
+            <Segmented
+              label="Relationship type"
+              options={[
+                { value: '', label: 'All' },
+                ...availableEdgeTypes.slice(0, 8).map((t) => ({ value: t, label: relationName(t), title: t })),
+              ]}
+              value={edgeType}
+              onChange={(v) => setEdgeTypes(v ? new Set([v]) : new Set())}
+            />
+          </ToolbarGroup>
+        ) : null}
+      </Toolbar>
 
       {error ? (
         <Panel title="Graph" state="unavailable">
           <StateBlock state="unavailable" title={`No graph for ${symbol}`} detail={`${readerError(error)}. Nothing is drawn in its place.`} />
         </Panel>
       ) : !data ? (
-        <>
-          <StripSkeleton items={7} />
-          <Panel title="Graph" state="waking"><ChartSkeleton height={340} /></Panel>
-        </>
+        <Panel title="Graph" state="waking"><ChartSkeleton height={340} /></Panel>
       ) : !allNodes.length ? (
         <Panel title="Graph" state="unavailable">
           <StateBlock state="unavailable" title={`No relationships recorded for ${symbol}`} detail={data.detail} />
         </Panel>
       ) : (
         <>
-          <ObjectHeader
-            glyph="◇"
-            name={symbol}
-            kind="relationship graph"
-            state="recorded"
-            detail={`${hops} hop${hops > 1 ? 's' : ''} · ${edges.length} of ${allEdges.length} edges shown`}
-            object={{ kind: 'security', id: symbol, label: symbol }}
-            facts={[
-              { label: 'Nodes', value: nodes.length, kind: 'count' },
-              { label: 'Edges', value: edges.length, kind: 'count' },
-              { label: 'Density', value: n(a.density), kind: 'share' },
-              { label: 'Mean confidence', value: n(a.avg_confidence), kind: 'share' },
-              { label: 'Node types', value: nodeTypes.length, kind: 'count' },
-            ]}
-            actions={
-              <Link href={`/company/${encodeURIComponent(symbol)}`} className="sys-btn">
-                Open security
-              </Link>
-            }
-          />
-
-          <Strip metrics={[
-        { label: 'Of total edges', value: allEdges.length, digits: 0, kind: 'count' },
-        { label: 'Relationship types', value: availableEdgeTypes.length, digits: 0, kind: 'count' },
-      ]} />
-
           <Panel
             title="Graph"
-            subtitle={`${symbol} · ${hops} hop${hops > 1 ? 's' : ''}`}
+            subtitle={`${symbol} · ${hops} hop${hops > 1 ? 's' : ''} · ${edges.length} of ${allEdges.length} relationships shown`}
             flush
             actions={
-              <div style={{ display: 'flex', gap: 'var(--d-1)', flexWrap: 'wrap', maxWidth: 520, justifyContent: 'flex-end' }}>
-                {availableEdgeTypes.slice(0, 8).map((t) => (
-                  <button
-                    key={t}
-                    className="sys-btn"
-                    aria-pressed={edgeTypes.has(t)}
-                    onClick={() => setEdgeTypes((prev) => {
-                      const next = new Set(prev)
-                      if (next.has(t)) next.delete(t)
-                      else next.add(t)
-                      return next
-                    })}
-                  >{t}</button>
-                ))}
-                {edgeTypes.size ? <button className="sys-btn" onClick={() => setEdgeTypes(new Set())}>all</button> : null}
-              </div>
+              <Link href={`/company/${encodeURIComponent(symbol)}`} className="sys-meta sys-meta--strong">
+                Open {symbol} →
+              </Link>
             }
           >
             <GraphView
@@ -258,27 +249,27 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
 
           {selected ? (
             <Panel
-              title="Node"
-              subtitle={selected.type}
+              title="Selected entity"
+              subtitle={words(selected.type)}
               state="recorded"
               actions={
                 selected.type === 'company' ? (
                   <Link
                     href={`/company/${encodeURIComponent(selected.id.split(':')[1] ?? '')}`}
-                    className="sys-btn"
+                    className="sys-meta sys-meta--strong"
                   >
-                    Open security
+                    Open company →
                   </Link>
                 ) : null
               }
             >
-              <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.5fr)' }}>
+              <Grid variant="halves">
                 <Section title="Identity">
                   <table className="sys-table sys-table--compact">
                     <tbody>
-                      <tr><td>Label</td><td className="num" style={{ textAlign: 'left' }}>{selected.label}</td></tr>
-                      <tr><td>Type</td><td className="num" style={{ textAlign: 'left' }}>{selected.type}</td></tr>
-                      <tr><td>Id</td><td className="num" style={{ textAlign: 'left', fontSize: 'var(--t-micro)', wordBreak: 'break-all' }}>{selected.id}</td></tr>
+                      <tr><td>Name</td><td>{selected.label}</td></tr>
+                      <tr><td>Type</td><td>{words(selected.type)}</td></tr>
+                      <tr><td>Id</td><td className="sys-mono" style={{ wordBreak: 'break-all' }}>{selected.id}</td></tr>
                       <tr><td>Connections</td><td className="num"><Value value={degree.get(selected.id) ?? 0} kind="count" /></td></tr>
                     </tbody>
                   </table>
@@ -288,50 +279,62 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                     {selected.description ?? 'No description recorded.'}
                   </Prose>
                 </Section>
-              </div>
+              </Grid>
 
               {selectedEdges.length ? (
-                <div style={{ marginTop: 'var(--d-3)' }}>
-                  <div className="sys-label" style={{ marginBottom: 'var(--d-1)' }}>Relationships</div>
-                  <table className="sys-table sys-table--compact">
-                    <tbody>
-                      {selectedEdges.map((e, i) => {
-                        const other = e.source_id === selected.id ? e.target_id : e.source_id
-                        const node = allNodes.find((x) => x.id === other)
-                        const outgoing = e.source_id === selected.id
-                        return (
-                          <tr key={`${e.source_id}-${e.target_id}-${i}`}>
-                            <td className="sys-meta" style={{ width: 22 }}>{outgoing ? '→' : '←'}</td>
-                            <td><span className="sys-meta sys-meta--strong">{e.type}</span></td>
-                            <td>
-                              <button
-                                className="sys-btn"
-                                style={{ textTransform: 'none', letterSpacing: 0, fontFamily: 'var(--font-num)' }}
-                                onClick={() => node && setSelected(node)}
-                              >
-                                {node?.label ?? other}
-                              </button>
-                            </td>
-                            <td className="num"><Value value={n(e.confidence)} digits={2} /></td>
-                            <td><span className="sys-meta sys-meta--strong">{e.provider ?? '—'}</span></td>
+                <div className="hairline-top" style={{ marginTop: 'var(--d-3)', paddingTop: 'var(--d-3)' }}>
+                  <Section title="Its relationships">
+                    <div className="sys-scroll-x">
+                      <table className="sys-table sys-table--compact">
+                        <thead>
+                          <tr>
+                            <th scope="col">Direction</th>
+                            <th scope="col">Relationship</th>
+                            <th scope="col">Entity</th>
+                            <th scope="col" className="num">Confidence</th>
+                            <th scope="col">Source</th>
                           </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
+                        </thead>
+                        <tbody>
+                          {selectedEdges.map((e, i) => {
+                            const other = e.source_id === selected.id ? e.target_id : e.source_id
+                            const node = allNodes.find((x) => x.id === other)
+                            const outgoing = e.source_id === selected.id
+                            return (
+                              <tr key={`${e.source_id}-${e.target_id}-${i}`}>
+                                <td className="sys-meta">{outgoing ? 'To' : 'From'}</td>
+                                <td><span className="sys-meta sys-meta--strong" title={e.type}>{relationName(e.type)}</span></td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="sys-btn sys-btn--ghost sys-btn--xs"
+                                    onClick={() => node && setSelected(node)}
+                                  >
+                                    {node?.label ?? other}
+                                  </button>
+                                </td>
+                                <td className="num"><Value value={n(e.confidence)} kind="share" digits={2} /></td>
+                                <td><span className="sys-meta sys-meta--strong">{sourceName(e.provider) ?? '—'}</span></td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </Section>
                 </div>
               ) : null}
             </Panel>
           ) : (
-            <Panel title="Node">
-              <StateBlock state="unknown" title="No node selected" detail="Choose a node in the graph or a row below to see what it connects to." />
+            <Panel title="Selected entity">
+              <p className="sys-empty">Choose an entity in the graph or a row below to see what it connects to.</p>
             </Panel>
           )}
 
-          <Panel title="Nodes" subtitle={`${nodes.length} in view`} flush>
+          <Panel title="Entities" subtitle={`${nodes.length} in view`} flush>
             <DataTable
               columns={nodeColumns} rows={nodes} rowKey={(x) => x.id}
-              density="compact" filterPlaceholder="Filter nodes"
+              density="compact" filterPlaceholder="Filter entities"
               initialSort={{ key: 'deg', direction: 'desc' }}
               selectedKey={selected?.id}
               onSelect={(x) => setSelected(x)}
@@ -349,14 +352,17 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
 
           <Grid variant="halves">
             {a.node_types ? (
-              <Panel title="Node types">
+              <Panel title="Entity types" flush>
                 <table className="sys-table sys-table--compact">
+                  <thead>
+                    <tr><th scope="col">Type</th><th scope="col" className="num">Entities</th></tr>
+                  </thead>
                   <tbody>
                     {Object.entries(a.node_types).sort((x, y) => y[1] - x[1]).map(([t, c]) => (
                       <tr key={t}>
                         <td>
                           <span style={{ display: 'inline-block', width: 7, height: 7, background: typeTone(t, nodeTypes), marginRight: 6 }} />
-                          {t}
+                          {words(t)}
                         </td>
                         <td className="num"><Value value={c} kind="count" /></td>
                       </tr>
@@ -366,26 +372,32 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
               </Panel>
             ) : null}
             {a.edge_types ? (
-              <Panel title="Relationship types">
+              <Panel title="Relationship types" flush>
                 <table className="sys-table sys-table--compact">
+                  <thead>
+                    <tr><th scope="col">Relationship</th><th scope="col" className="num">Count</th></tr>
+                  </thead>
                   <tbody>
                     {Object.entries(a.edge_types).sort((x, y) => y[1] - x[1]).map(([t, c]) => (
-                      <tr key={t}><td>{t}</td><td className="num"><Value value={c} kind="count" /></td></tr>
+                      <tr key={t}><td title={t}>{relationName(t)}</td><td className="num"><Value value={c} kind="count" /></td></tr>
                     ))}
                   </tbody>
                 </table>
               </Panel>
             ) : null}
             {a.provider_coverage ? (
-              <Panel title="Provider coverage" subtitle="who asserted what">
+              <Panel title="Sources" subtitle="Who asserted what" flush>
                 <table className="sys-table sys-table--compact">
+                  <thead>
+                    <tr><th scope="col">Source</th><th scope="col" className="num">Relationships</th></tr>
+                  </thead>
                   <tbody>
                     {Object.entries(a.provider_coverage).sort((x, y) => y[1] - x[1]).map(([t, c]) => (
                       <tr key={t}><td>{t}</td><td className="num"><Value value={c} kind="count" /></td></tr>
                     ))}
                   </tbody>
                 </table>
-                <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-micro)', color: 'var(--ink-faint)', lineHeight: 'var(--lh-body)' }}>
+                <p className="u-meta" style={{ margin: 0, padding: 'var(--d-2) var(--d-3)', borderTop: '1px solid var(--rule)' }}>
                   Every relationship here is a provider&apos;s assertion, not a
                   measurement. The provider is named on each edge for that reason.
                 </p>

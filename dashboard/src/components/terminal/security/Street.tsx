@@ -42,6 +42,7 @@ import { EmptyLine, Inspectable, Panel, Prose, StateBlock, Value } from '@/compo
 import { readerError } from '@/lib/failure'
 import { fetchResearch } from '@/lib/research-cache'
 import { format } from '@/lib/quantity'
+import { sourceName } from '@/lib/sources'
 
 interface Reading {
   target_mean?: number | null
@@ -131,14 +132,14 @@ export default function Street({ symbol }: { symbol: string }) {
   const settled = answer?.for === symbol ? answer : null
   if (!settled) {
     return (
-      <Panel title="Street" subtitle="what the sell side says" state="waking">
+      <Panel title="Street" subtitle="What Wall Street analysts say" state="waking">
         <StateBlock state="waking" title="Reading analyst coverage" />
       </Panel>
     )
   }
   if ('error' in settled) {
     return (
-      <Panel title="Street" subtitle="what the sell side says" state="unavailable">
+      <Panel title="Street" subtitle="What Wall Street analysts say" state="unavailable">
         <StateBlock
           state="unavailable"
           title="Analyst coverage could not be read"
@@ -180,14 +181,14 @@ export default function Street({ symbol }: { symbol: string }) {
     && targets.analyst_count !== recs.analysts
 
   return (
-    <Panel title="Street" subtitle="what the sell side says — two vendors, two panels" flush>
+    <Panel title="Street" subtitle="What Wall Street analysts say, from two sources" flush>
 
       {targets && typeof mean === 'number' ? (
         <div className="st__block">
           <div className="mkt__range-head">
             <span className="sys-label">Price targets</span>
             <span className="sys-meta">
-              {targets.analyst_count ?? '—'} analysts · {targets.source ?? 'vendor'}
+              {targets.analyst_count ?? '—'} analysts · {sourceName(targets.source) ?? 'vendor'}
             </span>
           </div>
           {meanAt !== null && typeof lo === 'number' && typeof hi === 'number' ? (
@@ -262,7 +263,7 @@ export default function Street({ symbol }: { symbol: string }) {
             </span>
           </div>
           <div className="sys-scroll-x">
-            <table className="sys-table sys-table--compact st">
+            <table className="sys-table st">
               <thead>
                 <tr>
                   <th scope="col">Rating</th>
@@ -365,14 +366,16 @@ export default function Street({ symbol }: { symbol: string }) {
       ) : null}
 
       {panelsDiffer ? (
-        <Prose size="fine">
-          The two vendors count different numbers of analysts —{' '}
-          {targets?.analyst_count} for the price targets and {recs?.analysts} for
-          the ratings. Neither is wrong: each polls its own panel, so the two
-          blocks describe different populations and are not reconciled against
-          one another. A single &ldquo;analysts covering&rdquo; figure here
-          would have to discard one of them.
-        </Prose>
+        <div className="sys-panel-body">
+          <Prose size="fine">
+            The two vendors count different numbers of analysts —{' '}
+            {targets?.analyst_count} for the price targets and {recs?.analysts} for
+            the ratings. Neither is wrong: each polls its own panel, so the two
+            blocks describe different populations and are not reconciled against
+            one another. A single &ldquo;analysts covering&rdquo; figure here
+            would have to discard one of them.
+          </Prose>
+        </div>
       ) : null}
     </Panel>
   )

@@ -150,7 +150,7 @@ export default function ExperienceChooser({ onChosen }: { onChosen?: () => void 
   return (
     <main id="main" className="xc">
       <div className="xc__inner">
-        <p className="xc__brand">OMNISIGNAL</p>
+        <p className="xc__brand">OmniSignal</p>
         <h1 className="xc__title">How much detail would you like to see?</h1>
         <p className="xc__sub">
           Every mode gives you the same analysis. They differ in how much of the working

@@ -18,7 +18,9 @@
 
 import { useEffect, useState } from 'react'
 
-import { EmptyLine, Panel, Prose, StateBlock, Strip } from '@/components/system'
+import { Panel, Prose, StateBlock, Strip } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
+import { SignalWord } from '@/components/ui/DataMarks'
 import {
   DISCLAIMER, explainCompleteness, explainConfidence, explainRisk,
   reasons, signalBoundary, signalSentence, whatCouldChange, whyNotStronger,
@@ -30,7 +32,6 @@ import EvidenceHealth from '@/components/evidence/EvidenceHealth'
 import ResearchHistory from '@/components/research/ResearchHistory'
 import { DecisionQualityLine } from '@/components/research/DecisionQualityBadge'
 import { fetchAnalysis, normalizeAnalysis } from '@/lib/api'
-import { signalTone } from '@/lib/explore'
 import type { Analysis } from '@/lib/types'
 
 const dash = '—'
@@ -57,7 +58,7 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
   }, [ticker])
 
   if (load.kind === 'loading') {
-    return <StateBlock state="waking" title={`Analyzing ${ticker}`} detail="providers, factors, macro" />
+    return <StateBlock state="waking" title={`Analyzing ${ticker}`} detail="Prices, fundamentals, news and the economy" />
   }
   if (load.kind === 'error') {
     return <StateBlock state="unavailable" title={`${ticker} could not be analyzed`} detail={load.detail} />
@@ -66,7 +67,7 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
   const a = load.analysis
   const quant = a.quant
   const { positive, cautious } = reasons(quant?.factors, 3)
-  const changes = whatCouldChange(quant?.factors, a.verdict)
+  const changes = whatCouldChange(quant?.factors, a.riskAdjusted)
   const boundary = signalBoundary(quant?.factors, quant?.rawScore ?? null)
   const notStronger = whyNotStronger(boundary)
   const completeness = quant?.dataCompleteness ?? null
@@ -81,38 +82,37 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
 
   return (
     <>
-      <Panel title={a.companyName || ticker} subtitle={a.sector ?? undefined}>
-        <Strip
-          metrics={[
-            { label: 'Ticker', value: a.ticker },
-            { label: 'Price', value: a.price === null ? dash : `$${a.price.toFixed(2)}` },
-            // return5d arrives as a fraction; scaled once, here, because no
-            // formatter in this product multiplies. Null stays null — a
-            // return we could not compute is not a return of zero.
-            {
-              label: '5-session return',
-              value: a.return5d === null ? null : a.return5d * 100,
-              kind: 'percent',
-            },
-            { label: 'Sector', value: a.sector ?? dash },
-          ]}
-        />
-      </Panel>
+      {/* The page's figures, first: the ticker is the page title, so the
+          strip names the company instead of repeating it. */}
+      <Strip
+        metrics={[
+          { label: 'Company', value: a.companyName || ticker },
+          { label: 'Price', value: a.price === null ? dash : `$${a.price.toFixed(2)}` },
+          // return5d arrives as a fraction; scaled once, here, because no
+          // formatter in this product multiplies. Null stays null — a
+          // return we could not compute is not a return of zero.
+          {
+            label: '5-session return',
+            value: a.return5d === null ? null : a.return5d * 100,
+            kind: 'percent',
+            digits: 2,
+          },
+          { label: 'Sector', value: a.sector ?? dash },
+        ]}
+      />
 
       <Panel title="What OmniSignal currently thinks">
         <p className="bg__verdict">
-          <span className="xp__signal" data-tone={signalTone(a.verdict)}>
-            {a.verdict ?? dash}
-          </span>
+          <SignalWord signal={a.riskAdjusted} />
         </p>
-        <Prose>{signalSentence(a.verdict)}</Prose>
+        <Prose>{signalSentence(a.riskAdjusted)}</Prose>
         <DecisionQualityLine quality={a.decisionQuality} />
         <Prose>{DISCLAIMER}</Prose>
 
         <Strip
           metrics={[
             { label: 'Analysis confidence', value: confidence, kind: 'count' },
-            { label: 'Risk level', value: a.riskLevel ?? dash },
+            { label: 'Risk level', value: a.riskLevel ? plainWords(a.riskLevel) : dash },
             { label: 'Risk score', value: riskScore, kind: 'count' },
             { label: 'Data coverage', value: completeness === null ? dash
               : `${Math.round(completeness * 100)}%` },
@@ -120,17 +120,15 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
         />
       </Panel>
 
-      <Panel title="How confident, and how risky">
+      <Panel title="Confidence and risk">
         <Prose>{explainConfidence(confidence)}</Prose>
         <Prose>{explainRisk(a.riskLevel, riskScore)}</Prose>
         <Prose>{explainCompleteness(completeness)}</Prose>
       </Panel>
 
-      <Panel title="Why the model likes it">
+      <Panel title="What the model likes">
         {positive.length === 0 ? (
-          <EmptyLine label="No supporting factors">
-            No factor is currently contributing positively to this score.
-          </EmptyLine>
+          <p className="sys-empty">No factor is currently contributing positively to this score.</p>
         ) : (
           <ul className="bg__reasons">
             {positive.map((r) => (
@@ -145,9 +143,7 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
 
       <Panel title="What makes us cautious">
         {cautious.length === 0 ? (
-          <EmptyLine label="No opposing factors">
-            No factor is currently contributing negatively to this score.
-          </EmptyLine>
+          <p className="sys-empty">No factor is currently contributing negatively to this score.</p>
         ) : (
           <ul className="bg__reasons">
             {cautious.map((r) => (
@@ -161,7 +157,7 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
       </Panel>
 
       {notStronger || boundary?.next ? (
-        <Panel title="Why isn't this signal stronger?">
+        <Panel title="Why not stronger">
           {notStronger ? <Prose>{notStronger}</Prose> : null}
           {boundary?.next ? (
             <Prose size="fine">
@@ -172,7 +168,7 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
         </Panel>
       ) : null}
 
-      <Panel title="What could change the signal">
+      <Panel title="What could change it">
         <Prose>
           Derived from the factors currently carrying the conclusion. Nothing
           here predicts an event — it names what would have to move.
@@ -185,7 +181,7 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
       </Panel>
 
       {a.ai?.executiveSummary ? (
-        <Panel title="In plain words" subtitle="generated from the validated evidence">
+        <Panel title="In plain words" subtitle="Generated from the validated evidence">
           <Prose>{a.ai.executiveSummary}</Prose>
           <Prose>
             Written by a language model from the numbers above. It explains the
@@ -215,7 +211,7 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
       <Panel title="Where this came from">
         <Prose>
           {a.macro?.status
-            ? `Macro regime: ${a.macro.status}.`
+            ? `Macro regime: ${plainWords(a.macro.status).toLowerCase()}.`
             : 'Macro regime could not be read for this run.'}
           {' '}
           {explainCompleteness(completeness)}

@@ -30,6 +30,7 @@
 
 import { EmptyLine, Prose, Status, type ResearchState } from '@/components/system'
 import { useDrawerFocus } from '@/components/system/useDrawerFocus'
+import { sourceName } from '@/lib/sources'
 
 export interface EvidenceRecord {
   evidence_id: string
@@ -110,7 +111,7 @@ function Record({ record }: { record: EvidenceRecord }) {
           </tr>
           <tr>
             <th scope="row">Source</th>
-            <td>{record.provider} · {record.capability}</td>
+            <td>{sourceName(record.provider)} · {record.capability.replace(/_/g, ' ')}</td>
           </tr>
           <tr>
             {/* Two rows, never one. When the world was in this state. */}
@@ -190,7 +191,7 @@ export default function ClaimInspector({
 
           {dangling.length ? (
             <div className="ci__dangling">
-              <Status state="unavailable" label="UNRESOLVED" />
+              <Status state="unavailable" label="Unresolved" />
               <Prose>
                 {dangling.length === 1 ? 'This handle was cited but ' : 'These handles were cited but '}
                 did not arrive in the run: {dangling.map((id) => <code key={id}>{id}</code>).reduce<React.ReactNode[]>(

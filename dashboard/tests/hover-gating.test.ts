@@ -53,18 +53,23 @@ test('keyboard focus keeps the movement a hover is gated away from', () => {
   const focusMoves = (selector: string) => RULES.some((rule) =>
     !hoverGated(rule) && !isHoverRule(rule) && movement(rule).length > 0
     && rule.selector.split(',').some((part) => part.trim().startsWith(selector) && /:focus(-visible|-within)/.test(part)))
-  for (const base of ['.ws-resume', '.ws-card', '.pick::after', '.sys-btn--go']) {
+  // Sessions' resume block and rows no longer move on hover at all, so they
+  // have no movement for keyboard focus to keep; nor does the arrow button,
+  // which went with the uniformity pass (one button, no growing arrow).
+  for (const base of ['.pick::after']) {
     const probe = base.endsWith('::after') ? base.replace('::after', '') : base
     assert.ok(focusMoves(probe), `${base} lost its keyboard equivalent`)
   }
 })
 
 test('reduced motion still switches the gated movement off', () => {
-  // The catch-all (`transition-duration: 0.01ms`) stops the animation; the one
-  // transform that is positioned rather than animated is also reset explicitly.
-  const cmarkReset = RULES.some((rule) =>
+  // The catch-all stops every animation and transition under reduced motion.
+  // (The one positioned hover transform it also had to reset, the lift on the
+  // suggested watchlists' company marks, went when those cards became a plain
+  // table.)
+  const catchAll = (prop: string) => RULES.some((rule) =>
     rule.context.some((c) => c.includes('prefers-reduced-motion'))
-    && /\.panel:hover \.sugg-marks \.cmark/.test(rule.selector)
-    && rule.decls.some(([p, v]) => p === 'transform' && v === 'none'))
-  assert.ok(cmarkReset, 'the suggestion marks keep their lift under reduced motion')
+    && rule.decls.some(([p, v]) => p === prop && v.startsWith('0.01ms')))
+  assert.ok(catchAll('animation-duration'), 'reduced motion no longer stops animations')
+  assert.ok(catchAll('transition-duration'), 'reduced motion no longer stops transitions')
 })

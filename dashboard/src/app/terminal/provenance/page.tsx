@@ -24,10 +24,6 @@ export default async function ProvenancePage({
     <Workbench
       title="Provenance"
       subtitle={`${label} · ${model}`}
-      rail={[
-        { label: 'Chain', state: 'recorded', detail: 'from artifact' },
-        { label: 'Sources', state: 'recorded', detail: 'checksummed partitions' },
-      ]}
       context={
         <>
           <Panel title="What this answers">

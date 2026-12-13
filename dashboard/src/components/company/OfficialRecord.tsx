@@ -59,10 +59,10 @@ function Federal({ s, registrant }: { s: FederalSection; registrant: string }) {
   const docs = s.documents ?? []
   return (
     <div className="or-sec">
-      <h3 className="or-sec__title">
+      <p className="or-sec__title">
         Federal Register
         <span>documents federal agencies published that name {registrant}</span>
-      </h3>
+      </p>
       {s.status === 'ok' ? (
         <>
           <ol className="or-docs">
@@ -102,10 +102,10 @@ function Trials({ s, core }: { s: TrialSection; core: string }) {
   const share = active && late !== null ? Math.min(100, (late / active) * 100) : null
   return (
     <div className="or-sec">
-      <h3 className="or-sec__title">
+      <p className="or-sec__title">
         Clinical trials
         <span>active studies {core} leads as sponsor · ClinicalTrials.gov</span>
-      </h3>
+      </p>
       {s.status === 'ok' ? (
         <>
           <div className="or-figures">
@@ -152,10 +152,10 @@ function Recalls({ drug, device, core }: { drug: RecallSection; device: RecallSe
   const missing = [drug, device].find((s) => s.status === 'unavailable' || s.status === 'not_configured')
   return (
     <div className="or-sec">
-      <h3 className="or-sec__title">
+      <p className="or-sec__title">
         FDA enforcement reports
         <span>recalls where {core} is the recalling firm · openFDA</span>
-      </h3>
+      </p>
       {answered.length ? (
         <div className="or-figures">
           {drug.status === 'ok' || drug.status === 'empty' ? (
@@ -213,7 +213,7 @@ export default function OfficialRecord({ symbol }: { symbol: string }) {
   return (
     <Panel
       title="Official record"
-      subtitle="agency documents, recalls and trials — context to read, never an input to the signal"
+      subtitle="Agency documents, recalls and trials. Background reading, never part of the signal."
     >
       {!current ? (
         <StateBlock state="waking" title="Reading the official record" />

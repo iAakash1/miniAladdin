@@ -27,12 +27,14 @@
 
 import { useState, type ReactNode } from 'react'
 
-import { Prose, Status, Value } from '@/components/system'
+import { Panel, Prose, Status, Value } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
 import {
   placeOrder, previewOrder,
   type OrderIntent, type OrderPreview, type PaperOrder,
 } from '@/lib/paper'
 import { recordThesis } from '@/lib/thesis'
+import { sourceName } from '@/lib/sources'
 
 type Stage =
   | { at: 'intent' }
@@ -95,109 +97,111 @@ export default function OrderTicket({
   }
 
   return (
-    <section className="ticket" aria-label={`Paper order for ${symbol}`}>
-      <header className="ticket__head">
-        <h3 className="ticket__title">
-          {side === 'buy' ? 'Buy' : 'Sell'} {symbol}
-        </h3>
-        <Status state="paper" label="paper order" />
-        <button type="button" className="sys-btn sys-btn--micro ticket__close" onClick={onClose}>
-          Close
-        </button>
-      </header>
-
-      {stage.at === 'placed' ? (
-        <Placed order={stage.order} symbol={symbol} hadThesis={Boolean(thesis.trim())} />
-      ) : stage.at === 'failed' ? (
-        <div className="ticket__body">
-          <Status state="unavailable" label="NOT PLACED" />
-          <Prose size="tight">{stage.reason}</Prose>
-          <div className="ticket__acts">
-            <button type="button" className="sys-btn" onClick={() => setStage({ at: 'intent' })}>
-              Back to the ticket
+    <section aria-label={`Paper order for ${symbol}`}>
+      <Panel
+        title={`${side === 'buy' ? 'Buy' : 'Sell'} ${symbol}`}
+        actions={
+          <>
+            <Status state="paper" label="paper order" />
+            <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={onClose}>
+              Close
             </button>
+          </>
+        }
+      >
+        {stage.at === 'placed' ? (
+          <Placed order={stage.order} symbol={symbol} hadThesis={Boolean(thesis.trim())} />
+        ) : stage.at === 'failed' ? (
+          <div className="ticket__body">
+            <Status state="unavailable" label="Not placed" />
+            <Prose size="tight">{stage.reason}</Prose>
+            <div className="ticket__acts">
+              <button type="button" className="sys-btn" onClick={() => setStage({ at: 'intent' })}>
+                Back to the ticket
+              </button>
+            </div>
           </div>
-        </div>
-      ) : stage.at === 'preview' || stage.at === 'placing' ? (
-        <Review
-          preview={stage.preview}
-          symbol={symbol}
-          placing={stage.at === 'placing'}
-          thesis={thesis.trim()}
-          onBack={() => setStage({ at: 'intent' })}
-          onPlace={() => place(stage.preview)}
-        />
-      ) : (
-        <div className="ticket__body">
-          <div className="ticket__fields">
-            <label className="ticket__field">
-              <span className="k">Side</span>
-              <select
-                className="sys-input" value={side}
-                onChange={(e) => setSide(e.target.value as 'buy' | 'sell')}
-              >
-                <option value="buy">Buy</option>
-                <option value="sell">Sell</option>
-              </select>
-            </label>
-
-            <label className="ticket__field">
-              <span className="k">Quantity</span>
-              <input
-                className="sys-input" type="number" min="0" step="any"
-                value={qty} onChange={(e) => setQty(e.target.value)}
-                inputMode="decimal"
-              />
-            </label>
-
-            <label className="ticket__field">
-              <span className="k">Order type</span>
-              <select
-                className="sys-input" value={orderType}
-                onChange={(e) => setOrderType(e.target.value as 'market' | 'limit')}
-              >
-                <option value="market">Market</option>
-                <option value="limit">Limit</option>
-              </select>
-            </label>
-
-            {orderType === 'limit' ? (
+        ) : stage.at === 'preview' || stage.at === 'placing' ? (
+          <Review
+            preview={stage.preview}
+            symbol={symbol}
+            placing={stage.at === 'placing'}
+            thesis={thesis.trim()}
+            onBack={() => setStage({ at: 'intent' })}
+            onPlace={() => place(stage.preview)}
+          />
+        ) : (
+          <div className="ticket__body">
+            <div className="ticket__fields">
               <label className="ticket__field">
-                <span className="k">Limit price</span>
+                <span className="k">Side</span>
+                <select
+                  className="sys-input" value={side}
+                  onChange={(e) => setSide(e.target.value as 'buy' | 'sell')}
+                >
+                  <option value="buy">Buy</option>
+                  <option value="sell">Sell</option>
+                </select>
+              </label>
+
+              <label className="ticket__field">
+                <span className="k">Quantity</span>
                 <input
                   className="sys-input" type="number" min="0" step="any"
-                  value={limitPrice} onChange={(e) => setLimitPrice(e.target.value)}
+                  value={qty} onChange={(e) => setQty(e.target.value)}
                   inputMode="decimal"
                 />
               </label>
-            ) : null}
 
-            <label className="ticket__field ticket__field--wide">
-              <span className="k">Thesis <span className="opt">optional</span></span>
-              <textarea
-                className="sys-input ticket__thesis" rows={2}
-                placeholder="Why this trade? Recorded with the order so it can be reviewed later."
-                value={thesis} onChange={(e) => setThesis(e.target.value)}
-              />
-            </label>
+              <label className="ticket__field">
+                <span className="k">Order type</span>
+                <select
+                  className="sys-input" value={orderType}
+                  onChange={(e) => setOrderType(e.target.value as 'market' | 'limit')}
+                >
+                  <option value="market">Market</option>
+                  <option value="limit">Limit</option>
+                </select>
+              </label>
+
+              {orderType === 'limit' ? (
+                <label className="ticket__field">
+                  <span className="k">Limit price</span>
+                  <input
+                    className="sys-input" type="number" min="0" step="any"
+                    value={limitPrice} onChange={(e) => setLimitPrice(e.target.value)}
+                    inputMode="decimal"
+                  />
+                </label>
+              ) : null}
+
+              <label className="ticket__field ticket__field--wide">
+                <span className="k">Thesis <span className="opt">optional</span></span>
+                <textarea
+                  className="sys-input ticket__thesis" rows={2}
+                  placeholder="Why this trade? Recorded with the order so it can be reviewed later."
+                  value={thesis} onChange={(e) => setThesis(e.target.value)}
+                />
+              </label>
+            </div>
+
+            <p className="ticket__tif">
+              Time in force is <strong>day</strong>. Orders reach Alpaca&apos;s paper
+              environment and settle nothing.
+            </p>
+
+            <div className="ticket__acts">
+              <button
+                type="button" className="sys-btn sys-btn--primary sys-btn--lg"
+                onClick={review}
+                disabled={stage.at === 'previewing' || !qty || Number(qty) <= 0}
+              >
+                {stage.at === 'previewing' ? 'Checking…' : 'Review order'}
+              </button>
+            </div>
           </div>
-
-          <p className="ticket__tif">
-            Time in force is <strong>day</strong>. Orders reach Alpaca&apos;s paper
-            environment and settle nothing.
-          </p>
-
-          <div className="ticket__acts">
-            <button
-              type="button" className="sys-btn sys-btn--primary"
-              onClick={review}
-              disabled={stage.at === 'previewing' || !qty || Number(qty) <= 0}
-            >
-              {stage.at === 'previewing' ? 'Checking…' : 'Review order'}
-            </button>
-          </div>
-        </div>
-      )}
+        )}
+      </Panel>
     </section>
   )
 }
@@ -217,11 +221,11 @@ export function Review({
   return (
     <div className="ticket__body">
       <div className="ticket__summary">
-        <span className="ticket__verb">{preview.side.toUpperCase()}</span>
+        <span className="ticket__verb">{plainWords(preview.side)}</span>
         <span className="ticket__qty">{preview.qty}</span>
         <span className="ticket__sym">{symbol}</span>
         <span className="ticket__meta">
-          {preview.order_type} · {preview.time_in_force}
+          {plainWords(preview.order_type)} order · {preview.time_in_force === 'gtc' ? 'until cancelled' : preview.time_in_force === 'day' ? 'today only' : preview.time_in_force}
         </span>
       </div>
 
@@ -234,12 +238,12 @@ export function Review({
       {/* Never dropped. The number above is an estimate and this says why. */}
       <p className="ticket__basis">
         {preview.estimate.basis}
-        {preview.estimate.source ? ` · via ${preview.estimate.source}` : ''}
+        {preview.estimate.source ? ` · via ${sourceName(preview.estimate.source)}` : ''}
       </p>
 
       {preview.problems.length ? (
         <div className="ticket__problems">
-          <Status state="blocked" label="CANNOT BE PLACED" />
+          <Status state="blocked" label="Cannot be placed" />
           <ul>
             {preview.problems.map((p) => <li key={p}>{p}</li>)}
           </ul>
@@ -268,7 +272,7 @@ export function Review({
           Back
         </button>
         <button
-          type="button" className="sys-btn sys-btn--primary"
+          type="button" className="sys-btn sys-btn--primary sys-btn--lg"
           onClick={onPlace} disabled={!preview.ok || placing}
         >
           {placing ? 'Placing…' : 'Confirm paper order'}
@@ -298,7 +302,7 @@ export function Placed({
   return (
     <div className="ticket__body">
       <div className="ticket__summary">
-        <span className="ticket__verb">{(order.side ?? '').toUpperCase()}</span>
+        <span className="ticket__verb">{plainWords(order.side ?? '')}</span>
         <span className="ticket__qty">{order.qty ?? '—'}</span>
         <span className="ticket__sym">{symbol}</span>
       </div>
@@ -309,7 +313,7 @@ export function Placed({
           {/* The broker's own word. An accepted order is not a filled one, and
               this does not upgrade it to filled because a market order
               probably filled. */}
-          <dd>{(order.status ?? 'unknown').replace(/_/g, ' ').toUpperCase()}</dd>
+          <dd>{plainWords(order.status ?? 'unknown')}</dd>
         </div>
         <div><dt>Filled</dt><dd>{order.filled_qty ?? '0'} of {order.qty ?? '—'}</dd></div>
         <div>

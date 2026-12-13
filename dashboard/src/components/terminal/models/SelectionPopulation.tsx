@@ -90,7 +90,7 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
           <span className="sys-mono">{r.model_id}</span>
           {/* Marked, never hidden. A model that cannot beat the historical mean
               has not shown anything, and the mean has to be visible to say so. */}
-          {r.kind === 'baseline' ? <Status state="recorded" label="BASELINE" /> : null}
+          {r.kind === 'baseline' ? <Status state="recorded" label="baseline" /> : null}
         </span>
       ),
     },
@@ -117,7 +117,7 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
 
   if (error) {
     return (
-      <Panel title="The population this was selected from" state="unavailable">
+      <Panel title="Experiments on this label" state="unavailable">
         <StateBlock
           state="unavailable"
           title="The label report could not be read"
@@ -129,7 +129,7 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
   if (!data) return null
   if (data.status !== 'available') {
     return (
-      <Panel title="The population this was selected from" state="unavailable">
+      <Panel title="Experiments on this label" state="unavailable">
         <StateBlock
           state="unavailable"
           title={`Nothing was evaluated for ${label}`}
@@ -152,11 +152,9 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
   return (
     <>
       <Panel
-        title="The population this was selected from"
-        subtitle={data.label}
+        title="Experiments on this label"
+        subtitle={`${data.label} · the spread the best result was picked from`}
         state="recorded"
-        badge={`${models.length} MODELS · NOTHING FILTERED`}
-        badgeTone="muted"
       >
         {dist ? (
           <>
@@ -189,7 +187,7 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
         )}
 
         {pbo?.pbo != null ? (
-          <div style={{ marginTop: 'var(--d-4)' }}>
+          <div style={{ marginTop: 'var(--d-3)' }}>
             <Strip metrics={[
               { label: 'Overfitting probability', value: pbo.pbo, kind: 'probability' },
               { label: 'Configurations', value: pbo.configurations ?? null, kind: 'count' },
@@ -200,17 +198,14 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
         ) : null}
       </Panel>
 
-      <Panel title="Every model, losers included" state="recorded">
-        <Prose size="tight">
-          Sorted by information coefficient, filtered by nothing. The baselines
-          are in the same table as the learned models on purpose — a leaderboard
-          read on its own is an argument for its own top row.
-        </Prose>
+      {/* Baselines share the table with the learned models on purpose: a
+          leaderboard read on its own is an argument for its own top row. */}
+      <Panel title="Every model" subtitle={`${models.length} models, baselines included, nothing filtered`} state="recorded" flush>
         <DataTable
           columns={columns}
           rows={models}
           rowKey={(r) => r.model_id}
-          density="compact"
+          density="normal"
           initialSort={{ key: 'ic', direction: 'desc' }}
           focusKey={(r) => r.model_id}
         />

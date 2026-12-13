@@ -49,18 +49,18 @@ const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFini
  * disagree with itself.
  */
 const FIELDS: CompareField[] = [
-  { key: 'mean_ic', label: 'mean_ic', unit: 'rank corr.', group: 'Signal', kind: 'ic', value: (r) => n(r.mean_ic) },
-  { key: 'ic_t_stat', label: 'ic_t_stat', unit: 'Newey-West', group: 'Signal', kind: 'tstat', value: (r) => n(r.ic_t_stat) },
-  { key: 'fold_ic_positive_rate', label: 'fold_ic_positive_rate', group: 'Signal', kind: 'share', direction: 'higher-better', value: (r) => n(r.fold_ic_positive_rate) },
-  { key: 'net_sharpe', label: 'net_sharpe', unit: 'after costs', group: 'Portfolio', kind: 'sharpe', value: (r) => n(r.net_sharpe) },
-  { key: 'net_cagr', label: 'net_cagr', group: 'Portfolio', kind: 'return', value: (r) => n(r.net_cagr) },
-  { key: 'max_drawdown', label: 'max_drawdown', group: 'Portfolio', kind: 'drawdown', value: (r) => n(r.max_drawdown) },
+  { key: 'mean_ic', label: 'Mean IC', unit: 'rank corr.', group: 'Signal', kind: 'ic', value: (r) => n(r.mean_ic) },
+  { key: 'ic_t_stat', label: 'IC t-stat', unit: 'Newey-West', group: 'Signal', kind: 'tstat', value: (r) => n(r.ic_t_stat) },
+  { key: 'fold_ic_positive_rate', label: 'Folds positive', group: 'Signal', kind: 'share', direction: 'higher-better', value: (r) => n(r.fold_ic_positive_rate) },
+  { key: 'net_sharpe', label: 'Net Sharpe', unit: 'after costs', group: 'Portfolio', kind: 'sharpe', value: (r) => n(r.net_sharpe) },
+  { key: 'net_cagr', label: 'Net CAGR', group: 'Portfolio', kind: 'return', value: (r) => n(r.net_cagr) },
+  { key: 'max_drawdown', label: 'Max drawdown', group: 'Portfolio', kind: 'drawdown', value: (r) => n(r.max_drawdown) },
   // Turnover has no better end without knowing the strategy, and its kind
   // agrees, so nothing is declared here.
-  { key: 'annualised_turnover', label: 'annualised_turnover', unit: 'one-way', group: 'Implementation', kind: 'multiple', value: (r) => n(r.annualised_turnover) },
+  { key: 'annualised_turnover', label: 'Turnover', unit: 'ann. one-way', group: 'Implementation', kind: 'multiple', value: (r) => n(r.annualised_turnover) },
   // A proportion has no inherent direction; in this role a smaller share of
   // gross eaten by cost is unambiguously better, so the field says so.
-  { key: 'cost_share_of_gross', label: 'cost_share_of_gross', unit: '≤ 0.75 to pass', group: 'Implementation', kind: 'share', direction: 'lower-better', value: (r) => n(r.cost_share_of_gross) },
+  { key: 'cost_share_of_gross', label: 'Cost share of gross', unit: '≤ 0.75 to pass', group: 'Implementation', kind: 'share', direction: 'lower-better', value: (r) => n(r.cost_share_of_gross) },
 ]
 
 export default function ModelCompare() {
@@ -128,7 +128,7 @@ export default function ModelCompare() {
         name="Compare"
         kind="model against model"
         state={subjects.length >= 2 ? 'recorded' : 'unknown'}
-        detail={subjects.length >= 2 ? `${subjects[0].label} is the baseline` : 'choose two or more'}
+        detail={subjects.length >= 2 ? `${subjects[0].label} is the baseline` : 'Choose two or more'}
         facts={[
           { label: 'Registered', value: rows.length, kind: 'count' },
           { label: 'Selected', value: picked.length, kind: 'count' },
@@ -145,7 +145,7 @@ export default function ModelCompare() {
 
       <Panel
         title="Select models"
-        subtitle={picked.length ? `${picked.length} selected` : 'choose two or more'}
+        subtitle={picked.length ? `${picked.length} selected` : 'Choose two or more'}
         flush
         actions={picked.length ? <button className="sys-btn" onClick={() => setPicked([])}>Clear</button> : null}
       >

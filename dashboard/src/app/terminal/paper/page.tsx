@@ -6,36 +6,38 @@ import { Panel, Prose } from '@/components/system'
 
 export const metadata: Metadata = {
   title: 'Paper trading',
-  description: 'A simulated account at Alpaca’s paper endpoint. No real money, no live execution.',
+  description: 'A practice account at Alpaca, the broker. No real money moves, and live trading is not available.',
 }
 
 export default function PaperPage() {
   return (
     <Workbench
       title="Paper trading"
-      subtitle="simulated account · alpaca paper"
+      subtitle="A practice account. No real money moves."
       context={
         <>
           <Panel title="What this is">
             <Prose>
-              A simulated brokerage account. Orders reach Alpaca&apos;s paper
-              endpoint and settle nothing.
+              A practice account at Alpaca, the broker. Orders go to
+              Alpaca&apos;s paper trading service, so no real money moves.
             </Prose>
           </Panel>
           <Panel title="Live trading is not available">
             <Prose size="tight">
-              This build can only reach the paper endpoint. Pointing it at the
-              live one is refused rather than ignored, so an environment
-              configured for real execution fails to start instead of quietly
-              trading paper — or worse, quietly trading.
+              This site can only reach Alpaca&apos;s paper trading service. If
+              the server is set up for live trading, the desk refuses to
+              connect rather than ignoring the setting.
             </Prose>
           </Panel>
           <Panel title="Where these figures come from">
             <Prose size="tight">
-              Every number here was reported by the broker. Nothing is computed
-              locally — no fill, no average price, no profit derived from a
-              quote this product holds. An unfilled order has no fill price
-              rather than a guessed one.
+              Account, position and order figures come from Alpaca. The page
+              works out a few more from them: the change since the previous
+              close, each position&apos;s percent of the total, whether cash and
+              invested add up to the equity, and the ticket&apos;s estimate and
+              its share of buying power. The ticket&apos;s last price comes from
+              this site&apos;s market data. An unfilled order shows no fill price
+              rather than a guess.
             </Prose>
           </Panel>
         </>

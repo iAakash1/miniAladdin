@@ -14,7 +14,7 @@ export default function AgentRunsPage() {
   return (
     <Workbench
       title="Agent runs"
-      subtitle="the pipeline as it actually executed"
+      subtitle="What each stage of the pipeline did, measured from a real run"
       context={(
         <>
           <Panel title="What this answers">

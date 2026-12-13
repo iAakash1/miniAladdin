@@ -59,22 +59,26 @@ test('research context never reads as a recommendation', () => {
 const PAPER = readFileSync(join(ROOT, 'components/terminal/paper/PaperWorkspace.tsx'), 'utf8')
 
 test('the broker’s own status word is what is rendered', () => {
-  // The label comes from the payload, reformatted for case only. Nothing
-  // substitutes a word the broker did not use.
-  assert.match(PAPER, /status\.replace\(\/_\/g, ' '\)\.toUpperCase\(\)/)
+  // The label comes from the payload, reformatted for case and underscores
+  // only. Nothing substitutes a word the broker did not use.
+  assert.match(PAPER, /brokerWord\(status\)/)
+  const word = PAPER.slice(PAPER.indexOf('function brokerWord'), PAPER.indexOf('function brokerWord') + 220)
+  assert.match(word, /const word = raw\.replace\(\/_\/g, ' '\)\.toLowerCase\(\)/)
+  assert.match(word, /return word\.charAt\(0\)\.toUpperCase\(\) \+ word\.slice\(1\)/)
   assert.match(TICKET, /order\.status \?\? 'unknown'/)
 })
 
 test('accepted is never coloured as filled', () => {
-  // The one mapping in the product is status → state colour. `filled` is the
-  // only status that may read as live; accepted, new and pending_new are
-  // in-flight and must not.
+  // The one mapping on the desk is status → tone. `filled` is the only status
+  // that may read as done; accepted, new and pending_new are in flight and
+  // must not.
   const map = PAPER.slice(PAPER.indexOf('function OrderStatus'), PAPER.indexOf('function OrderStatus') + 700)
-  assert.match(map, /s === 'filled' \? 'live'/)
-  assert.match(map, /'accepted'/)
-  // accepted must appear in the waking group, not the live branch.
-  const liveBranch = map.slice(0, map.indexOf("'blocked'"))
-  assert.doesNotMatch(liveBranch, /accepted/, 'accepted is grouped with filled')
+  assert.match(map, /s === 'filled' \? 'filled'/)
+  // accepted is one of the open orders, which take the open tone, not the filled one.
+  assert.match(map, /OPEN_ORDER\.includes\(s\) \? 'open'/)
+  const open = PAPER.slice(PAPER.indexOf('const OPEN_ORDER'), PAPER.indexOf('type Cancelling'))
+  assert.match(open, /'accepted'/)
+  assert.doesNotMatch(open, /'filled'/, 'filled is grouped with the open orders')
 })
 
 test('no code substitutes one order state for another', () => {

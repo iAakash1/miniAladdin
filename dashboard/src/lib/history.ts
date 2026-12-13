@@ -9,6 +9,7 @@
  */
 
 import { useSyncExternalStore } from 'react'
+import { FACTOR_NAMES } from './factorGlossary'
 import type { Analysis } from './types'
 
 const KEY = 'omni_history_v1'
@@ -204,28 +205,6 @@ export function diffSnapshots(before: AnalysisSnapshot, after: AnalysisSnapshot)
   }
 }
 
-/** Human labels for factor names — used by timeline explanations. */
-export const FACTOR_LABELS: Record<string, string> = {
-  r12_1: '12-1 momentum',
-  r21: '21-day momentum (timing)',
-  r63: '63-day momentum',
-  rsi_dev: 'RSI deviation',
-  macd_hist: 'MACD histogram',
-  rev5: '5-day reversal',
-  reversal: 'Reversal (5d + RSI, contrarian)',
-  vol_confirm: 'Volume confirmation',
-  high52_prox: '52-week-high proximity',
-  rel21_vs_spy: 'Relative strength vs SPY',
-  target_upside: 'Analyst target upside',
-  earnings_yield: 'Earnings yield',
-  pe_gap: 'Forward PE gap',
-  pead: 'Post-earnings drift',
-  gross_profitability: 'Gross profitability (GP/A)',
-  net_issuance: 'Net share issuance',
-  asset_growth: 'Asset growth',
-  sentiment: 'News sentiment',
-}
-
 /**
  * A ranking reason as a reader says it. The engine records the factor that
  * contributed most for and against a security as "r63 (momentum)"; the
@@ -237,6 +216,6 @@ export function factorReason(reason: string | null | undefined): string | null {
   const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(reason)
   const key = (m ? m[1] : reason).trim()
   const family = m ? m[2].trim() : null
-  const label = FACTOR_LABELS[key] ?? key.replace(/_/g, ' ')
+  const label = FACTOR_NAMES[key] ?? key.replace(/_/g, ' ')
   return family && !label.toLowerCase().includes(family.toLowerCase()) ? `${label} · ${family}` : label
 }

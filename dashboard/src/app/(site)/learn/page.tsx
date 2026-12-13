@@ -19,13 +19,15 @@ const SOURCE_ORDER: LearnSource[] = ['technical', 'street', 'metric', 'factor']
 export default function LearnIndexPage() {
   const topics = allTopics()
   return (
-    <div className="lp-container" style={{ paddingTop: 'clamp(48px, 7vw, 80px)', paddingBottom: 96 }}>
-      <p className="eyebrow" style={{ marginBottom: 12 }}>Knowledge center</p>
-      <h1 className="h-section" style={{ marginBottom: 14 }}>Learn the language of the terminal</h1>
-      <p className="lede" style={{ marginBottom: 40 }}>
-        Every indicator, ratio and statistic OmniSignal reports — what it means, how it&apos;s
-        built, when it helps, where it fails, and exactly how the scoring engine uses it.
-      </p>
+    <div className="lp-container site-page">
+      <header className="site-page__head">
+        <p className="eyebrow">Knowledge center</p>
+        <h1 className="h-section">Learn the language of the terminal</h1>
+        <p className="lede">
+          Every indicator, ratio and statistic OmniSignal reports — what it means, how it&apos;s
+          built, when it helps, where it fails, and exactly how the scoring engine uses it.
+        </p>
+      </header>
 
       {SOURCE_ORDER.map((source) => {
         const group = topics.filter((topic) => topic.source === source)

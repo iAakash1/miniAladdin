@@ -192,7 +192,9 @@ export function normalizeAnalysis(raw: RawResearchResponse): Analysis {
     ticker: raw.ticker ?? t.ticker ?? '—',
     historyId: raw.history_id ?? null,
     companyName: t.company_name ?? raw.ticker ?? '—',
-    sector: t.sector ? titleCase(t.sector) : null,
+    /* The price engine's own sector is often empty; the company profile that
+       came in the same answer usually has it. */
+    sector: t.sector || raw.profile?.sector ? titleCase((t.sector || raw.profile?.sector) as string) : null,
     marketCap: t.market_cap ?? null,
 
     verdict,

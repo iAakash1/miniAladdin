@@ -35,10 +35,8 @@ const SPACING_PROP = /^(?:padding|margin)(?:-(?:top|right|bottom|left|inline|blo
 /** Drawn geometry: the value is a property of the shape being drawn. */
 const GEOMETRY: Record<string, string> = {
   '.confirmed::after': 'a 26px ring centred by a margin of minus half its size',
-  '.sys-btn--go .go-arrow::before': 'the arrow head is drawn with padding',
   '.empty-glyph': 'a 3-dot grid; the gap is the dot pitch',
   '.empty-glyph::before': 'a 3-dot grid; the gap is the dot pitch',
-  '.sugg-marks .cmark': 'avatars overlap by a fixed fraction of their size',
 }
 
 const isOdd = (n: number) => Math.abs(n) !== 1 && Math.abs(n) % 2 === 1

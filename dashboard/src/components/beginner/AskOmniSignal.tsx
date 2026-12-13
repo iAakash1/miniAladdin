@@ -18,7 +18,7 @@
 import { useEffect, useState } from 'react'
 
 import { readerError } from '@/lib/failure'
-import { EmptyLine, Panel, Prose, StateBlock } from '@/components/system'
+import { Panel, Prose, StateBlock } from '@/components/system'
 import Link from 'next/link'
 
 interface Answer {
@@ -79,7 +79,7 @@ export default function AskOmniSignal({ ticker }: { ticker: string }) {
   }
 
   return (
-    <Panel title="Ask OmniSignal" subtitle="answered from this analysis only">
+    <Panel title="Ask OmniSignal" subtitle="Answered from this analysis only">
       <Prose>
         These answers come from the evidence gathered for {ticker} — not from
         the web, and not from anything this run did not measure. OmniSignal
@@ -87,12 +87,12 @@ export default function AskOmniSignal({ ticker }: { ticker: string }) {
       </Prose>
 
       {suggestions.length ? (
-        <div className="ask__chips">
+        <div className="bg__actions" role="group" aria-label="Suggested questions">
           {suggestions.map((s) => (
             <button
               key={s}
               type="button"
-              className="ask__chip"
+              className="sys-btn"
               disabled={busy}
               onClick={() => void send(s)}
             >
@@ -111,22 +111,23 @@ export default function AskOmniSignal({ ticker }: { ticker: string }) {
         </label>
         <input
           id={`ask-${ticker}`}
+          className="sys-input"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask about this analysis…"
           maxLength={400}
         />
-        <button type="submit" disabled={busy}>{busy ? 'Thinking…' : 'Ask'}</button>
+        <button type="submit" className="sys-btn" disabled={busy}>{busy ? 'Thinking…' : 'Ask'}</button>
       </form>
 
-      {busy ? <StateBlock state="waking" title="Reading the evidence" detail="one analysis run" /> : null}
+      {busy ? <StateBlock state="waking" title="Reading the evidence" detail="One analysis of this company" /> : null}
       {error ? <StateBlock state="unavailable" title="No answer" detail={`${readerError(error)}.`} /> : null}
 
       {answer ? (
-        <div className="ask__answer">
+        <div className="bg__answer">
           <Prose>{answer.answer}</Prose>
           <p className="ask__meta">
-            {answer.redirected ? 'Redirected — this product produces research, not advice. ' : ''}
+            {answer.redirected ? 'Redirected: OmniSignal gives research, not advice. ' : ''}
             {answer.source === 'model' ? 'Written by a model from the evidence below. '
               : 'Composed from the model’s own figures, with no language model involved. '}
             {answer.evidence_ids.length ? 'Evidence: ' : ''}
@@ -152,7 +153,7 @@ export default function AskOmniSignal({ ticker }: { ticker: string }) {
       ) : null}
 
       {!busy && !answer && !error ? (
-        <EmptyLine label="Ask">Pick a question above, or type your own.</EmptyLine>
+        <p className="sys-empty">{suggestions.length ? 'Pick a question above, or type your own.' : 'Type a question about this analysis.'}</p>
       ) : null}
     </Panel>
   )

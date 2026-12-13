@@ -43,7 +43,10 @@ test('there is one button family: nothing uses the legacy .btn classes', () => {
 })
 
 test('the system button has every variant the legacy one carried', () => {
-  for (const variant of ['primary', 'ghost', 'accent', 'xs', 'lg', 'go', 'icon', 'micro']) {
+  // The uniformity pass retired three: accent drew exactly what primary draws,
+  // micro exactly what xs draws, and go (the arrow that grew on hover) was a
+  // flourish no other control had.
+  for (const variant of ['primary', 'ghost', 'xs', 'lg', 'icon']) {
     assert.match(SYSTEM + GLOBALS, new RegExp(`\\.sys-btn--${variant}\\b`), `.sys-btn--${variant} is missing`)
   }
   assert.match(SYSTEM, /\.sys-btn\[data-loading='true'\]/)
@@ -62,7 +65,7 @@ test('reduced motion is a catch-all, so a new animation cannot forget to opt out
 })
 
 test('the smallest button is at least 24px tall, and fingers get a larger floor', () => {
-  for (const variant of ['xs', 'micro']) {
+  for (const variant of ['xs']) {
     const m = new RegExp(`\\.sys-btn--${variant}\\s*\\{[^}]*height:\\s*(\\d+)px`).exec(SYSTEM)
     assert.ok(m && Number(m[1]) >= 24, `.sys-btn--${variant} is ${m?.[1]}px tall; WCAG 2.2 SC 2.5.8 asks for 24`)
   }

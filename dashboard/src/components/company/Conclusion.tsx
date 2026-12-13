@@ -5,11 +5,17 @@ import { Diverging } from './Panels'
 import { factorName } from './derive'
 import type { Analysis } from '@/lib/types'
 
-/** A compact document table. Header and cell rows walk the same `head` array. */
-export function Table({ head, rows, numeric = [] }: { head: string[]; rows: ReactNode[][]; numeric?: number[] }) {
+/** A document table. Header and cell rows walk the same `head` array. */
+export function Table({ head, rows, numeric = [], compact = false }: {
+  head: string[]
+  rows: ReactNode[][]
+  numeric?: number[]
+  /** 24 px rows, for a long list read on its own (the landing page tour). */
+  compact?: boolean
+}) {
   return (
     <div className="sys-scroll-x">
-      <table className="sys-table sys-table--compact rp-table">
+      <table className={`sys-table${compact ? ' sys-table--compact' : ''} rp-table`}>
         <thead><tr>{head.map((h, i) => <th key={h} scope="col" className={numeric.includes(i) ? 'num' : undefined}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
@@ -35,7 +41,7 @@ export function DeterministicConclusion({ a }: { a: Analysis }) {
     <>
       <div className="rp-cols">
         <div>
-          <h3 className="rp-h3">Confidence composition</h3>
+          <p className="sys-label rp-h3">Confidence composition</p>
           <Table
             head={['Component', 'Points']}
             numeric={[1]}
@@ -47,7 +53,7 @@ export function DeterministicConclusion({ a }: { a: Analysis }) {
           />
         </div>
         <div>
-          <h3 className="rp-h3">Risk composition</h3>
+          <p className="sys-label rp-h3">Risk composition</p>
           <Table
             head={['Component', 'Percentile', 'Weight', 'Contribution']}
             numeric={[1, 2, 3]}
@@ -68,12 +74,13 @@ export function DeterministicConclusion({ a }: { a: Analysis }) {
 }
 
 /** Every factor the engine computed, by absolute contribution. */
-export function FactorTable({ a }: { a: Analysis }) {
+export function FactorTable({ a, compact = true }: { a: Analysis; compact?: boolean }) {
   const factors = [...(a.quant?.factors ?? [])].sort((x, y) => Math.abs(y.contribution) - Math.abs(x.contribution))
   if (!factors.length) return null
   const signed = (v: number) => fmtSigned(v, 3)
   return (
     <Table
+      compact={compact}
       head={['Factor', 'Family', 'Value', 'z', 'Contribution', '']}
       numeric={[2, 3, 4]}
       rows={factors.map((f) => [

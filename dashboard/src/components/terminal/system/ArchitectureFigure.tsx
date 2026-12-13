@@ -4,12 +4,12 @@
  * short-lived platform token for a short-lived Google identity, and the API
  * itself is private. Nothing here is a status reading — it is the design.
  */
-const HOPS: Array<{ k: string; v: string; note?: string; tone?: 'private' | 'identity' }> = [
+const HOPS: Array<{ k: string; v: string; note?: string }> = [
   { k: 'Browser', v: 'the terminal', note: 'holds a Clerk session, never a backend key' },
   { k: 'Vercel · Next.js', v: 'pages and the /api proxy', note: 'verifies the session server-side' },
-  { k: 'Vercel OIDC', v: 'short-lived platform token', tone: 'identity' },
-  { k: 'Workload Identity Federation', v: 'token exchanged for a Google identity', note: 'no service-account key exists', tone: 'identity' },
-  { k: 'Cloud Run · private', v: 'OmniSignal research API', note: 'not publicly invokable', tone: 'private' },
+  { k: 'Vercel OIDC', v: 'short-lived platform token' },
+  { k: 'Workload Identity Federation', v: 'token exchanged for a Google identity', note: 'no service-account key exists' },
+  { k: 'Cloud Run · private', v: 'OmniSignal research API', note: 'not publicly invokable' },
 ]
 
 export default function ArchitectureFigure() {
@@ -17,7 +17,7 @@ export default function ArchitectureFigure() {
     <figure className="arch" aria-label="Production request path">
       <ol className="arch-path">
         {HOPS.map((h) => (
-          <li key={h.k} className="arch-hop" data-tone={h.tone}>
+          <li key={h.k} className="arch-hop">
             <span className="arch-hop__k">{h.k}</span>
             <span className="arch-hop__v">{h.v}</span>
             {h.note ? <span className="arch-hop__n">{h.note}</span> : null}

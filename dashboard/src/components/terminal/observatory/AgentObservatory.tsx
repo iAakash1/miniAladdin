@@ -18,7 +18,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { AvailabilityNote, isAvailable } from '@/components/system/Availability'
-import { EmptyLine, Panel, Prose, StateBlock, Status, Strip } from '@/components/system'
+import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
 import { readerError } from '@/lib/failure'
 import { authFetch } from '@/lib/persistence'
 
@@ -132,34 +133,36 @@ export default function AgentObservatory({ initialSymbol = '' }: { initialSymbol
 
   return (
     <>
-      <Panel title="Analysis run" subtitle="the pipeline as it executed">
+      <Panel title="Run an analysis">
         <Prose>
           Runs the full graph for one security and shows what each stage did.
           Every latency and status below is measured from the run — nothing here
           is simulated.
         </Prose>
-        <form onSubmit={go} className="bg__search" role="search" aria-label="Observe a research run">
+        <form onSubmit={go} className="u-row" style={{ marginTop: 'var(--d-3)' }} role="search" aria-label="Observe a research run">
           <label htmlFor="obs-symbol" className="visually-hidden">Ticker symbol</label>
           <input
             id="obs-symbol"
+            className="sys-input"
+            style={{ width: 220 }}
             value={symbol}
             onChange={(ev) => setSymbol(ev.target.value)}
             placeholder="Ticker, e.g. MSFT"
             autoComplete="off"
             spellCheck={false}
           />
-          <button type="submit" disabled={busy}>{busy ? 'Running…' : 'Run analysis'}</button>
+          <button type="submit" className="sys-btn sys-btn--primary" disabled={busy}>{busy ? 'Running…' : 'Run analysis'}</button>
         </form>
         {busy ? (
-          <StateBlock state="waking" title="Executing the graph" detail="providers, agents, validation" />
+          <StateBlock state="waking" title="Running the analysis" detail="Providers, agents, validation" />
         ) : null}
-        {error ? <StateBlock state="unavailable" title="Pipeline unavailable" detail={`${readerError(error)}.`} /> : null}
+        {error ? <p className="sys-empty" role="status" style={{ marginTop: 'var(--d-3)' }}>The pipeline is unavailable. {readerError(error)}.</p> : null}
         {run && !isAvailable(run) ? <AvailabilityNote payload={run} /> : null}
       </Panel>
 
       {run && isAvailable(run) ? (
         <>
-          <Panel title={`Run ${run.run_id}`} subtitle={run.symbol}>
+          <Panel title="Versions" subtitle={`${run.symbol} · run ${run.run_id}`}>
             <Strip
               metrics={[
                 { label: 'Graph', value: run.graph_version },
@@ -170,30 +173,43 @@ export default function AgentObservatory({ initialSymbol = '' }: { initialSymbol
             />
           </Panel>
 
-          <Panel title="Specialists" subtitle="fanned out over one evidence snapshot">
-            <ol className="obs__stages">
-              {SPECIALISTS.map((name) => {
-                const agent = run.agents.find((a) => a.agent === name)
-                return (
-                  <li key={name} className="obs__stage">
-                    <span className="obs__name">{name}</span>
-                    <Status
-                      state={agent ? AGENT_STATE[agent.status] ?? 'unknown' : 'unavailable'}
-                      label={agent ? agent.status : 'not run'}
-                    />
-                    <span className="obs__num">
-                      {agent ? `${agent.claims} claims` : dash}
-                    </span>
-                    <span className="obs__num">
-                      {timing(name) === null ? dash : `${timing(name)!.toFixed(1)} ms`}
-                    </span>
-                    <span className="obs__note">
-                      {agent?.missing.length ? `missing: ${agent.missing.join(', ')}` : ''}
-                    </span>
-                  </li>
-                )
-              })}
-            </ol>
+          <Panel title="Specialists" subtitle="Each reads the same evidence" flush>
+            <div className="sys-scroll-x">
+              <table className="sys-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Specialist</th>
+                    <th scope="col">Result</th>
+                    <th scope="col" className="num">Claims</th>
+                    <th scope="col" className="num">Time (ms)</th>
+                    <th scope="col">Missing</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SPECIALISTS.map((name) => {
+                    const agent = run.agents.find((a) => a.agent === name)
+                    return (
+                      <tr key={name}>
+                        <td>{plainWords(name)}</td>
+                        <td>
+                          <Status
+                            state={agent ? AGENT_STATE[agent.status] ?? 'unknown' : 'unavailable'}
+                            label={agent ? agent.status : 'not run'}
+                          />
+                        </td>
+                        <td className="num"><Value value={agent?.claims ?? null} kind="count" /></td>
+                        <td className="num"><Value value={timing(name)} kind="magnitude" digits={1} /></td>
+                        <td>
+                          {agent?.missing.length
+                            ? plainWords(agent.missing.join(', '))
+                            : agent ? 'Nothing' : <span className="sys-null">—</span>}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           </Panel>
 
           {run.reconciliation ? (
@@ -218,12 +234,10 @@ export default function AgentObservatory({ initialSymbol = '' }: { initialSymbol
                 <Prose>Degraded this run: {run.reconciliation.agents_degraded.join(', ')}.</Prose>
               ) : null}
               {run.reconciliation.dimensions.filter((row) => row.status === 'CONFLICTED').map((row) => (
-                <StateBlock
-                  key={row.key}
-                  state="blocked"
-                  title={`${row.field}: sources conflict`}
-                  detail={`${row.providers.join(', ')} — ${row.reason}. Values: ${row.values.map(String).join(' / ')}`}
-                />
+                <p key={row.key} className="sys-empty" style={{ marginTop: 'var(--d-2)' }}>
+                  <Status state="blocked" label="Sources conflict" /> {row.field}: {row.providers.join(', ')} — {row.reason}.
+                  Values: {row.values.map(String).join(' / ')}
+                </p>
               ))}
             </Panel>
           ) : null}
@@ -240,20 +254,18 @@ export default function AgentObservatory({ initialSymbol = '' }: { initialSymbol
                 ]}
               />
               {!run.validation.narrative_admissible ? (
-                <StateBlock
-                  state="blocked"
-                  title="Narrative withheld"
-                  detail={run.validation.rejected_reason ?? 'it failed validation'}
-                />
+                <p className="sys-empty" style={{ marginTop: 'var(--d-3)' }}>
+                  <Status state="blocked" label="Narrative withheld" /> {run.validation.rejected_reason ?? 'it failed validation'}
+                </p>
               ) : null}
             </Panel>
           ) : null}
 
           <Panel title="Quantitative engine" subtitle={`${timing('score')?.toFixed(1) ?? dash} ms`}>
             <Prose>
-              The only stage that produces a signal, and it does not compute one
-              — it reads the scorecard the production engine built. Nothing
-              downstream may change these four values.
+              The scoring engine&apos;s own result for this run. Nothing after it
+              may change these four values. A run reads fewer inputs than the main
+              analysis, so its figures can differ a little from that one.
             </Prose>
             <Strip
               metrics={[
@@ -269,25 +281,25 @@ export default function AgentObservatory({ initialSymbol = '' }: { initialSymbol
             />
           </Panel>
 
-          <Panel title="Critic" subtitle="optional, and cannot change a number">
+          <Panel title="Critic" subtitle="Optional, and cannot change a number">
             {run.critic ? (
               <dl className="av__dl">
                 {Object.entries(run.critic).map(([k, v]) => (
                   <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd>
+                    <dt>{plainWords(k)}</dt>
+                    <dd>{typeof v === 'boolean' ? (v ? 'Yes' : 'No') : typeof v === 'object' ? JSON.stringify(v) : plainWords(String(v))}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <EmptyLine label="Critic">Not recorded for this run.</EmptyLine>
+              <p className="sys-empty">Not recorded for this run.</p>
             )}
           </Panel>
 
           {run.errors.length || run.fallbacks.length || run.warnings.length ? (
             <Panel title="What degraded">
               {run.errors.length ? <Prose>Errors: {run.errors.join('; ')}</Prose> : null}
-              {run.fallbacks.length ? <Prose>Fallbacks: {run.fallbacks.join(', ')}</Prose> : null}
+              {run.fallbacks.length ? <Prose>Fallbacks: {run.fallbacks.map((f) => f.replace(/_/g, ' ')).join(', ')}</Prose> : null}
               {run.warnings.length ? <Prose>Warnings: {run.warnings.slice(0, 6).join('; ')}</Prose> : null}
             </Panel>
           ) : null}

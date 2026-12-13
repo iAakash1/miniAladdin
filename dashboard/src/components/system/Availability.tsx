@@ -24,6 +24,7 @@
 
 import { Panel, Prose, StateBlock } from '@/components/system'
 import type { ResearchState } from '@/components/system'
+import { plainWords } from './state-meaning'
 
 export type AvailabilityStatus =
   | 'AVAILABLE' | 'EMPTY' | 'PARTIAL' | 'STALE' | 'NOT_CONFIGURED'
@@ -65,6 +66,17 @@ const TITLE: Record<AvailabilityStatus, string> = {
   ERROR: 'The request failed',
 }
 
+/** A detail's value in words: "experiment id EXP-006, target fwd_rank_21". */
+function spell(value: unknown): string {
+  if (value === null || value === undefined) return '—'
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (Array.isArray(value)) return value.map(spell).join(', ')
+  if (typeof value === 'object') {
+    return Object.entries(value).map(([k, v]) => `${k.replace(/_/g, ' ')} ${spell(v)}`).join(', ')
+  }
+  return String(value)
+}
+
 export function isAvailable(payload: { status?: string } | null | undefined): boolean {
   // Absent status means a route that predates this vocabulary; treated as
   // available so older endpoints keep rendering.
@@ -83,7 +95,7 @@ export function AvailabilityNote({ payload }: { payload: AvailabilityPayload }) 
     <StateBlock
       state={STATE[status]}
       title={TITLE[status]}
-      detail={payload.reason ?? undefined}
+      detail={payload.reason ? `${plainWords(payload.reason)}.` : undefined}
     >
       {payload.message ? <Prose>{payload.message}</Prose> : null}
       {payload.remedy ? <Prose>{payload.remedy}</Prose> : null}
@@ -93,8 +105,8 @@ export function AvailabilityNote({ payload }: { payload: AvailabilityPayload }) 
           <dl className="av__dl">
             {Object.entries(detail).map(([k, v]) => (
               <div key={k}>
-                <dt>{k}</dt>
-                <dd>{typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd>
+                <dt>{plainWords(k)}</dt>
+                <dd>{spell(v)}</dd>
               </div>
             ))}
           </dl>

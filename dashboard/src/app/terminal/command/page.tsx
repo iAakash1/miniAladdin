@@ -6,38 +6,35 @@ import Ideas from '@/components/terminal/home/Ideas'
 import MarketBand from '@/components/terminal/home/MarketBand'
 import MarketNews from '@/components/terminal/home/MarketNews'
 import PaperLine from '@/components/terminal/home/PaperLine'
-import RecentResearch from '@/components/terminal/home/RecentResearch'
 import ResearchStart from '@/components/terminal/home/ResearchStart'
-import ResearchStatus from '@/components/terminal/home/ResearchStatus'
-import SectorLeaders from '@/components/terminal/home/SectorLeaders'
-import SectorMovers from '@/components/terminal/home/SectorMovers'
+import SectorFan from '@/components/terminal/home/SectorFan'
 import Watchlist from '@/components/terminal/watchlist/Watchlist'
 
 export const metadata: Metadata = {
   title: 'Home',
-  description: 'Start research, see market context, your names and your latest research runs.',
+  description: 'Search for a company, see the market and its sectors, your watchlist, ranked companies and the news.',
 }
 
-/** Where a session starts: search, the market, your names, your research. */
+/**
+ * Where a session starts. One column of panels, read top to bottom: search,
+ * the market, its sectors, your names, the paper account when there is one,
+ * the ranked list and the news. Each panel starts at the same left edge, with
+ * the page's own gap between them.
+ */
 export default function TerminalHome() {
   return (
-    <Workbench title="Home" subtitle="start research · market context · your names" context={<HomeContext />}>
+    <Workbench
+      title="Home"
+      subtitle="Start research, and see what the market and your companies are doing"
+      context={<HomeContext />}
+    >
       <ResearchStart />
-      <MarketBand />
-      <SectorLeaders />
-      <div className="home-grid">
-        <Watchlist />
-        <RecentResearch />
-      </div>
-      <div className="home-grid home-grid--wide">
-        <Ideas />
-        <SectorMovers />
-      </div>
-      <MarketNews />
-      <div className="home-lines">
-        <ResearchStatus />
-        <PaperLine />
-      </div>
+      <MarketBand sectors={false} />
+      <SectorFan />
+      <Watchlist />
+      <PaperLine />
+      <Ideas />
+      <MarketNews count={5} />
     </Workbench>
   )
 }

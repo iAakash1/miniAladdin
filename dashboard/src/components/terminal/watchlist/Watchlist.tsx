@@ -2,13 +2,17 @@
 
 import Link from 'next/link'
 
-import { EmptyLine, StateBlock, Value } from '@/components/system'
+import { Panel, StateBlock, Value } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
+import { SignalWord } from '@/components/ui/DataMarks'
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import SymbolSpark from '@/components/visual/SymbolSpark'
 import { age } from '@/components/company/derive'
 import { useQuotes } from '@/lib/use-quotes'
-import { useResearchHistory, verdictTone } from '@/lib/use-research-history'
+import { useResearchHistory } from '@/lib/use-research-history'
 import { useWatchedSymbols, useWatchlists, useWatchlistsStatus } from '@/lib/watchlists'
+
+const MANAGE = <Link className="sys-meta sys-meta--strong" href="/terminal/portfolio">Manage lists →</Link>
 
 /** The names the account follows, with price, trend and last research state. */
 export default function Watchlist({ limit = 10 }: { limit?: number }) {
@@ -19,33 +23,34 @@ export default function Watchlist({ limit = 10 }: { limit?: number }) {
   const research = useResearchHistory()
 
   if (status === 'idle' || status === 'loading') {
-    return <section className="sys-panel"><StateBlock state="waking" title="Loading your watchlists" /></section>
+    return <Panel title="Watchlist" actions={MANAGE}><StateBlock state="waking" title="Loading your watchlists" /></Panel>
   }
   if (status === 'error' || status === 'unauthenticated') {
     return (
-      <section className="sys-panel">
-        <StateBlock state="unavailable" title="Watchlists are unavailable right now" detail="The persistence service did not answer. Your lists are stored on the server and are unaffected." />
-      </section>
+      <Panel title="Watchlist" actions={MANAGE}>
+        <StateBlock state="unavailable" title="Watchlists could not be loaded" detail="The server did not answer. Your lists are saved there and are safe." />
+      </Panel>
     )
   }
   if (!symbols.length) {
     return (
-      <EmptyLine label="Watchlist">
-        No names yet. Open any company and press <kbd className="sys-kbd">Watch</kbd> — lists sync to your account.
-      </EmptyLine>
+      <Panel title="Watchlist" actions={MANAGE}>
+        <p className="sys-empty">
+          No companies yet. Open any company and press <kbd className="sys-kbd">Watch</kbd>. Lists are saved to your account.
+        </p>
+      </Panel>
     )
   }
 
+  const names = watchedCount(lists)
   return (
-    <section className="sys-panel home-wl" aria-label="Watchlist">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">Watchlist</h2>
-          <span className="sys-panel-sub">{lists.length} list{lists.length === 1 ? '' : 's'} · {watchedCount(lists)} names</span>
-        </div>
-        <Link className="cw-more" href="/terminal/portfolio">Manage lists</Link>
-      </header>
-      {error ? <p className="home-warn">Quote refresh failed; prices shown are from the last successful read.</p> : null}
+    <Panel
+      title="Watchlist"
+      subtitle={`${lists.length} list${lists.length === 1 ? '' : 's'} · ${names} ${names === 1 ? 'company' : 'companies'}`}
+      actions={MANAGE}
+      flush
+    >
+      {error ? <p className="home-warn">Prices could not be refreshed. These are from the last good update.</p> : null}
       <div className="sys-scroll-x">
         <table className="sys-table home-wl__t">
           <thead>
@@ -69,11 +74,12 @@ export default function Watchlist({ limit = 10 }: { limit?: number }) {
                   <td className="num"><Value value={q?.change_1d ?? null} kind="percent" digits={2} signed tone /></td>
                   <td className="num"><Value value={q?.change_1w ?? null} kind="percent" digits={2} signed tone /></td>
                   <td className="home-wl__trend"><SymbolSpark values={q?.closes ?? (quotedAt ? [] : undefined)} width={84} height={20} /></td>
-                  <td>
+                  {/* The signal and how old it is. The confidence behind it is
+                      in the cell's title, since a bare number here had no label. */}
+                  <td title={run && run.confidence !== null ? `Confidence ${run.confidence}` : undefined}>
                     {run ? (
                       <span className="home-run">
-                        <span className="sig-verdict sig-verdict--sm" data-tone={verdictTone(run.verdict)}>{run.verdict}</span>
-                        {run.confidence !== null ? <span className="home-run__c sys-num">{run.confidence}</span> : null}
+                        <SignalWord signal={plainWords(run.verdict)} />
                         <span className="home-run__t">{age(run.created_at)}</span>
                       </span>
                     ) : research.status === 'ready' ? <span className="home-dim">not researched</span>
@@ -87,7 +93,7 @@ export default function Watchlist({ limit = 10 }: { limit?: number }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </Panel>
   )
 }
 

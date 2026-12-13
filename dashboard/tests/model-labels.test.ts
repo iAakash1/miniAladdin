@@ -18,7 +18,7 @@ test('the hosted model is titled as a research model, with promotion shown as bl
   assert.match(panel, /title="Research model"/)
   assert.doesNotMatch(panel, /title="Deployed model"/)
   assert.match(panel, /state="experimental"/)
-  assert.match(panel, /badge=\{`PROMOTION \$\{model\?\.promotion_status \?\? 'BLOCKED'\}`\}/)
+  assert.match(panel, /badge=\{`Promotion \$\{\(model\?\.promotion_status \?\? 'blocked'\)\.toLowerCase\(\)\}`\}/)
   assert.match(panel, /badgeTone="fail"/)
 })
 

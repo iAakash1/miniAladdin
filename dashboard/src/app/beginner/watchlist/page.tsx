@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Watchlist' }
 
 export default function BeginnerWatchlistPage() {
   return (
-    <SimpleShell title="Watchlist" subtitle="companies you want to follow">
+    <SimpleShell title="Watchlist" subtitle="Companies you follow">
       <PortfolioView />
     </SimpleShell>
   )

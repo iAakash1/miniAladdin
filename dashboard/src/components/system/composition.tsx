@@ -103,13 +103,14 @@ export function ObjectHeader({
 /* ── toolbar ────────────────────────────────────────────────────────────── */
 
 export function Toolbar({
-  children, top = false,
+  children,
 }: {
   children: ReactNode
-  /** Set when the toolbar is the first thing in the workspace. */
+  /** No longer changes anything: a toolbar sits in the body's flow like
+   *  every other block. Kept so existing callers still compile. */
   top?: boolean
 }) {
-  return <div className={`sys-toolbar${top ? ' sys-toolbar--top' : ''}`}>{children}</div>
+  return <div className="sys-toolbar">{children}</div>
 }
 
 export function ToolbarGroup({ label, children }: { label?: string; children: ReactNode }) {
@@ -131,15 +132,21 @@ export function ToolbarSpacer() {
 
 /* ── segmented control ──────────────────────────────────────────────────── */
 
+/**
+ * The one control for choosing one of a few options: a row of buttons in one
+ * outline, the chosen one filled. Every page uses this one, so a choice looks
+ * and behaves the same wherever it is.
+ */
 export function Segmented<T extends string>({
   options, value, onChange, label,
 }: {
-  options: readonly T[] | readonly { value: T; label: string }[]
+  options: readonly T[] | ReadonlyArray<{ value: T; label: string; title?: string }>
   value: T
   onChange: (next: T) => void
+  /** The group's name for assistive technology: "Rank by", "Time window". */
   label?: string
 }) {
-  const items = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o))
+  const items: ReadonlyArray<{ value: T; label: string; title?: string }> = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o))
   return (
     <div className="sys-seg" role="group" aria-label={label}>
       {items.map((o) => (
@@ -147,6 +154,7 @@ export function Segmented<T extends string>({
           key={o.value}
           className="sys-btn"
           aria-pressed={value === o.value}
+          title={o.title}
           onClick={() => onChange(o.value)}
           type="button"
         >

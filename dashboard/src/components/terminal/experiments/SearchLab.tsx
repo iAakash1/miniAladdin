@@ -27,7 +27,8 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { readerError } from '@/lib/failure'
-import { Grid, Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
+import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { BarRows } from '@/components/system/charts'
 import type { ResearchState } from '@/components/system'
@@ -95,12 +96,13 @@ interface SearchState {
   note?: string
 }
 
-/** The sequence the stages actually run in. Order is the point. */
-const STAGE_LABEL: Record<string, string> = {
-  screen: 'screen — every family, coarse',
-  tune: 'tune — the families that competed',
-  context: 'context — arms × targets',
-  robustness: 'robustness — neighbors of each finalist',
+/** The sequence the stages actually run in. Order is the point. The name
+ *  fits the chart's label column; what the stage does is on hover. */
+const STAGE_LABEL: Record<string, { label: string; what: string }> = {
+  screen: { label: 'Screen', what: 'every family, coarse' },
+  tune: { label: 'Tune', what: 'the families that competed' },
+  context: { label: 'Context', what: 'arms × targets' },
+  robustness: { label: 'Robustness', what: 'neighbors of each finalist' },
 }
 
 /**
@@ -191,7 +193,7 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
         title="Search"
         subtitle={data.experiment_id}
         state={running ? 'experimental' : 'recorded'}
-        badge={running ? 'PARTIAL — SEARCH RUNNING' : 'COMPLETE'}
+        badge={running ? 'Partial, search running' : 'Complete'}
         badgeTone={running ? 'warn' : 'muted'}
         asOf={data.generated_at ?? undefined}
       >
@@ -217,10 +219,11 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
           <div style={{ marginTop: 'var(--d-4)' }}>
             <BarRows
               kind="count"
+              plain
               rows={data.stages.map((s) => ({
-                label: STAGE_LABEL[s.stage] ?? s.stage,
+                label: STAGE_LABEL[s.stage]?.label ?? s.stage,
                 value: s.evaluated,
-                note: `${s.failed} failed · ${Math.round(s.worker_seconds / 3600)}h worker time`,
+                note: `${STAGE_LABEL[s.stage] ? `${STAGE_LABEL[s.stage].label}: ${STAGE_LABEL[s.stage].what} · ` : ''}${s.failed} failed · ${Math.round(s.worker_seconds / 3600)}h worker time`,
               }))}
             />
           </div>
@@ -229,9 +232,10 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
 
       {mt ? (
         <Panel
-          title="What the search cost itself in significance"
+          title="Multiple testing"
+          subtitle="What the search cost itself in significance"
           state="recorded"
-          badge={mt.observed_clears_threshold ? 'CLEARS THE NULL BAR' : 'BELOW THE NULL BAR'}
+          badge={mt.observed_clears_threshold ? 'Clears the null bar' : 'Below the null bar'}
           badgeTone={mt.observed_clears_threshold ? 'pass' : 'fail'}
         >
           {/* Never the observed statistic without the bar it has to clear. */}
@@ -250,19 +254,14 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
 
       {totalDiagnosed > 0 ? (
         <Panel title="How the search fit" state="recorded">
-          <Grid>
-            {Object.entries(diagnoses).map(([name, count]) => (
-              <div key={name} className="sys-panel-inset" data-tone={name === 'HEALTHY' ? 'pass' : name === 'FAILED' ? 'fail' : undefined}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--d-2)' }}>
-                  <Status state={DIAGNOSIS_STATE[name] ?? 'unavailable'} label={name} />
-                  <Value value={count} kind="count" />
-                </div>
-                <span className="sys-meta">
-                  <Value value={count / totalDiagnosed} kind="share" /> of configurations
-                </span>
-              </div>
-            ))}
-          </Grid>
+          {/* How many configurations got each diagnosis; the share of the
+              search is on hover. */}
+          <Strip metrics={Object.entries(diagnoses).map(([name, count]) => ({
+            label: plainWords(name),
+            value: count,
+            kind: 'count' as const,
+            title: `${Math.round((count / totalDiagnosed) * 100)}% of configurations`,
+          }))} />
           <Prose caution>
             {overfit > totalDiagnosed / 2 ? (
               <>
@@ -289,7 +288,7 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
       {data.families?.length ? (
         <Panel title="By family" state="recorded">
           <div className="sys-scroll-x">
-            <table className="sys-table sys-table--compact">
+            <table className="sys-table">
               <thead>
                 <tr>
                   <th scope="col">Family</th><th scope="col" className="num">Evaluated</th><th scope="col" className="num">Overfit</th>
@@ -328,16 +327,15 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
       {data.leaderboard?.length ? (
         <Panel
           title="Leaderboard"
-          subtitle={`${data.leaderboard.length} configurations`}
+          subtitle={`${data.leaderboard.length} configurations · sorted by IC, read by diagnosis`}
           state={running ? 'experimental' : 'recorded'}
-          badge={running ? 'PARTIAL' : undefined}
+          badge={running ? 'Partial' : undefined}
           badgeTone="warn"
+          flush
         >
-          <Prose size="tight">
-            Sorted by information coefficient, colored by diagnosis. Those two
-            orderings disagree, and where they disagree the diagnosis is the one
-            to read.
-          </Prose>
+          {/* Sorted by information coefficient and marked by diagnosis. The two
+              orderings disagree, and where they do the diagnosis is the one to
+              read; the panel above says so in full. */}
           <DataTable
             columns={columns}
             rows={data.leaderboard}

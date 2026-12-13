@@ -16,11 +16,12 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
 import { Panel, Prose, StateBlock, Status, Strip, type ResearchState } from '@/components/system'
-import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { Segmented, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import { readerError } from '@/lib/failure'
 import { useMemos } from '@/lib/research/memos'
 import { KINDS, href as objectHref, type ObjectKind } from '@/lib/research/objects'
 import { readResource } from '@/lib/resource'
+import { plainHead } from '@/lib/researchLabels'
 
 interface Entry {
   key: string
@@ -64,7 +65,8 @@ function statusState(status: string): ResearchState {
 export default function ResearchTimeline() {
   const [entries, setEntries] = useState<Entry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [kinds, setKinds] = useState<Set<ObjectKind>>(new Set())
+  // One kind of event at a time, or all of them ('').
+  const [kind, setKind] = useState<ObjectKind | ''>('')
   const localMemos = useMemos()
 
   useEffect(() => {
@@ -119,8 +121,8 @@ export default function ResearchTimeline() {
   }, [entries, localMemos])
 
   const filtered = useMemo(
-    () => (kinds.size === 0 ? events : events.filter((e) => kinds.has(e.kind))),
-    [events, kinds],
+    () => (kind === '' ? events : events.filter((e) => e.kind === kind)),
+    [events, kind],
   )
 
   const byDay = useMemo(() => {
@@ -136,79 +138,57 @@ export default function ResearchTimeline() {
 
   const present = useMemo(() => [...new Set(events.map((e) => e.kind))], [events])
 
-  if (error) return <Panel title="Timeline" state="unavailable"><StateBlock state="unavailable" title="The registry could not be read" detail={`${readerError(error)}.`} /></Panel>
+  if (error) return <StateBlock state="unavailable" title="The registry could not be read" detail={`${readerError(error)}.`} />
   if (!entries) {
     return (
       <>
         <StripSkeleton />
-        <Panel title="Timeline" state="waking" flush><TableSkeleton rows={10} columns={4} /></Panel>
+        <Panel title="Events" state="waking" flush><TableSkeleton rows={10} columns={4} /></Panel>
       </>
     )
   }
 
   return (
     <>
-      <ObjectHeader
-        glyph="│"
-        name="Timeline"
-        kind="what was recorded, and when"
-        state="recorded"
-        detail={events.length ? `${events[events.length - 1].at.slice(0, 10)} → ${events[0].at.slice(0, 10)}` : undefined}
-        facts={[
-          { label: 'Events', value: events.length, digits: 0 , kind: 'count'},
-          { label: 'Days', value: byDay.length, digits: 0, kind: 'count' },
-          { label: 'Registrations', value: events.filter((e) => e.what === 'registered').length, digits: 0, kind: 'count' },
-          { label: 'Memos', value: localMemos.length, digits: 0 , kind: 'count'},
-        ]}
-      />
-
       <Strip metrics={[
-        { label: 'Models registered', value: events.filter((e) => e.what === 'registered').length, digits: 0, kind: 'count' },
-        { label: 'First', value: events.length ? events[events.length - 1].at.slice(0, 10) : null, digits: 0, kind: 'count' },
-        { label: 'Last', value: events.length ? events[0].at.slice(0, 10) : null, digits: 0, kind: 'count' },
+        { label: 'Events', value: events.length, kind: 'count' },
+        { label: 'Days', value: byDay.length, kind: 'count' },
+        { label: 'Models registered', value: events.filter((e) => e.what === 'registered').length, kind: 'count' },
+        { label: 'Memos', value: localMemos.length, kind: 'count' },
+        { label: 'First', value: events.length ? events[events.length - 1].at.slice(0, 10) : null },
+        { label: 'Last', value: events.length ? events[0].at.slice(0, 10) : null },
       ]} />
 
       <Toolbar>
-        <ToolbarGroup label="trace">
+        <ToolbarGroup label="Related pages">
           <Link href="/terminal/evidence" className="sys-btn">Registry</Link>
           <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
           <Link href="/terminal/memos" className="sys-btn">Memos</Link>
         </ToolbarGroup>
         <ToolbarSpacer />
-        <span className="sys-meta">recorded timestamps only</span>
+        <span className="sys-meta">Recorded timestamps only</span>
       </Toolbar>
 
       <Panel
-        title="Timeline"
+        title="Events"
         subtitle={`${filtered.length} of ${events.length} events`}
         flush
-        actions={
-          <div style={{ display: 'flex', gap: 'var(--d-1)' }}>
-            {present.map((k) => (
-              <button
-                key={k}
-                className="sys-btn"
-                aria-pressed={kinds.has(k)}
-                onClick={() => setKinds((prev) => {
-                  const next = new Set(prev)
-                  if (next.has(k)) next.delete(k)
-                  else next.add(k)
-                  return next
-                })}
-              >
-                {KINDS[k].plural}
-              </button>
-            ))}
-            {kinds.size ? <button className="sys-btn" onClick={() => setKinds(new Set())}>All</button> : null}
-          </div>
-        }
+        actions={present.length > 1 ? (
+          <Segmented<ObjectKind | ''>
+            label="Show events of one kind"
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: '', label: 'All' },
+              ...present.map((k) => ({ value: k, label: KINDS[k].plural })),
+            ]}
+          />
+        ) : undefined}
       >
         {byDay.length === 0 ? (
-          <StateBlock
-            state="unavailable"
-            title="No events"
-            detail="Nothing recorded a timestamp for the selected kinds. No event is synthesised to fill the gap."
-          />
+          <p className="sys-empty" style={{ padding: 'var(--d-3)' }}>
+            No events. Nothing recorded a timestamp for the selected kinds, and no event is synthesised to fill the gap.
+          </p>
         ) : (
           <div style={{ padding: 'var(--d-3)' }}>
             {byDay.map(([day, list]) => (
@@ -236,7 +216,7 @@ export default function ResearchTimeline() {
                           <span className="sys-meta sys-meta--strong">{e.what}</span>
                           <Status state={e.state} />
                         </div>
-                        {e.detail ? <p className="lin-detail">{e.detail}</p> : null}
+                        {e.detail ? <p className="lin-detail">{plainHead(e.detail)}</p> : null}
                       </div>
                     </li>
                   ))}

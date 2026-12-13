@@ -10,14 +10,18 @@
  * `src/services/decision_quality.py` computed for this response — nothing
  * here is re-derived, re-worded into a number, or estimated.
  *
- * Colour is never the only carrier: `data-grade` drives the tone, and the
- * word is what a reader who cannot distinguish the colours gets. This is a
+ * Colour is never the only carrier: the grade sets the tone, and the word is
+ * what a reader who cannot distinguish the colours gets. This is a
  * badge, not one of the ten canonical research states — Decision Quality is
  * its own dimension, the same way SIMULATION and PAPER are badges rather
  * than forced onto a vocabulary built for freshness and availability.
  */
 
+import { Badge, type Tone } from '@/components/system'
 import type { DecisionQuality } from '@/lib/types'
+
+/** A strong grade is the ordinary case and stays quiet; only a weak one is marked. */
+const GRADE_TONE: Record<string, Tone> = { STRONG: 'pass', WEAK: 'warn' }
 
 /** Simple: grade and the one sentence. Nothing else — a reader here wants
  *  the answer, not the mechanism. */
@@ -26,7 +30,7 @@ export function DecisionQualityLine({ quality }: { quality: DecisionQuality | nu
   return (
     <div className="dq__line">
       <span className="sys-label">Decision quality</span>
-      <span className="dq__grade" data-grade={quality.grade}>{quality.grade}</span>
+      <Badge tone={GRADE_TONE[quality.grade] ?? 'muted'}>{quality.grade}</Badge>
       <p className="dq__summary">{quality.summary}</p>
     </div>
   )
@@ -50,7 +54,7 @@ export function DecisionQualityDetail({ quality }: { quality: DecisionQuality | 
   return (
     <div className="dq__line">
       <span className="sys-label">Decision quality</span>
-      <span className="dq__grade" data-grade={quality.grade}>{quality.grade}</span>
+      <Badge tone={GRADE_TONE[quality.grade] ?? 'muted'}>{quality.grade}</Badge>
       <p className="dq__summary">{quality.summary}</p>
       {quality.reasons.length ? (
         <ul className="dq__reasons">

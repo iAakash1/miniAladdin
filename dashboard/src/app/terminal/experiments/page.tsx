@@ -5,7 +5,7 @@ import ExperimentRegistry from '@/components/terminal/experiments/ExperimentRegi
 import ResearchHistory from '@/components/terminal/experiments/ResearchHistory'
 import SearchLab from '@/components/terminal/experiments/SearchLab'
 import ExperimentRelations from '@/components/terminal/experiments/ExperimentRelations'
-import { Panel } from '@/components/system'
+import { Panel, Prose } from '@/components/system'
 
 export const metadata: Metadata = {
   title: 'Experiments',
@@ -16,23 +16,20 @@ export default function ExperimentsPage() {
   return (
     <Workbench
       title="Experiments"
-      subtitle="the research record"
-      rail={[
-        { label: 'Record', state: 'recorded', detail: 'immutable' },
-      ]}
+      subtitle="Every experiment on record, including the ones that were voided."
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <Prose>
               What evidence actually exists, and what each piece of it was measured on.
-            </p>
+            </Prose>
           </Panel>
           <Panel title="Void experiments are shown">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <Prose size="tight">
               An invalidated experiment is a fact about the record. A registry that
               quietly omits its failures is not a registry, and the count of
               attempts is what the multiple-testing correction is applied to.
-            </p>
+            </Prose>
           </Panel>
         </>
       }

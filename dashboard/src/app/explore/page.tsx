@@ -18,7 +18,7 @@ export default function ExplorePage() {
 
   if (mode === 'beginner') {
     return (
-      <SimpleShell title="Explore" subtitle="ranked across the universe">
+      <SimpleShell title="Explore" subtitle="Companies ranked against each other, one measure at a time">
         {board}
       </SimpleShell>
     )
@@ -26,7 +26,7 @@ export default function ExplorePage() {
 
   if (mode === 'intermediate') {
     return (
-      <IntermediateShell title="Explore" subtitle="ranked across the universe">
+      <IntermediateShell title="Explore" subtitle="Companies ranked against each other, one measure at a time">
         {board}
       </IntermediateShell>
     )
@@ -37,8 +37,7 @@ export default function ExplorePage() {
   return (
     <Workbench
       title="Screener"
-      subtitle="ranked across the universe"
-      rail={[{ label: 'Rankings', state: 'live', detail: 'cached snapshot' }]}
+      subtitle="Companies ranked against each other, one measure at a time"
       context={
         <>
           <Panel title="What this answers">

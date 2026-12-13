@@ -71,8 +71,9 @@ test('a panel takes its padding from a class, not from its own style', () => {
     }
   }
   assert.deepEqual(offenders, [])
-  assert.equal((STYLES.match(/\.panel--pad\s*\{/g) ?? []).length, 1, '.panel--pad is defined more than once')
-  assert.match(STYLES, /\.panel--compact\s*\{/)
+  // Only the public Learn index still draws the legacy card (its topic links);
+  // every terminal section is a Panel, so .panel--pad went with its last user.
+  assert.equal((STYLES.match(/\.panel--compact\s*\{/g) ?? []).length, 1, '.panel--compact is defined more than once')
 })
 
 test('headings and labels take their size from a class', () => {
@@ -84,7 +85,7 @@ test('headings and labels take their size from a class', () => {
     }
   }
   assert.deepEqual(offenders, [])
-  for (const level of ['.h-panel--sub', '.h-panel--lg']) assert.ok(STYLES.includes(level), `${level} is missing`)
+  for (const level of ['.h-panel--lg']) assert.ok(STYLES.includes(level), `${level} is missing`)
 })
 
 test('a text field is the same height as the button beside it', () => {

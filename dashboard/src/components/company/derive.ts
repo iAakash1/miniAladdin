@@ -1,4 +1,5 @@
 import type { Analysis, Verdict } from '@/lib/types'
+import { FACTOR_NAMES } from '@/lib/factorGlossary'
 
 export type Tone = 'pos' | 'neg' | 'warn' | 'info' | 'muted'
 
@@ -24,25 +25,7 @@ export function providerSet(a: Analysis): string[] {
   return [...out].sort()
 }
 
-/** Plain names for the engine's factor keys. */
-export const FACTOR_NAMES: Record<string, string> = {
-  r12_1: '12-1 month momentum',
-  r63: '63-day momentum',
-  r21: '21-day momentum (timing)',
-  vol_confirm: 'Volume confirmation',
-  high52_prox: '52-week-high proximity',
-  rel21_vs_spy: 'Relative strength vs SPY',
-  reversal: 'Short-term reversal',
-  pead: 'Post-earnings drift',
-  gross_profitability: 'Gross profitability (GP/A)',
-  net_issuance: 'Net share issuance',
-  asset_growth: 'Asset growth',
-  sentiment: 'News sentiment',
-  earnings_yield: 'Earnings yield',
-  target_upside: 'Analyst target upside',
-  pe_gap: 'P/E gap to sector',
-}
-
+/** The name a factor goes by on screen: one list, in the glossary. */
 export function factorName(key: string): string {
   return FACTOR_NAMES[key] ?? key.replace(/_/g, ' ')
 }

@@ -11,12 +11,13 @@
  * layout rather than by the data.
  */
 
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { EmptyLine, Panel, Prose, StateBlock } from '@/components/system'
+import { Panel, Prose, StateBlock } from '@/components/system'
+import { SignalWord } from '@/components/ui/DataMarks'
+import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import { readerError } from '@/lib/failure'
-import { type ExploreRow, fetchExplore, signalTone } from '@/lib/explore'
+import { type ExploreRow, fetchExplore } from '@/lib/explore'
 
 const dash = '—'
 
@@ -53,39 +54,35 @@ export default function TrendingNow({
   }, [limit])
 
   return (
-    <Panel title="Trending Now" subtitle="movement and attention">
+    <Panel title="Trending now" subtitle="Movement and attention">
       <Prose>
         Trending is not a recommendation. A security falling sharply on heavy
         news coverage belongs here, and its model signal is shown beside it.
       </Prose>
 
       {loading ? (
-        <StateBlock state="waking" title="Reading recent activity" detail="cached snapshot" />
+        <StateBlock state="waking" title="Reading recent activity" detail="From the latest saved ranking" />
       ) : error ? (
         <StateBlock state="unavailable" title="Trending unavailable" detail={`${readerError(error)}.`} />
       ) : !rows || rows.length === 0 ? (
-        <EmptyLine label="Nothing trending">
-          No security cleared the eligibility policy for a trend reading.
-        </EmptyLine>
+        <p className="sys-empty">No security cleared the eligibility policy for a trend reading.</p>
       ) : (
-        <ul className="bg__trend-list">
+        <ul className="bg__rows">
           {rows.map((row) => (
-            <li key={row.symbol} className="bg__trend-row">
-              <Link
+            <li key={row.symbol} className="bg__row">
+              <CompanyIdentity
+                symbol={row.symbol}
+                name={row.company_name}
+                size="sm"
                 href={mode === 'advanced'
                   ? `/company/${encodeURIComponent(row.symbol)}`
                   : `/${mode}/company/${encodeURIComponent(row.symbol)}`}
-                className="bg__sym"
-              >
-                {row.symbol}
-              </Link>
-              <span className="bg__trend-dir">
+              />
+              <span className="bg__figs">
                 {row.trend_direction ? DIRECTION[row.trend_direction] ?? row.trend_direction : dash}
               </span>
               {/* Deliberately adjacent, never substituted for the above. */}
-              <span className="xp__signal" data-tone={signalTone(row.model_signal)}>
-                Signal: {row.model_signal ?? dash}
-              </span>
+              <span className="bg__sig">Signal <SignalWord signal={row.model_signal} /></span>
             </li>
           ))}
         </ul>

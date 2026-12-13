@@ -5,10 +5,11 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
-import PageHeader from '@/components/ui/PageHeader'
-import EmptyState from '@/components/ui/EmptyState'
+import { Grid, Panel, StateBlock, Strip } from '@/components/system'
+import { StripSkeleton, Toolbar } from '@/components/system/composition'
 import { EDGE_LABELS } from '@/lib/knowledge'
 import { emptySnapshot, recentSnapshot, subscribeSymbols } from '@/lib/symbols'
+import { sourceName } from '@/lib/sources'
 
 interface GraphNodeRef {
   id: string
@@ -191,41 +192,52 @@ export default function GraphExplorer() {
     }
   }
 
+  // Nothing to inspect once the graph has been read and found unreadable or
+  // empty: the graph panel says why, and takes the full width.
+  const settledEmpty = !loading && (unreadable || edges.length === 0)
+  const sources = new Set(edges.map((edge) => edge.provider)).size
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div>
-        <PageHeader
-          nested
-          eyebrow="Workspace"
-          title="Graph explorer"
-          lede="Every entity OmniSignal knows about, and how they connect. Select any node to re-center — companies, executives, products and industries are all valid starting points. Relationships come from SEC filings and Wikidata; nothing here is inferred."
-        />
-      </div>
+    <>
+      {loading ? (
+        <StripSkeleton items={3} />
+      ) : !settledEmpty ? (
+        <Strip metrics={[
+          { label: 'Connections', value: edges.length, kind: 'count' },
+          { label: 'Kinds of relationship', value: groups.length, kind: 'count' },
+          { label: 'Sources', value: sources, kind: 'count', title: 'Providers that asserted these relationships' },
+        ]} />
+      ) : null}
 
       {/* Breadcrumb trail: exploration history, always reversible. */}
       {trail.length > 1 && (
-        <nav aria-label="Exploration trail" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          {trail.map((node, index) => (
-            <span key={`${node.id}-${index}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              {index > 0 && <span style={{ color: 'var(--ink-faint)', fontSize: 'var(--t-small)' }}>›</span>}
-              <button
-                type="button"
-                className="sys-btn sys-btn--ghost sys-btn--xs"
-                onClick={() => recenter(node)}
-                style={{ border: index === trail.length - 1 ? '1px solid var(--rule-strong)' : '1px solid var(--rule)' }}
-              >
-                {node.label}
-              </button>
-            </span>
-          ))}
-        </nav>
+        <Toolbar>
+          <nav aria-label="Exploration trail" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--d-1)', alignItems: 'center' }}>
+            {trail.map((node, index) => {
+              const current = index === trail.length - 1
+              return (
+                <span key={`${node.id}-${index}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--d-1)' }}>
+                  {index > 0 && <span className="sys-meta" aria-hidden>›</span>}
+                  <button
+                    type="button"
+                    className={current ? 'sys-btn sys-btn--xs' : 'sys-btn sys-btn--ghost sys-btn--xs'}
+                    aria-current={current ? 'location' : undefined}
+                    onClick={() => recenter(node)}
+                  >
+                    {node.label}
+                  </button>
+                </span>
+              )
+            })}
+          </nav>
+        </Toolbar>
       )}
 
-      <div className="terminal-grid-main">
+      <Grid variant="wide">
         {/* The graph */}
-        <section aria-label="Graph view" className="panel panel--pad">
+        <Panel title="Graph" subtitle={slice?.center.label ?? undefined}>
           {slice?.status === 'partial' && (
-            <p className="sys-state__detail" role="status" style={{ marginBottom: 12 }}>
+            <p className="sys-empty" role="status" style={{ marginBottom: 'var(--d-3)' }}>
               Some relationship sources did not answer, so this view may be missing connections.
             </p>
           )}
@@ -233,32 +245,34 @@ export default function GraphExplorer() {
             <WorkBoot
               compact
               label="Tracing connections"
-              hint="walking asserted relationships outward from this entity"
+              hint="Walking asserted relationships outward from this entity"
             />
           ) : unreadable ? (
-            <EmptyState
+            <StateBlock
+              state="unavailable"
               title="The graph could not be read"
-              description="The relationship sources did not answer, so this is not a finding that there are no connections. Try again in a moment."
-              action={
+              detail="The relationship sources did not answer, so this is not a finding that there are no connections. Try again in a moment."
+            >
+              <div>
                 <button type="button" className="sys-btn" onClick={() => setAttempt((n) => n + 1)}>
                   Try again
                 </button>
-              }
-            />
+              </div>
+            </StateBlock>
           ) : edges.length === 0 ? (
-            <EmptyState
-              title={`No connections recorded for ${slice?.center.label ?? nodeId}`}
-              description="This entity is in the graph but no provider has asserted a relationship for it yet. Open a company to explore a populated ecosystem."
-              action={
-                <Link href="/terminal/graph?node=company:NVDA&label=NVDA" className="sys-btn">
-                  Explore NVDA
-                </Link>
-              }
-            />
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--d-2)' }}>
+              <p className="sys-empty">
+                No connections are recorded for {slice?.center.label ?? nodeId}. It is in the graph, but no
+                provider has asserted a relationship for it yet. Open a company to explore a fuller one.
+              </p>
+              <Link href="/terminal/graph?node=company:NVDA&label=NVDA" className="sys-btn">
+                Explore NVDA
+              </Link>
+            </div>
           ) : (
             <svg
               ref={svgRef}
-              viewBox="-260 -230 520 460"
+              viewBox="-320 -230 640 460"
               role="application"
               aria-label={`Knowledge graph centered on ${slice?.center.label}`}
               tabIndex={0}
@@ -278,10 +292,7 @@ export default function GraphExplorer() {
                     textAnchor={Math.abs(Math.cos(group.midAngle)) < 0.3
                       ? 'middle'
                       : Math.cos(group.midAngle) > 0 ? 'start' : 'end'}
-                    style={{
-                      fontSize: 'var(--t-micro)', letterSpacing: 'var(--tracking-label)', textTransform: 'uppercase',
-                      fill: 'var(--ink-faint)',
-                    }}
+                    style={{ fontSize: 'var(--t-micro)', fill: 'var(--ink-faint)' }}
                   >
                     {EDGE_LABELS[group.type] ?? group.type} ({group.count})
                   </text>
@@ -341,34 +352,34 @@ export default function GraphExplorer() {
               })}
             </svg>
           )}
-          <p style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-faint)', marginTop: 10 }}>
+          <p className="u-meta" style={{ margin: 'var(--d-2) 0 0' }}>
             ↑↓ move · ↵ re-center · ⌫ back · click any node to explore
           </p>
-        </section>
+        </Panel>
 
         {/* Inspector: what the selected edge asserts, and who says so */}
-        <section aria-label="Selected relationship" className="panel panel--pad">
-          <h2 className="h-panel" style={{ marginBottom: 12 }}>Relationship</h2>
+        {settledEmpty ? null : (
+        <Panel title="Relationship">
           {edges[active] ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-3)' }}>
               <div>
-                <p className="sys-label" style={{ marginBottom: 4 }}>Entity</p>
-                <p style={{ fontSize: 'var(--t-value)', fontWeight: 600 }}>{edges[active].node.label}</p>
-                <p style={{ fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>{edges[active].node.type}</p>
+                <p className="sys-label" style={{ margin: '0 0 4px' }}>Entity</p>
+                <p style={{ margin: 0, fontSize: 'var(--t-value)', fontWeight: 600 }}>{edges[active].node.label}</p>
+                <p style={{ margin: 0, fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>{edges[active].node.type}</p>
               </div>
               <div>
-                <p className="sys-label" style={{ marginBottom: 4 }}>Connection</p>
-                <p style={{ fontSize: 'var(--t-body)', color: 'var(--ink)' }}>
+                <p className="sys-label" style={{ margin: '0 0 4px' }}>Connection</p>
+                <p style={{ margin: 0, fontSize: 'var(--t-body)', color: 'var(--ink)' }}>
                   {edges[active].types.map((t) => EDGE_LABELS[t] ?? t).join(' · ')}
                 </p>
               </div>
               <div>
-                <p className="sys-label" style={{ marginBottom: 4 }}>Provenance</p>
- <p className="num u-note">
-                  {edges[active].provider} · confidence {edges[active].confidence}
+                <p className="sys-label" style={{ margin: '0 0 4px' }}>Source</p>
+                <p className="num u-note" style={{ margin: 0 }}>
+                  {sourceName(edges[active].provider)} · confidence {edges[active].confidence}
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 'var(--d-2)', flexWrap: 'wrap' }}>
                 <button type="button" className="sys-btn" onClick={() => recenter(edges[active].node)}>
                   Explore
                 </button>
@@ -380,14 +391,14 @@ export default function GraphExplorer() {
               </div>
             </div>
           ) : (
-            <p style={{ fontSize: 'var(--t-body)', color: 'var(--ink-faint)' }}>
+            <p className="sys-empty">
               Select a node to see what connects it and which provider asserted the link.
             </p>
           )}
 
           {(slice?.findings.length ?? 0) > 0 && (
-            <div className="hairline-top" style={{ marginTop: 16, paddingTop: 14 }}>
-              <p className="sys-label" style={{ marginBottom: 8 }}>From filings</p>
+            <div className="hairline-top" style={{ marginTop: 'var(--d-3)', paddingTop: 'var(--d-3)' }}>
+              <p className="sys-label" style={{ margin: '0 0 var(--d-2)' }}>From filings</p>
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {slice!.findings.slice(0, 4).map((finding) => (
                   <li key={finding.id} className="u-note">
@@ -397,8 +408,9 @@ export default function GraphExplorer() {
               </ul>
             </div>
           )}
-        </section>
-      </div>
-    </div>
+        </Panel>
+        )}
+      </Grid>
+    </>
   )
 }

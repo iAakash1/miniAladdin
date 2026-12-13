@@ -83,9 +83,9 @@ export default function NewsCard({ item, lead = false }: NewsCardProps) {
 
           <h3
             style={{
-              fontFamily: 'var(--font-serif)',
+              fontFamily: 'var(--font-sans)',
               fontSize: lead ? 'clamp(1.5rem, 3vw, 2rem)' : '1.125rem',
-              fontWeight: 500,
+              fontWeight: 600,
               lineHeight: lead ? 1.2 : 1.35,
               letterSpacing: '0',
               color: 'var(--ink)',

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Portfolio' }
 
 export default function BeginnerPortfolioPage() {
   return (
-    <SimpleShell title="Portfolio" subtitle="what you hold and where risk is concentrated">
+    <SimpleShell title="Portfolio" subtitle="What you hold, and where the risk is concentrated">
       <PositionsPanel />
       <PortfolioIntelligence />
     </SimpleShell>

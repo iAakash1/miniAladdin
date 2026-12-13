@@ -18,11 +18,7 @@ export default async function RelationshipsPage({
   return (
     <Workbench
       title="Research links"
-      subtitle="what connects to what"
-      rail={[
-        { label: 'Edges', state: 'recorded', detail: 'provider assertions' },
-        { label: 'Confidence', state: 'stale', detail: 'not a measurement' },
-      ]}
+      subtitle="What each company is linked to, and how sure each source is"
       context={
         <>
           <Panel title="What this answers">

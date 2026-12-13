@@ -111,7 +111,7 @@ export default function RankAttribution({ a, b }: { a: string; b: string }) {
   if (error || data === null) {
     return (
       <Panel title="Why this order" subtitle={`${a} against ${b}`}>
-        <StateBlock state="unavailable" title="Not explained" detail={error ?? 'no response'} />
+        <StateBlock state="unavailable" title="Not explained" detail={error ?? 'No response'} />
       </Panel>
     )
   }

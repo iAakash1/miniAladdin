@@ -1,47 +1,15 @@
 'use client'
 
-import { Badge } from '@/components/system'
+import { Badge, Panel } from '@/components/system'
+import { SignalWord } from '@/components/ui/DataMarks'
 import CompanyMark from '@/components/ui/CompanyMark'
 import CopyButton from '@/components/ui/CopyButton'
 import { useState } from 'react'
 import { fmtPrice, fmtSigned } from '@/lib/format'
 import { sectorProxy } from '@/lib/identity'
 import { saveReport } from '@/lib/persistence'
-import type { Analysis, ConsensusPrice, Verdict } from '@/lib/types'
-
-const VERDICT_TONE: Record<Verdict, 'pos' | 'warn' | 'neg'> = {
-  'Strong Buy': 'pos',
-  Buy: 'pos',
-  Hold: 'warn',
-  Sell: 'neg',
-  'Strong Sell': 'neg',
-}
-
-const TONE_VAR = { pos: 'var(--e-pos)', warn: 'var(--e-warn)', neg: 'var(--e-neg)' }
-const WASH_VAR = { pos: 'var(--e-pos-wash)', warn: 'var(--e-warn-wash)', neg: 'var(--e-neg-wash)' }
-
-export function VerdictChip({ verdict, size = 'md' }: { verdict: Verdict; size?: 'md' | 'lg' }) {
-  const tone = VERDICT_TONE[verdict]
-  return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        padding: size === 'lg' ? '7px 14px' : '4px 10px',
-        borderRadius: 'var(--r-md)',
-        background: WASH_VAR[tone],
-        border: `1px solid color-mix(in srgb, ${TONE_VAR[tone]} 35%, transparent)`,
-        color: TONE_VAR[tone],
-        fontSize: size === 'lg' ? '0.9375rem' : '0.8125rem',
-        fontWeight: 600,
-        letterSpacing: '0',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {verdict}
-    </span>
-  )
-}
+import type { Analysis, ConsensusPrice } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 /** Bookmark this run into Saved Reports (Vault). Only rendered when the
  *  backend recorded the analysis (historyId present). */
@@ -56,19 +24,18 @@ function SaveReportButton({ historyId }: { historyId: string }) {
 
   if (state === 'saved') {
     return (
-      <Badge tone="info">★ Saved to Research log</Badge>
+      <Badge tone="info">Saved to Research log</Badge>
     )
   }
   return (
     <button
       type="button"
-      className="sys-btn sys-btn--ghost"
+      className="sys-btn sys-btn--ghost sys-btn--xs"
       onClick={save}
       disabled={state === 'saving'}
       title="Keep this analysis in your Research log"
-      style={{ border: '1px solid var(--rule)' }}
     >
-      {state === 'saving' ? 'Saving…' : state === 'failed' ? 'Retry save' : '☆ Save report'}
+      {state === 'saving' ? 'Saving…' : state === 'failed' ? 'Retry save' : 'Save report'}
     </button>
   )
 }
@@ -94,7 +61,7 @@ function ConsensusStrip({ consensus }: { consensus: ConsensusPrice }) {
       </span>
       <span
         className="cons__range num"
-        title={consensus.readings.map((r) => `${r.provider} ${r.price}`).join(' · ')}
+        title={consensus.readings.map((r) => `${sourceName(r.provider)} ${r.price}`).join(' · ')}
       >
         {fmtPrice(consensus.low)}–{fmtPrice(consensus.high)}
         <span className="u-note"> · {spread.toFixed(3)}% spread</span>
@@ -139,10 +106,10 @@ function SessionStrip({ session }: { session: NonNullable<ConsensusPrice['sessio
   return (
     <div className="sess">
       {rows.map(([key, label, format]) => (
-        <span key={key} className="sess__cell" title={`via ${session[key].provider}`}>
+        <span key={key} className="sess__cell" title={`Via ${sourceName(session[key].provider)}`}>
           <span className="sess__label">{label}</span>
           <span className="num sess__value">{format(session[key].value)}</span>
-          <span className="sess__src">{session[key].provider}</span>
+          <span className="sess__src">{sourceName(session[key].provider)}</span>
         </span>
       ))}
     </div>
@@ -153,9 +120,11 @@ export default function CompanyBand({ analysis }: { analysis: Analysis }) {
   const wasDampened = analysis.verdict !== analysis.riskAdjusted
 
   return (
-    <section
-      aria-label={`${analysis.ticker} overview`}
-      className="panel panel--pad">
+    <Panel
+      title="Overview"
+      subtitle={analysis.companyName}
+      actions={analysis.historyId ? <SaveReportButton historyId={analysis.historyId} /> : undefined}
+    >
       <div
         style={{
           display: 'flex',
@@ -168,9 +137,9 @@ export default function CompanyBand({ analysis }: { analysis: Analysis }) {
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 4 }}>
             <CompanyMark ticker={analysis.ticker} name={analysis.companyName} size={40} />
-            <h2 className="mono" style={{ fontSize: 'var(--t-title)', fontWeight: 600, letterSpacing: '0' }}>
+            <span className="mono" style={{ fontSize: 'var(--t-title)', fontWeight: 600 }}>
               {analysis.ticker}
-            </h2>
+            </span>
             {/* The ticker is the single most-copied string in the product —
                 it goes into notes, spreadsheets and messages constantly, and
                 the alternative is selecting monospace text by hand. */}
@@ -216,19 +185,10 @@ export default function CompanyBand({ analysis }: { analysis: Analysis }) {
         </div>
 
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'baseline',
-              justifyContent: 'flex-end',
-              gap: 12,
-              marginBottom: 10,
-            }}
-          >
-            {analysis.historyId && <SaveReportButton historyId={analysis.historyId} />}
-            <p className="sys-label">Risk-adjusted verdict</p>
-          </div>
-          <VerdictChip verdict={analysis.riskAdjusted} size="lg" />
+          <p className="sys-label" style={{ margin: '0 0 var(--d-1)' }}>Risk-adjusted signal</p>
+          <span style={{ fontSize: 'var(--t-value)', fontWeight: 600 }}>
+            <SignalWord signal={analysis.riskAdjusted} />
+          </span>
           <p style={{ fontSize: 'var(--t-body)', color: 'var(--ink-muted)', marginTop: 12, maxWidth: 240 }}>
             {wasDampened ? (
               <>
@@ -253,6 +213,6 @@ export default function CompanyBand({ analysis }: { analysis: Analysis }) {
           </p>
         </div>
       </div>
-    </section>
+    </Panel>
   )
 }

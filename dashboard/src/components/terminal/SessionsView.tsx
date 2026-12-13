@@ -34,8 +34,8 @@ import CompanyMark from '@/components/ui/CompanyMark'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import EmptyState from '@/components/ui/EmptyState'
-import PageHeader from '@/components/ui/PageHeader'
+import { Panel, StateBlock } from '@/components/system'
+import { TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import ConfirmButton from '@/components/ui/ConfirmButton'
 import { StatusPill } from '@/components/ui/DataMarks'
 import { timeAgo } from '@/lib/format'
@@ -77,8 +77,8 @@ function readSubstance(session: ResearchSession): Substance {
     snapshots: state?.snapshots ?? [],
     collections: state?.collections ?? [],
     activity: state?.activity ?? [],
-    // The first pinned note reads as the thesis: it is the thing the
-    // researcher chose to keep at the top of their own investigation.
+    // The first pinned note: the thing the researcher chose to keep at the
+    // top of their own investigation. Shown as what it is, a pinned note.
     thesis: (session.notes ?? []).find((n) => n.pinned)?.body ?? null,
   }
 }
@@ -109,33 +109,34 @@ function stage(s: Substance | null): { tone: 'muted' | 'accent' | 'pos'; label: 
   return { tone: 'accent', label: 'Scoped' }
 }
 
-/** Counts, but each one links to the kind of thing it counts. */
-function Counts({ substance }: { substance: Substance }) {
+/** What an investigation holds, as words: "2 notes · 1 snapshot". */
+function countWords(substance: Substance): string {
   const entries = [
-    ['entity', substance.entities.length],
-    ['note', substance.notes.length],
-    ['snapshot', substance.snapshots.length],
-    ['collection', substance.collections.length],
+    ['company', 'companies', substance.entities.length],
+    ['note', 'notes', substance.notes.length],
+    ['snapshot', 'snapshots', substance.snapshots.length],
+    ['collection', 'collections', substance.collections.length],
   ] as const
-  const shown = entries.filter(([, n]) => n > 0)
-  if (!shown.length) return null
-  return (
-    <span className="ws-counts">
-      {shown.map(([noun, n]) => (
-        <span key={noun} className="ws-counts__item">
-          <strong>{n}</strong> {noun}{n === 1 ? '' : 's'}
-        </span>
-      ))}
-    </span>
-  )
+  return entries
+    .filter(([, , n]) => n > 0)
+    .map(([one, many, n]) => `${n} ${n === 1 ? one : many}`)
+    .join(' · ')
 }
+
+function Counts({ substance }: { substance: Substance }) {
+  const words = countWords(substance)
+  return words ? <p className="sys-meta" style={{ margin: 0 }}>{words}</p> : null
+}
+
+/** A long cell is clipped to one line; its full text is the cell's title. */
+const CLIP = { maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 
 function Symbols({ symbols }: { symbols: string[] }) {
   if (!symbols.length) return null
   return (
     <span className="ws-symbols">
       {symbols.slice(0, 6).map((s) => (
-        <span key={s} className="ws-symbols__chip">
+        <span key={s} className="ws-symbols__item">
           <CompanyMark ticker={s} size={14} />
           {s}
         </span>
@@ -155,7 +156,7 @@ function Symbols({ symbols }: { symbols: string[] }) {
 function ThesisBlock({ thesis }: { thesis: string }) {
   return (
     <div className="ws-thesis">
-      <span className="ws-thesis__tag">Thesis</span>
+      <span className="ws-thesis__tag">Pinned note</span>
       <p className="ws-thesis__body">{thesis}</p>
     </div>
   )
@@ -216,29 +217,6 @@ function Excerpt({ body, term }: { body: string; term: string }) {
 }
 
 /* ── view ─────────────────────────────────────────────────────────────────── */
-
-/** A placeholder shaped like the card that replaces it.
- *
- *  Three featureless 150px rectangles were standing in for investigation
- *  cards whose structure is entirely predictable — title, symbols, counts,
- *  footer. A skeleton is a promise about layout, and it only pays off when
- *  the real thing arrives in the same shape; a blank slab promises nothing
- *  and the swap lands as a jump. This borrows the card's own classes so the
- *  two stay in step by construction rather than by memory. */
-function InvestigationSkeleton() {
-  return (
-    <article className="ws-card ws-card--skeleton" aria-hidden="true">
-      <div className="ws-card__link">
-        <span className="sys-skeleton ws-skel--title" />
-        <span className="sys-skeleton ws-skel--symbols" />
-        <span className="sys-skeleton ws-skel--counts" />
-      </div>
-      <div className="ws-card__foot">
-        <span className="sys-skeleton ws-skel--meta" />
-      </div>
-    </article>
-  )
-}
 
 export default function SessionsView() {
   const [sessions, setSessions] = useState<SessionSummary[] | null>(null)
@@ -306,199 +284,214 @@ export default function SessionsView() {
     [hits],
   )
 
+  // Search looks through what you wrote, so it is offered once there is
+  // something to search, or while a search is still in the box.
+  const showSearch = searching || Boolean(sessions && sessions.length > 0)
+  const graphHref = (id: string) => `/terminal/graph?session=${id}`
+
   return (
-    <div className="page-stack">
-      <PageHeader
-        nested
-          eyebrow="Workspace"
-        title="Investigations"
-        lede="An investigation remembers the graph you were reading, what you pinned, the snapshots you took and everything you wrote. Leave for a week and open it exactly where you stopped."
-        actions={
+    <>
+      <Toolbar>
+        <ToolbarGroup>
+          <label htmlFor="new-session" className="visually-hidden">New investigation title</label>
+          <input id="new-session" className="sys-input" style={{ width: 260 }} value={title}
+                 placeholder="Name a new investigation…"
+                 onChange={(e) => setTitle(e.target.value)}
+                 onKeyDown={(e) => { if (e.key === 'Enter') void start() }} />
+          <button type="button" className="sys-btn sys-btn--primary" onClick={() => void start()}>
+            Start
+          </button>
+        </ToolbarGroup>
+        {showSearch && (
           <>
-            <label htmlFor="new-session" className="visually-hidden">New investigation title</label>
-            <input id="new-session" className="sys-input sys-input--block ws-input" value={title}
-                   placeholder="Name a new investigation…"
-                   onChange={(e) => setTitle(e.target.value)}
-                   onKeyDown={(e) => { if (e.key === 'Enter') void start() }} />
-            <button type="button" className="sys-btn sys-btn--primary" onClick={() => void start()}>
-              Start
-            </button>
+            <ToolbarSpacer />
+            <ToolbarGroup>
+              <label htmlFor="session-search" className="visually-hidden">Search investigations and notes</label>
+              <input id="session-search" className="sys-input" style={{ width: 260 }} type="search" value={query}
+                     placeholder="Search everything you have written…"
+                     onChange={(e) => setQuery(e.target.value)} />
+              {query && (
+                <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" aria-label="Clear search"
+                        onClick={() => setQuery('')}>
+                  Clear
+                </button>
+              )}
+            </ToolbarGroup>
           </>
-        }
-      />
-
-      <div className="ws-search">
-        <label htmlFor="session-search" className="visually-hidden">Search investigations and notes</label>
-        <span className="input-wrap srch" style={{ display: 'block' }}>
-          <input id="session-search" className="sys-input sys-input--block ws-input srch__field" type="search" value={query}
-                 placeholder="Search everything you have written…"
-                 onChange={(e) => setQuery(e.target.value)} />
-          {query && (
-            <button type="button" className="srch__clear" aria-label="Clear search"
-                    onClick={() => setQuery('')}>
-              ✕
-            </button>
-          )}
-        </span>
-        {searching && (
-          <span className="ws-search__count">
-            {searchFailed ? 'search unavailable'
-              : hits ? `${matchCount} match${matchCount === 1 ? '' : 'es'}` : 'searching…'}
-          </span>
         )}
-      </div>
+      </Toolbar>
 
-      {searching && searchFailed && (
-        <p className="ws-empty-line" role="status">
-          Search is unavailable right now, so nothing is shown here. Your investigations below are unaffected.
-        </p>
-      )}
-
-      {searching && hits && !searchFailed && (
-        <section className="ws-results" aria-label="Search results">
-          {matchCount === 0 && (
-            <p className="ws-empty-line">
+      {searching && (
+        <Panel
+          title="Search results"
+          subtitle={searchFailed ? 'Search unavailable'
+            : hits ? `${matchCount} match${matchCount === 1 ? '' : 'es'}` : 'Searching…'}
+          flush={Boolean(hits && matchCount > 0 && !searchFailed)}
+        >
+          {searchFailed ? (
+            <p className="sys-empty" role="status">
+              Search is not working right now. Your investigations are unaffected: clear the box to see them again.
+            </p>
+          ) : !hits ? (
+            <p className="sys-empty" role="status">Searching…</p>
+          ) : matchCount === 0 ? (
+            <p className="sys-empty">
               Nothing matches “{query.trim()}”. Notes are searched in full, so try a word you
               know you wrote.
             </p>
+          ) : (
+            <div className="sys-scroll-x">
+              <table className="sys-table">
+                <caption className="visually-hidden">Search results</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: 120 }}>Kind</th>
+                    <th scope="col">Match</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hits.notes.map((note) => (
+                    <tr key={note.id}>
+                      <td className="sys-meta">Note</td>
+                      <td style={CLIP} title={note.body}>
+                        <Link href={graphHref(note.session_id)} className="ws-link">
+                          <Excerpt body={note.body} term={query.trim()} />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                  {hits.sessions.map((s) => (
+                    <tr key={s.id}>
+                      <td className="sys-meta">Investigation</td>
+                      <td style={CLIP} title={s.title}>
+                        <Link href={graphHref(s.id)} className="ws-link">{s.title}</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-          {hits.notes.map((note) => (
-            <Link key={note.id} href={`/terminal/graph?session=${note.session_id}`} className="ws-result">
-              <span className="ws-result__kind">note</span>
-              <span className="ws-result__body"><Excerpt body={note.body} term={query.trim()} /></span>
-            </Link>
-          ))}
-          {hits.sessions.map((s) => (
-            <Link key={s.id} href={`/terminal/graph?session=${s.id}`} className="ws-result">
-              <span className="ws-result__kind">investigation</span>
-              <span className="ws-result__body">{s.title}</span>
-            </Link>
-          ))}
-        </section>
+        </Panel>
       )}
 
       {!searching && (
-        <>
-          {failed ? (
-            <EmptyState
-              title="Investigations couldn't be loaded"
-              description="The persistence service didn't respond. Your work is safe on the server — this usually clears in a moment."
-              action={<button type="button" className="sys-btn" onClick={refresh}>Try again</button>}
-            />
-          ) : sessions === null ? (
-            <div className="ws-grid" aria-busy="true">
-              {[0, 1, 2].map((i) => <InvestigationSkeleton key={i} />)}
+        failed ? (
+          <StateBlock
+            state="unavailable"
+            title="Your investigations could not be loaded"
+            detail="They are safe on the server. Try again in a moment."
+          >
+            <div>
+              <button type="button" className="sys-btn" onClick={refresh}>Try again</button>
             </div>
-          ) : sessions.length === 0 ? (
-            <EmptyState
-              title="No investigations yet"
-              description="Name one above, or open the knowledge graph and choose “Start investigation”. From then on every entity you pin, every snapshot you take and every note you write is remembered here."
-              action={
-                <Link href="/terminal/graph" className="sys-btn sys-btn--primary">
-                  Open the graph
-                </Link>
-              }
-            />
-          ) : (
-            <>
-              {/* Continue where you left off — the dominant action, given room. */}
-              <Link
-                href={`/terminal/graph?session=${resume.id}`}
-                className="ws-resume"
-                /* Physical depth carrying a real count. Adapted from the
-                   Uiverse stacked-card family, whose mechanism is two
-                   pseudo-element layers behind the card with
-                   `transform-origin: bottom`, fanning out on hover to imply
-                   a stack of pages. Here the number of layers is the number
-                   of captured snapshots (0, 1, or 2+), so the card looks as
-                   thick as the investigation actually is — accumulated work
-                   is visible before the card is read. Capped at two layers
-                   because a third is indistinguishable. */
-                data-depth={Math.min(
-                  2,
-                  // Any captured substance counts, not snapshots alone. Keying
-                  // depth to snapshots meant a card with notes and pinned
-                  // entities still rendered dead flat, so the affordance was
-                  // invisible on every real investigation.
-                  resumeSubstance.snapshots.length
-                    + resumeSubstance.notes.length
-                    + resumeSubstance.entities.length,
-                )}
-              >
-                <span className="ws-resume__eyebrow">
-                  Continue where you left off
+          </StateBlock>
+        ) : sessions === null ? (
+          <Panel title="Investigations">
+            <TableSkeleton rows={3} columns={4} />
+          </Panel>
+        ) : sessions.length === 0 ? (
+          <Panel title="Investigations">
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--d-2)' }}>
+              <p className="sys-empty">
+                No investigations yet. Name one above, or open the knowledge graph and choose
+                “Start investigation”. Every company you pin, every snapshot you take and every
+                note you write is then kept here.
+              </p>
+              <Link href="/terminal/graph" className="sys-btn">
+                Open the graph
+              </Link>
+            </div>
+          </Panel>
+        ) : (
+          <>
+            {/* Continue where you left off: the most recent investigation,
+                with what it holds. */}
+            <Panel
+              title="Most recent"
+              subtitle={`Last opened ${timeAgo(resume.last_opened_at)}`}
+              actions={
+                <>
                   <StatusPill {...stage(resumeRead)} />
-                </span>
-                <span className="ws-resume__title">{resume.title}</span>
-                {resume.description && <span className="ws-resume__desc">{resume.description}</span>}
+                  <Link href={graphHref(resume.id)} className="sys-meta sys-meta--strong">
+                    Continue where you left off →
+                  </Link>
+                </>
+              }
+            >
+              <div className="ws-resume">
+                <Link href={graphHref(resume.id)} className="ws-resume__title">{resume.title}</Link>
+                {resume.description && <p className="sys-empty">{resume.description}</p>}
                 {resumeSubstance.thesis && <ThesisBlock thesis={resumeSubstance.thesis} />}
                 <Symbols symbols={resumeSubstance.entities} />
                 <NoteList notes={resumeSubstance.notes} />
-                <span className="ws-resume__foot">
-                  <Counts substance={resumeSubstance} />
-                  <span className="ws-resume__when">opened {timeAgo(resume.last_opened_at)}</span>
-                </span>
+                <Counts substance={resumeSubstance} />
                 <ActivityTrail activity={resumeSubstance.activity} />
-              </Link>
+              </div>
+            </Panel>
 
-              {rest.length > 0 && (
-                <>
-                  <h2 className="ws-section">Other investigations</h2>
-                  <div className="ws-grid">
-                    {rest.map((s) => {
-                      const read = detail[s.id] ?? null
-                      const substance = read ?? EMPTY
-                      return (
-                        <article key={s.id} className="ws-card">
-                          <Link href={`/terminal/graph?session=${s.id}`} className="ws-card__link">
-                            <span className="ws-card__head">
-                              <span className="ws-card__title">{s.title}</span>
-                              <StatusPill {...stage(read)} />
-                            </span>
-                            {s.description && <span className="ws-card__desc">{s.description}</span>}
-                            <Symbols symbols={substance.entities} />
-                            {read === null
-                              ? <span className="ws-card__blank">Contents not loaded — open it to read them.</span>
-                              : isEmpty(substance)
-                                ? <span className="ws-card__blank">Nothing captured yet — open it to begin.</span>
-                                : <Counts substance={substance} />}
-                          </Link>
-                          <div className="ws-card__foot">
-                            <span>{s.tags.length ? s.tags.join(' · ') : timeAgo(s.last_opened_at)}</span>
-                            <ConfirmButton
-                              className="sys-btn sys-btn--ghost sys-btn--xs ws-card__delete"
-                              description={`Delete investigation ${s.title}`}
-                              confirmLabel="Delete?"
-                              onConfirm={() => deleteSession(s.id)}
-                              onDone={refresh}
-                            >
-                              Delete
-                            </ConfirmButton>
-                          </div>
-                        </article>
-                      )
-                    })}
-                  </div>
-                </>
-              )}
-            </>
-          )}
-
-          <nav className="ws-jump" aria-label="Research surfaces">
-            {[
-              ['/terminal/graph', 'Knowledge graph', 'Entities and how they connect'],
-              ['/terminal/factors', 'Factor Lab', 'Does the engine’s ranking predict anything?'],
-              ['/terminal/vault', 'Research log', 'Every analysis you have run'],
-              ['/terminal/validation', 'Validation', 'How well the model performs'],
-            ].map(([href, label, description]) => (
-              <Link key={href} href={href} className="ws-jump__item">
-                <span className="ws-jump__label">{label}</span>
-                <span className="ws-jump__desc">{description}</span>
-              </Link>
-            ))}
-          </nav>
-        </>
+            {rest.length > 0 && (
+              <Panel title="Other investigations" subtitle={`${rest.length}`} flush>
+                <div className="sys-scroll-x">
+                  <table className="sys-table">
+                    <caption className="visually-hidden">Other investigations</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Investigation</th>
+                        <th scope="col">Companies</th>
+                        <th scope="col">Contents</th>
+                        <th scope="col">Stage</th>
+                        <th scope="col">Last opened</th>
+                        <th scope="col"><span className="visually-hidden">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rest.map((s) => {
+                        const read = detail[s.id] ?? null
+                        const substance = read ?? EMPTY
+                        const about = [s.description, s.tags.join(' · ')].filter(Boolean).join(' · ')
+                        return (
+                          <tr key={s.id}>
+                            <td style={CLIP} title={about || s.title}>
+                              <Link href={graphHref(s.id)} className="ws-link">{s.title}</Link>
+                              {s.tags.length ? <span className="sys-meta">{` · ${s.tags.join(' · ')}`}</span> : null}
+                            </td>
+                            <td className="sys-meta">
+                              {substance.entities.length
+                                ? `${substance.entities.slice(0, 4).join(', ')}${substance.entities.length > 4 ? ` +${substance.entities.length - 4}` : ''}`
+                                : '—'}
+                            </td>
+                            <td className="sys-meta">
+                              {read === null
+                                ? 'Contents not loaded. Open it to read them.'
+                                : isEmpty(substance)
+                                  ? 'Nothing saved yet. Open it to begin.'
+                                  : countWords(substance)}
+                            </td>
+                            <td><StatusPill {...stage(read)} /></td>
+                            <td className="sys-meta" style={{ whiteSpace: 'nowrap' }}>{timeAgo(s.last_opened_at)}</td>
+                            <td style={{ textAlign: 'right' }}>
+                              <ConfirmButton
+                                className="sys-btn sys-btn--ghost sys-btn--xs"
+                                description={`Delete investigation ${s.title}`}
+                                confirmLabel="Delete?"
+                                onConfirm={() => deleteSession(s.id)}
+                                onDone={refresh}
+                              >
+                                Delete
+                              </ConfirmButton>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            )}
+          </>
+        )
       )}
-    </div>
+    </>
   )
 }

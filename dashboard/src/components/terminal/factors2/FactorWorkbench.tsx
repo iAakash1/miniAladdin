@@ -96,15 +96,15 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
  * label geometry both share, not about either factor.
  */
 const COMPARE_FIELDS: CompareField[] = [
-  { key: 'mean_ic', label: 'mean_ic', unit: 'rank corr.', group: 'Signal', direction: 'higher-better', value: (r) => num(r.mean_ic) },
-  { key: 't_stat', label: 't_stat', unit: 'Newey-West', group: 'Signal', direction: 'higher-better', value: (r) => num(r.t_stat), digits: 3 },
-  { key: 'naive_t_stat', label: 'naive_t_stat', unit: 'uncorrected', group: 'Signal', direction: 'none', value: (r) => num(r.naive_t_stat), digits: 3 },
-  { key: 'overlap_inflation', label: 'overlap_inflation', unit: '×', group: 'Signal', direction: 'none', value: (r) => num(r.overlap_inflation), digits: 3 },
-  { key: 'std_ic', label: 'std_ic', group: 'Stability', direction: 'lower-better', value: (r) => num(r.std_ic) },
-  { key: 'hit_rate', label: 'hit_rate', group: 'Stability', direction: 'higher-better', value: (r) => num(r.hit_rate), digits: 3 },
-  { key: 'top_minus_bottom', label: 'top_minus_bottom', group: 'Spread', direction: 'higher-better', value: (r) => num(r.top_minus_bottom) },
-  { key: 'dates', label: 'dates', group: 'Coverage', direction: 'none', value: (r) => num(r.dates), digits: 0, kind: 'count' },
-  { key: 'names_median', label: 'names_median', group: 'Coverage', direction: 'none', value: (r) => num(r.names_median), digits: 0, kind: 'count' },
+  { key: 'mean_ic', label: 'Mean IC', unit: 'rank corr.', group: 'Signal', direction: 'higher-better', value: (r) => num(r.mean_ic) },
+  { key: 't_stat', label: 'IC t-stat', unit: 'Newey-West', group: 'Signal', direction: 'higher-better', value: (r) => num(r.t_stat), digits: 3 },
+  { key: 'naive_t_stat', label: 'Naive t', unit: 'uncorrected', group: 'Signal', direction: 'none', value: (r) => num(r.naive_t_stat), digits: 3 },
+  { key: 'overlap_inflation', label: 'Overlap inflation', unit: '×', group: 'Signal', direction: 'none', value: (r) => num(r.overlap_inflation), digits: 3 },
+  { key: 'std_ic', label: 'IC std dev', group: 'Stability', direction: 'lower-better', value: (r) => num(r.std_ic) },
+  { key: 'hit_rate', label: 'Hit rate', group: 'Stability', direction: 'higher-better', value: (r) => num(r.hit_rate), digits: 3 },
+  { key: 'top_minus_bottom', label: 'Top minus bottom', group: 'Spread', direction: 'higher-better', value: (r) => num(r.top_minus_bottom) },
+  { key: 'dates', label: 'Dates', group: 'Coverage', direction: 'none', value: (r) => num(r.dates), digits: 0, kind: 'count' },
+  { key: 'names_median', label: 'Median names', group: 'Coverage', direction: 'none', value: (r) => num(r.names_median), digits: 0, kind: 'count' },
 ]
 
 export default function FactorWorkbench() {
@@ -209,18 +209,18 @@ export default function FactorWorkbench() {
       />
 
       <Toolbar>
-        <ToolbarGroup label="universe">
+        <ToolbarGroup label="Universe">
           <span className="sys-meta" style={{ color: 'var(--ink)', fontFamily: 'var(--font-mono)' }}>
             {lab.universe?.name ?? '—'}
           </span>
         </ToolbarGroup>
-        <ToolbarGroup label="window">
+        <ToolbarGroup label="Window">
           <span className="sys-meta sys-meta--strong">
             {lab.window ? `${lab.window.observation_dates} dates · ${lab.window.horizon_days}d horizon · ${lab.window.step_days}d step` : '—'}
           </span>
         </ToolbarGroup>
         <ToolbarSpacer />
-        <ToolbarGroup label="trace">
+        <ToolbarGroup label="Trace">
           <Link href="/terminal/signals" className="sys-btn">Signals</Link>
           <Link href="/terminal/data" className="sys-btn">Features</Link>
         </ToolbarGroup>
@@ -330,7 +330,7 @@ export default function FactorWorkbench() {
         />
       ) : null}
 
-      <Panel title="Overlap inflation across factors" subtitle="uncorrected t over corrected t">
+      <Panel title="Overlap inflation across factors" subtitle="Uncorrected t over corrected t">
         <BarRows
           unit="×"
           rows={[...factors]

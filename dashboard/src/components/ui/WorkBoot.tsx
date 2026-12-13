@@ -14,8 +14,8 @@
  * five-stage pipeline display for a one-second job would flash through five
  * states nobody can read, and would imply progress the code never observed.
  * That is the same lie ResearchLoader was built to avoid, just faster. So
- * this component makes no progress claim at all — three bars that say
- * "working", the operation's name, and what it is fetching.
+ * this component makes no progress claim at all: the operation's name and
+ * what it is fetching, in words, and nothing that moves.
  *
  * It is also deliberately *not* a stack of grey skeleton blocks. A skeleton
  * is a promise about layout, and it only pays off when the real layout
@@ -23,10 +23,6 @@
  * how much history a ticker has, the promise is usually wrong, and a wrong
  * skeleton reads as a broken page. Naming the operation is honest at any
  * result size.
- *
- * Motion is three bars on a 1.5s cycle and nothing else, disabled under
- * `prefers-reduced-motion` (the bars hold at rest opacity, so the component
- * still reads as "in progress" without moving).
  */
 export default function WorkBoot({
   label,
@@ -43,18 +39,6 @@ export default function WorkBoot({
 }) {
   return (
     <div className={`boot${compact ? ' boot--compact' : ''}`} role="status" aria-live="polite">
-      {/* 3x3 ripple, adapted from Uiverse `alexruix/fluffy-starfish-52`.
-          The original is a nine-cell grid where each cell animates
-          background-color transparent -> colour -> transparent, staggered by
-          delay classes so the fill sweeps diagonally. Its rainbow ramp
-          (#00FF87 -> #60EFFF) is replaced by a single accent at varying
-          alpha, and the 52px cells shrink to 5px — it reads as a data grid
-          filling rather than as a toy. */}
-      <span className="gridpulse" aria-hidden>
-        {Array.from({ length: 9 }, (_, i) => (
-          <span key={i} className={`gridpulse__cell gridpulse__cell--d${(Math.floor(i / 3) + (i % 3))}`} />
-        ))}
-      </span>
       <span className="boot__label">{label}</span>
       {hint && <span className="boot__hint">{hint}</span>}
     </div>

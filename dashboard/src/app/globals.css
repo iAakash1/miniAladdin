@@ -62,20 +62,6 @@ img { max-width: 100%; display: block; }
 .skip-link:focus-visible { top: 12px; }
 
 /* ---------- Typography ---------- */
-.display {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: clamp(2.5rem, 1.2rem + 4.6vw, 4.5rem);
-  line-height: 1.06;
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
-}
-.display em {
-  font-style: italic;
-  font-weight: 400;
-  color: var(--accent-strong);
-}
-
 .h-section {
   font-family: var(--font-serif);
   font-weight: 500;
@@ -90,7 +76,6 @@ img { max-width: 100%; display: block; }
   font-weight: 600;
   letter-spacing: 0;
 }
-.h-panel--sub { font-size: var(--t-body-lg); }
 .h-panel--lg { font-size: var(--t-lead); }
 
 .lede {
@@ -104,13 +89,6 @@ img { max-width: 100%; display: block; }
   font-size: var(--t-small);
   font-weight: 600;
   color: var(--accent);
-}
-
-.body-copy {
-  font-size: var(--t-lead);
-  line-height: 1.7;
-  color: var(--ink-muted);
-  max-width: 62ch;
 }
 
 /* Figures are set in the interface face with tabular digits, the same as
@@ -135,36 +113,6 @@ img { max-width: 100%; display: block; }
 }
 
 .hairline-top { border-top: 1px solid var(--rule); }
-
-/* ---------- Segmented control ---------- */
-.seg {
-  display: inline-flex;
-  padding: 2px;
-  gap: 2px;
-  background: var(--p-sunken);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-sm);
-}
-.seg__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 10px;
-  border: none;
-  border-radius: var(--r-xs);
-  background: transparent;
-  color: var(--ink-muted);
-  font: 500 var(--t-small) / 1 var(--font-sans);
-  cursor: pointer;
-  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
-}
-.seg__btn:hover:not([disabled]) { color: var(--ink); }
-.seg__btn[aria-pressed='true'], .seg__btn[aria-selected='true'] {
-  background: var(--p-raised);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
-}
 
 /* ---------- Inline disclosures ---------- */
 .disclosure > summary {
@@ -202,15 +150,12 @@ img { max-width: 100%; display: block; }
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Skeletons ---------- */
+/* ---------- Skeletons ----------
+   A still block in the shape of what is coming. The words beside it say it is
+   loading; a shimmer that never stops says nothing more. */
 .skeleton {
   border-radius: var(--r-xs);
-  background: linear-gradient(90deg, var(--p-raised) 0%, var(--p-hover) 50%, var(--p-raised) 100%);
-  background-size: 200% 100%;
-  animation: sys-shimmer 1.8s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
+  background: var(--p-raised);
 }
 
 /* ---------- Dialog motion ---------- */
@@ -225,17 +170,6 @@ img { max-width: 100%; display: block; }
 .dialog-backdrop { animation: backdrop-in var(--t-fast) var(--ease) both; }
 .dialog-panel { animation: dialog-in var(--t-med) var(--ease) both; }
 
-/* ---------- Live dot ---------- */
-.live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--e-pos);
-  display: inline-block;
-  flex-shrink: 0;
-  animation: sys-pulse 2.4s ease-in-out infinite;
-}
-
 /* ---------- Scroll reveal (marketing) ---------- */
 .reveal {
   opacity: 0;
@@ -247,62 +181,12 @@ img { max-width: 100%; display: block; }
 .prose p { margin: 0 0 1.1em; }
 .prose p:last-child { margin-bottom: 0; }
 
-/* ---------- Layout helpers ---------- */
-.container {
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 0 clamp(20px, 4vw, 32px);
-}
-
 /* ---------- Marketing layout helpers ---------- */
 
 .news-preview-row p { transition: color var(--t-fast) var(--ease); }
 .news-preview-row:hover p { color: var(--accent-strong) !important; }
 
-/* ---------- FAQ ---------- */
-.faq-item {
-  border-bottom: 1px solid var(--rule);
-}
-.faq-item summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 0;
-  font-size: var(--t-lead);
-  font-weight: 600;
-  transition: color var(--t-fast) var(--ease);
-}
-.faq-item summary:hover { color: var(--accent-strong); }
-.faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary::after {
-  content: '+';
-  font-size: var(--t-title);
-  font-weight: 400;
-  color: var(--ink-faint);
-  transition: transform var(--t-med) var(--ease);
-  flex-shrink: 0;
-}
-.faq-item[open] summary::after { transform: rotate(45deg); }
-.faq-item .faq-body {
-  padding: 0 0 22px;
-  font-size: var(--t-value);
-  line-height: 1.7;
-  color: var(--ink-muted);
-  max-width: 60ch;
-}
-
 /* ---------- Terminal grids ---------- */
-
-.terminal-grid-main {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
-}
 
 .terminal-grid-four {
   display: grid;
@@ -310,7 +194,6 @@ img { max-width: 100%; display: block; }
   gap: 12px;
 }
 @media (max-width: 980px) {
-  .terminal-grid-main { grid-template-columns: 1fr; }
 
   .terminal-grid-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -382,80 +265,10 @@ img { max-width: 100%; display: block; }
 }
 @media (prefers-reduced-motion: reduce) { .tooltip-bubble { animation: none; } }
 
-/* ---------- Expandable dashboard sections ---------- */
-.dash-section {
-  background: var(--p-panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-1);
-  padding: 16px 20px;
-}
-.dash-section summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 0;
-}
-.dash-section summary::-webkit-details-marker { display: none; }
-.dash-section summary::after {
-  content: '+';
-  margin-left: auto;
-  font-size: var(--t-lead);
-  font-weight: 400;
-  color: var(--ink-faint);
-  transition: transform var(--t-med) var(--ease);
-}
-.dash-section[open] summary::after { transform: rotate(45deg); }
-.dash-section__summary { color: var(--ink-faint); }
-.dash-section__body { margin-top: 16px; }
-
 /* ---------- Market map ----------
-   Rebuilt around the market rather than around a score. Two columns: a
-   narrow "read" rail (score, verdict, trend, participation) and a dense
-   sector map where every row carries 90 sessions of real price action.
-   Colour marks only sign and focus — eleven saturated blocks compete, and
-   then nothing reads as important. */
-
-.market-map {
-  border: 1px solid var(--rule);
-  border-radius: var(--r-lg);
-  background: var(--p-panel);
-  overflow: hidden;
-}
-
-.mm-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-  flex-wrap: wrap;
-  padding: 18px clamp(18px, 3vw, 26px);
-  border-bottom: 1px solid var(--rule);
-  background: var(--p-raised);
-}
-.mm-head__id { display: flex; flex-direction: column; gap: 2px; }
-.mm-head__title {
-  font-size: var(--t-value);
-  font-weight: 600;
-  letter-spacing: var(--tracking-display);
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.mm-head__sub { font-size: var(--t-meta); color: var(--ink-faint); }
-
-.mm-tape { display: flex; flex-wrap: wrap; gap: 18px; }
-.mm-tape__item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: var(--t-meta);
-  font-variant-numeric: tabular-nums;
-}
-.mm-tape__sym { color: var(--ink-faint); letter-spacing: var(--tracking-label); }
-.mm-tape__px { font-weight: 600; font-size: var(--t-small); }
+   A flush Panel in two columns: a narrow "read" rail (how many sectors, the
+   rule's verdict, participation) beside a sys-table of sectors where every
+   row carries 90 sessions of real price action. Colour marks only sign. */
 
 .mm-body {
   display: grid;
@@ -463,24 +276,24 @@ img { max-width: 100%; display: block; }
 }
 
 .mm-read {
-  padding: clamp(20px, 3vw, 28px);
+  padding: var(--d-3);
   border-right: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
 }
-.mm-read__score { display: flex; align-items: flex-start; gap: 10px; }
-.mm-read__number {
-  font-size: 4rem;
-  font-weight: 600;
-  line-height: 0.9;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
+/* The count is the figure, in ink; the sentence it starts is the caption. */
+.mm-read__lead {
+  margin: 0;
+  font: 400 var(--t-body) / 1.45 var(--font-sans);
+  color: var(--ink-muted);
 }
-.mm-read__unit {
-  font-size: var(--t-micro);
-  color: var(--ink-faint);
-  line-height: 1.3;
-  padding-top: 4px;
+.mm-read__count {
+  display: block;
+  margin-bottom: 2px;
+  font: 500 var(--t-figure) / 1.15 var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-figure);
+  color: var(--ink);
 }
 .mm-read__verdict {
   display: block;
@@ -495,15 +308,6 @@ img { max-width: 100%; display: block; }
   line-height: 1.55;
   color: var(--ink-muted);
 }
-.mm-read__trend { margin-top: 18px; }
-.mm-read__trendfoot {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  font-size: var(--t-micro);
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums;
-}
 .mm-read__stats {
   margin: 18px 0 0;
   padding-top: 14px;
@@ -516,66 +320,41 @@ img { max-width: 100%; display: block; }
 .mm-read__stat dd { margin: 0; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
 .mm-read__stat dd span { color: var(--ink-faint); }
 
-.mm-map { padding: 10px clamp(12px, 2vw, 18px) 16px; min-width: 0; }
-.mm-num { text-align: right; font-variant-numeric: tabular-nums; }
+.mm-map { min-width: 0; }
+.mm-map.sys-empty { padding: var(--d-3); }
 
-.mm-map__head,
-.mm-map__row {
-  display: grid;
-  grid-template-columns: minmax(120px, 1.3fr) minmax(90px, 1.6fr) 62px 62px 52px 56px;
+/* Inside the market page's panels: a note under a chart or table, and a
+   second labelled table under the first, each one step down. */
+.mk-notes,
+.mk-group { margin-top: var(--d-3); }
+.mk-group:first-child { margin-top: 0; }
+.mk-group > .sys-label { margin-bottom: var(--d-1); }
+
+/* The sector name is the row's one control. It reads as the row's first cell:
+   no fill, no border, the table's own type. The whole row answers a click. */
+.mm-t__row { cursor: pointer; }
+.mm-t__row[data-on] td { background: var(--p-hover); }
+.mm-t__open {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--d-2);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.mm-map__head {
-  padding: 8px 10px;
-  font-size: var(--t-meta);
-  color: var(--ink-faint);
-  border-bottom: 1px solid var(--rule);
-}
-.mm-map__sparkh, .mm-map__mah { text-align: center; }
-
-.mm-map__row {
-  padding: 8px 10px;
-  border-radius: var(--r-sm);
-  border-bottom: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
-  transition: background var(--t-fast) var(--ease);
-  outline: none;
-  cursor: default;
-}
-.mm-map__row:last-child { border-bottom: none; }
-.mm-map__row:hover,
-.mm-map__row:focus-visible,
-.mm-map__row.is-active { background: var(--p-raised); }
-
-.mm-map__name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.mm-map__symbol { font-size: var(--t-small); font-weight: 600; letter-spacing: 0.02em; }
-.mm-map__label {
-  font-size: var(--t-micro);
-  color: var(--ink-faint);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mm-map__sparkcell { display: block; min-width: 0; }
-.mm-spark { display: block; width: 100%; height: 26px; }
-
-.mm-map__lead { font-size: var(--t-body); font-weight: 600; }
-.mm-map__muted { font-size: var(--t-meta); color: var(--ink-muted); }
-.mm-map__ma {
-  text-align: center;
-  font-size: var(--t-meta);
-  color: var(--e-neg);
-  opacity: 0.7;
-}
-.mm-map__ma.is-above { color: var(--e-pos); }
+.mm-t__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); }
+.mm-t__spark { width: 28%; min-width: 96px; }
+.mm-spark { display: block; width: 100%; height: 20px; }
 
 @media (max-width: 900px) {
   .mm-body { grid-template-columns: 1fr; }
   .mm-read { border-right: none; border-bottom: 1px solid var(--rule); }
-  .mm-map__head, .mm-map__row {
-    grid-template-columns: minmax(80px, 1fr) minmax(70px, 1.4fr) 56px 50px;
-  }
-  .mm-map__muted:last-of-type, .mm-map__ma, .mm-map__mah { display: none; }
+  .mm-t__opt { display: none; }
 }
 
 /* ---------- Auth shell (login/signup) ---------- */
@@ -649,17 +428,15 @@ html { scroll-behavior: smooth; }
 footer a { transition: color var(--t-fast) var(--ease); }
 footer a:hover { color: var(--ink) !important; }
 
-/* ---------- Segmented control focus ---------- */
-.seg__btn:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
 /* ---------- Legal pages ---------- */
-.legal { padding-top: clamp(48px, 7vw, 80px); padding-bottom: 96px; }
-.legal__head { max-width: 760px; margin-bottom: 40px; }
-.legal__head .eyebrow { margin-bottom: 12px; }
-.legal__meta { margin: 12px 0 0; font-size: var(--t-small); color: var(--ink-faint); }
+/* Every public page after the landing page sits in one frame: the container
+   the site header and footer use, the same space above and below, and one
+   head (eyebrow, title, one line under it) on the same left edge. */
+.site-page { padding-top: clamp(48px, 7vw, 80px); padding-bottom: 96px; }
+.site-page__head { max-width: 760px; margin-bottom: 40px; }
+.site-page__head > * + * { margin-top: 12px; }
+.site-page__column { max-width: 820px; }
+.legal__meta { font-size: var(--t-small); color: var(--ink-faint); }
 .legal__meta a, .legal__body a, .site-footer__link, .auth-legal a { color: var(--accent); text-underline-offset: 2px; }
 .legal__summary { margin-top: 24px; padding: 16px 20px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--p-panel); }
 .legal__summary ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 18px; font-size: var(--t-body-lg); line-height: 1.55; color: var(--ink-muted); }
@@ -707,279 +484,21 @@ footer a:hover { color: var(--ink) !important; }
   html { scroll-behavior: auto; }
 }
 
-/* ---------- Workspace ----------
-   Rebuilt around the work rather than around a list. Each card renders the
-   session's actual substance — pins, notes, snapshots, symbols, last action —
-   because a page that shows no evidence of work gives no reason to return. */
+/* ---------- Sessions ----------
+   The most recent investigation is read inside its panel: its name, what it
+   holds and what was done last. Other investigations and search results are
+   tables. */
 
-.ws-input { min-width: 240px; }
-
-.ws-search { display: flex; align-items: center; gap: 10px; }
-/* The search field is the primary way back into written work, so it takes
-   the width it is given rather than sitting at its 240px minimum with two
-   thirds of the row empty beside it. `.srch` is inline-block by default,
-   which was capping the wrapper at its content width and stranding the
-   field on the left. */
-.ws-search .srch { flex: 1 1 auto; max-width: 520px; display: block; }
-.ws-search .ws-input { width: 100%; max-width: none; }
-.ws-search__count { font-size: var(--t-meta); color: var(--ink-faint); }
-
-/* search results */
-.ws-results { display: grid; gap: 2px; }
-.ws-result {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 14px;
-  align-items: baseline;
-  padding: 12px 14px;
-  border-radius: var(--r-sm);
-  text-decoration: none;
-  color: inherit;
-  border: 1px solid transparent;
-  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
-}
-.ws-result:hover, .ws-result:focus-visible {
-  background: var(--p-raised);
-  border-color: var(--rule);
-}
-.ws-result__kind {
-  font-size: var(--t-micro);
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-.ws-result__body { font-size: var(--t-body); line-height: 1.6; color: var(--ink-muted); }
+.ws-link { color: var(--ink); text-decoration: none; }
+.ws-link:hover { text-decoration: underline 1px var(--rule-control); text-underline-offset: 3px; }
 .ws-mark { background: var(--e-warn-wash); color: var(--ink); border-radius: var(--r-xs); padding: 0 2px; }
-.ws-empty-line { font-size: var(--t-body); color: var(--ink-muted); padding: 10px 14px; }
 
-/* continue rail */
-.ws-resume {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: clamp(20px, 3vw, 28px);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-lg);
-  background: var(--p-raised);
-  text-decoration: none;
-  color: inherit;
-  transition: border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
-}
-.ws-resume:hover, .ws-resume:focus-visible {
-  border-color: var(--rule-strong, var(--rule));
-}
-/* The lift is a pointer affordance. On a touch screen `:hover` is sticky - the
-   card would stay raised after the tap - so only a device that can really hover
-   gets it; keyboard focus keeps its own. */
-.ws-resume:focus-visible { transform: translateY(-1px); }
-@media (hover: hover) and (pointer: fine) {
-  .ws-resume:hover { transform: translateY(-1px); }
-}
-.ws-resume__eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--t-meta);
-  color: var(--ink-faint);
-}
-/* The state pill sets its own type; it must not inherit the eyebrow's
-   uppercase tracking or it reads as a second label rather than a state. */
-.ws-resume__eyebrow .spill,
-.ws-card__head .spill { text-transform: none; letter-spacing: 0; }
-.ws-resume__title {
-  font-size: clamp(1.125rem, 2.2vw, 1.375rem);
-  font-weight: 600;
-  letter-spacing: var(--tracking-figure);
-}
-.ws-resume__desc { font-size: var(--t-body); color: var(--ink-muted); }
-.ws-resume__foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-.ws-resume__when { font-size: var(--t-meta); color: var(--ink-faint); }
+.ws-resume { display: flex; flex-direction: column; gap: var(--d-2); min-width: 0; }
+.ws-resume__title { font-size: var(--t-value); font-weight: 600; color: var(--ink); text-decoration: none; }
+.ws-resume__title:hover { text-decoration: underline 1px var(--rule-control); text-underline-offset: 4px; }
 
-/* counts + symbols */
-.ws-counts { display: flex; flex-wrap: wrap; gap: 14px; }
-.ws-counts__item { font-size: var(--t-meta); color: var(--ink-muted); }
-.ws-counts__item strong { font-variant-numeric: tabular-nums; color: var(--ink); }
-
-.ws-symbols { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
-.ws-symbols__chip {
-  font-size: var(--t-micro);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  padding: 2px 8px;
-  border-radius: var(--r-sm);
-  background: var(--p-panel);
-  border: 1px solid var(--rule);
-  color: var(--ink-muted);
-}
-
-/* cards */
-.ws-section {
-  font-size: var(--t-small);
-  color: var(--ink-faint);
-  margin: 4px 0 -12px;
-  font-weight: 500;
-}
-.ws-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-  gap: 12px;
-}
-.ws-card {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  background: var(--p-panel);
-  transition: border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
-}
-.ws-card:hover, .ws-card:focus-within { border-color: var(--rule-strong, var(--rule)); }
-.ws-card:focus-within { transform: translateY(-1px); }
-@media (hover: hover) and (pointer: fine) {
-  .ws-card:hover { transform: translateY(-1px); }
-}
-.ws-card__link {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px 14px;
-  text-decoration: none;
-  color: inherit;
-  flex: 1;
-}
-.ws-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.ws-card__title { font-size: var(--t-value); font-weight: 600; letter-spacing: var(--tracking-display); }
-.ws-card__desc { font-size: var(--t-small); color: var(--ink-muted); line-height: 1.55; }
-.ws-card__blank { font-size: var(--t-meta); color: var(--ink-faint); font-style: italic; }
-.ws-card__foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 18px;
-  border-top: 1px solid var(--rule);
-  font-size: var(--t-meta);
-  color: var(--ink-faint);
-}
-.ws-card__delete { color: var(--ink-faint); opacity: 0; transition: opacity var(--t-fast) var(--ease); }
-.ws-card:hover .ws-card__delete,
-.ws-card:focus-within .ws-card__delete,
-.ws-card__delete:focus-visible { opacity: 1; }
-
-/* jump rail */
-.ws-jump {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
-  gap: 1px;
-  margin-top: 6px;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  background: var(--rule);
-}
-.ws-jump__item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  background: var(--p-panel);
-  text-decoration: none;
-  color: inherit;
-  transition: background var(--t-fast) var(--ease);
-}
-.ws-jump__item:hover, .ws-jump__item:focus-visible { background: var(--p-raised); }
-.ws-jump__label { font-size: var(--t-body); font-weight: 600; }
-.ws-jump__desc { font-size: var(--t-meta); color: var(--ink-faint); line-height: 1.45; }
-
-@media (max-width: 640px) {
-  .ws-result { grid-template-columns: 1fr; gap: 4px; }
-  .ws-card__delete { opacity: 1; }
-}
-
-/* ---------- Page header ----------
-   One header treatment for every route. Replaces six hand-rolled variants
-   that disagreed on heading level, type scale and spacing — three of which
-   repeated the same inline override verbatim. Line length is capped here so
-   the decision is made once. */
-
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: clamp(16px, 4vw, 40px);
-  flex-wrap: wrap;
-  padding-bottom: clamp(16px, 2.5vw, 22px);
-  border-bottom: 1px solid var(--rule);
-}
-.page-head__text { min-width: 0; }
-.page-head__eyebrow {
-  display: block;
-  font-size: var(--t-meta);
-  color: var(--ink-faint);
-  margin-bottom: 8px;
-}
-.page-head__title {
-  font-size: clamp(1.375rem, 2.6vw, 1.75rem);
-  font-weight: 600;
-  letter-spacing: var(--tracking-figure);
-  line-height: 1.15;
-  margin: 0;
-}
-.page-head__lede {
-  margin: 8px 0 0;
-  font-size: var(--t-body-lg);
-  line-height: 1.65;
-  color: var(--ink-muted);
-  max-width: 68ch;
-}
-/* Inside a Workbench the lede opens the view directly under the workbench
-   title: no second heading, and a quieter, tighter introduction. */
-.page-head[data-nested] { align-items: center; padding-bottom: 12px; }
-.page-head[data-nested] .page-head__lede { margin-top: 0; font-size: var(--t-body); line-height: 1.55; max-width: 96ch; }
-.page-head__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 12px;
-  font-size: var(--t-meta);
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums;
-}
-/* A field and its submit are one control and belong on one line.
-   `flex-wrap: wrap` here let the field claim the row and pushed the button
-   underneath it, so "Name a new investigation… / Start" read as two
-   unrelated things stacked in the corner. `nowrap` keeps them together; the
-   *parent* still wraps, so on a narrow viewport the whole pair moves to its
-   own line intact rather than coming apart. */
-.page-head__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
-  flex: 0 0 auto;
-  justify-content: flex-end;
-}
-.page-head__actions > * { min-width: 0; }
-.page-head__actions .ws-input { flex: 0 1 240px; min-width: 140px; }
-
-/* Consistent vertical rhythm for every terminal route. */
-.page-stack { display: flex; flex-direction: column; gap: clamp(20px, 3vw, 30px); }
-
-@media (max-width: 640px) {
-  .page-head { align-items: stretch; }
-  .page-head__actions { width: 100%; }
-}
+.ws-symbols { display: flex; flex-wrap: wrap; gap: var(--d-1) var(--d-3); }
+.ws-symbols__item { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-small); color: var(--ink-muted); }
 /* ---------- ResearchLoader ----------
    The pipeline while it runs. One pulse on the active row and nothing else:
    the brief asked for a research terminal doing work, not an animation. A
@@ -993,20 +512,15 @@ footer a:hover { color: var(--ink) !important; }
 .ws-thesis {
   display: flex;
   gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
+  align-items: baseline;
+  padding: 2px 0 2px 12px;
   margin: 4px 0;
-  border-left: 2px solid var(--accent);
-  background: var(--accent-wash);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  border-left: 2px solid var(--rule-strong);
 }
 .ws-thesis__tag {
-  font-size: var(--t-micro);
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: var(--t-meta);
+  color: var(--ink-faint);
   flex-shrink: 0;
-  padding-top: 2px;
 }
 .ws-thesis__body {
   font-size: var(--t-body);
@@ -1026,7 +540,7 @@ footer a:hover { color: var(--ink) !important; }
   padding-left: 10px;
   border-left: 1px solid var(--rule);
 }
-.ws-note__pin { color: var(--accent); font-size: var(--t-micro); flex-shrink: 0; }
+.ws-note__pin { color: var(--ink-faint); font-size: var(--t-micro); flex-shrink: 0; }
 .ws-note__body { min-width: 0; }
 .ws-note__refs {
   font-size: var(--t-micro);
@@ -1055,11 +569,7 @@ footer a:hover { color: var(--ink) !important; }
   font-size: var(--t-meta);
   color: var(--ink-faint);
 }
-.ws-trail__action {
-  font-size: var(--t-micro);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
+.ws-trail__action { color: var(--ink-muted); }
 .ws-trail__detail {
   color: var(--ink-muted);
   overflow: hidden;
@@ -1082,47 +592,43 @@ footer a:hover { color: var(--ink) !important; }
    squared the corners of any rounded element the moment it was tabbed to. */
 :focus-visible { outline: 2px solid var(--rule-focus); outline-offset: 1px; }
 
-/* ---------- Entity chips ---------- */
-.ws-symbols__chip:hover { border-color: var(--rule-strong); color: var(--ink); }
-
 /* ---------- Empty states ---------- */
+/* Drawn like StateBlock: no box of its own, so inside a panel it is just the
+   panel's content and on its own it reads as the page's one sentence. */
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: var(--d-5) var(--d-4);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  background: var(--p-panel);
+  padding: var(--d-4) var(--d-3);
 }
+.sys-panel-body > .empty-state { padding: 0; }
 .empty-state__icon { color: var(--ink-faint); margin-bottom: 2px; }
-.empty-state__title { font: 600 var(--t-body-lg) / 1.3 var(--font-sans); color: var(--ink); }
-.empty-state__body { font-size: var(--t-body); line-height: var(--lh-body); color: var(--ink-muted); max-width: 60ch; }
-.empty-state__action { margin-top: 8px; }
+.empty-state__title { font: 600 var(--t-body) / 1.35 var(--font-sans); color: var(--ink); }
+.empty-state__body { font-size: var(--t-small); line-height: var(--lh-body); color: var(--ink-muted); max-width: 68ch; }
+.empty-state__action { margin-top: var(--d-2); }
 /* ---------- Factor Lab: factor cards ----------
    Selection is a left rule, not an outline. A 2px ring around a card of this
    size dominates the panel and fights the t-statistic bars for attention;
    a rule marks the row unambiguously while staying quieter than the data. */
 
-/* ---------- Market boot ----------
-   Three bars settling to a baseline, one after another — the shape of a
-   chart resolving. Small, centred, and gone the moment data lands. It reads
-   as an instrument warming up rather than as a page that failed to render. */
+/* ---------- Work in progress ----------
+   What is being done, in words, centred where the result will appear, and
+   gone the moment it lands. It fades in once; nothing in it moves after. */
 
 .boot {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 4px;
   min-height: 46vh;
   animation: fade-in var(--t-slow) var(--ease) both;
 }
 
 .boot__label {
   font-size: var(--t-body);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0;
   color: var(--ink);
 }
@@ -1160,15 +666,7 @@ footer a:hover { color: var(--ink) !important; }
   line-height: 1.6;
 }
 
-/* Pushes a flex item to the end of its row — the `marginLeft: 'auto'`
-   that appeared inline in a dozen toolbars. */
-.u-push { margin-left: auto; }
-
 .u-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-/* Standard interior padding for a panel. Was written out 24 different ways;
-   the clamp keeps dense screens dense without cramping a phone. */
-.panel--pad { padding: clamp(16px, 2.4vw, 22px); }
 /* A card inside a grid or a disclosure: the same surface, closer to its content. */
 .panel--compact { padding: var(--d-3) var(--d-4); }
 
@@ -1215,17 +713,6 @@ footer a:hover { color: var(--ink) !important; }
    A build that lost an estimator still shows everything else. This has to
    read as a qualification on otherwise-good results, not as a failure — so
    it uses the warn hairline rather than the negative fill. */
-
-/* ── Investigation card placeholder ────────────────────────────────────────
-   Shares `.ws-card` so padding, border and radius can never drift from the
-   real card. The bars are the system skeleton, so a loading card shimmers
-   exactly as every other loading surface does. */
-.ws-card--skeleton { pointer-events: none; }
-/* Skeleton card lines: the system skeleton, sized per line. */
-.ws-skel--title   { display: block; height: 13px; width: 58%; }
-.ws-skel--symbols { display: block; height: 10px; width: 40%; }
-.ws-skel--counts  { display: block; height: 10px; width: 72%; }
-.ws-skel--meta    { display: block; height: 9px;  width: 34%; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    Interaction primitives — adapted from Uiverse
@@ -1383,20 +870,6 @@ tr:focus-within .reveal,
 .gfocus.is-focusing .gfocus__label { opacity: 0.13; }
 .gfocus.is-focusing .is-related { opacity: 1; }
 
-/* ── 10. STATUS DOT ────────────────────────────────────────────────────────
-   From the status-indicator family. Colour alone cannot carry state, so the
-   shape differs too: fresh is solid, stale is a ring, unknown is a dash. */
-.sdot {
-  display: inline-block;
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--ink-muted);
-  flex-shrink: 0;
-}
-.sdot--fresh { background: var(--e-pos); }
-.sdot--stale { background: transparent; box-shadow: inset 0 0 0 1px var(--e-warn); }
-.sdot--none  { background: transparent; box-shadow: inset 0 0 0 1px var(--rule-strong); border-radius: 1px; height: 2px; width: 8px; }
-
 @media (prefers-reduced-motion: reduce) {
   .rail::before,
 .reveal,
@@ -1428,29 +901,8 @@ tr:focus-within .reveal,
   .section-nav__link, .section-nav__link::after { transition: none; }
 }
 
-/* Sortable column header. The caret occupies its space at all times so
-   activating a sort never nudges the other headers sideways. */
-.th-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-.num .th-sort { flex-direction: row-reverse; }
-.th-sort:hover, .th-sort.is-active { color: var(--ink); }
-.th-sort:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--r-sm); }
-.th-sort__caret { font-size: 0.8em; opacity: 0.55; }
-.th-sort.is-active .th-sort__caret { opacity: 1; color: var(--accent); }
 /* The sorted column reads as sorted from across the table, not just at its
    header glyph. */
-.th-sort.is-active { color: var(--accent); }
 th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 
 /* ── Copy button ───────────────────────────────────────────────────────────
@@ -1470,57 +922,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 .copyb[data-phase='copied'] { color: var(--e-pos); }
 .copyb[data-phase='failed'] { color: var(--e-warn); }
 @media (prefers-reduced-motion: reduce) { .copyb__face { transition: none; } }
-
-/* Sector disclosure: a single open row, indented to read as belonging to
-   the row above rather than as a new list item. */
-.mm-map__detail {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px 10px 34px;
-  border-bottom: 1px solid var(--rule);
-  font-size: var(--t-small);
-  color: var(--ink-muted);
-}
-.mm-map__verdict { color: var(--ink-muted); }
-.mm-map__row.is-open { background: var(--p-raised); }
-.mm-map__row[role='button'] { cursor: pointer; }
-
-/* Interactive chart legend. Dimming rather than removing the label keeps the
-   series discoverable when it is hidden. */
-.chart-legend { display: flex; gap: 4px; }
-/* A legend that reads as a control. At 11px with an 8px swatch and no
-   border it looked like a caption, so nobody discovered the series could be
-   toggled. It is now a chip with a real outline, a swatch big enough to
-   carry the series colour, and an unmistakable off state. */
-.chart-legend__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 999px;
-  background: var(--p-raised);
-  font-size: var(--t-small);
-  color: var(--ink);
-  cursor: pointer;
-  transition: color var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease),
-              border-color var(--t-fast) var(--ease);
-}
-.chart-legend__item:hover { border-color: var(--accent); }
-.chart-legend__item:focus-visible { outline: none; box-shadow: var(--ring); }
-/* Off reads as off: struck through, drained, hollow swatch. */
-.chart-legend__item.is-off {
-  opacity: 0.5;
-  color: var(--ink-faint);
-  background: transparent;
-  text-decoration: line-through;
-}
-.chart-legend__item.is-off .chart-legend__swatch {
-  background: transparent !important;
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
-}
-.chart-legend__swatch { width: 14px; height: 4px; border-radius: var(--r-xs); flex-shrink: 0; }
 
 /* Context menu at the cursor. Fixed-positioned so it escapes the SVG's
    coordinate space and any ancestor overflow. */
@@ -1575,20 +976,27 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   box-shadow: var(--lift-1);
 }
 
-/* Vault group header. A row that is a label, not data — flush with the table
-   but visually subordinate to the runs beneath it. */
+/* Research log group header. A row that is a label, not data — flush with the
+   table but quieter than the runs beneath it. The cell stays a table cell so
+   it still spans every column; only its contents are laid out in a line. */
 .vault-group th {
   padding: 12px 10px 4px;
   border-bottom: 1px solid var(--rule);
   text-align: left;
   font-weight: 600;
   font-size: var(--t-body);
-  display: flex;
-  /* Centre, not baseline: the row now leads with a 20px mark, and a mark
-     sitting on the text baseline hangs below the rule. */
-  align-items: center;
-  gap: 10px;
 }
+/* Centre, not baseline: the line leads with a 20px mark, and a mark sitting
+   on the text baseline hangs below the rule. */
+.vault-group__line { display: flex; align-items: center; gap: 10px; }
+
+/* Saved reports: one list in one panel, each report set off by a hairline. */
+.vault-saved { list-style: none; margin: 0; padding: 0; }
+.vault-saved__item { display: flex; flex-direction: column; gap: var(--d-2); padding: var(--d-3) 0; }
+.vault-saved__item:first-child { padding-top: 0; }
+.vault-saved__item:last-child { padding-bottom: 0; }
+.vault-saved__item + .vault-saved__item { border-top: 1px solid var(--rule); }
+.vault-saved__head { display: flex; align-items: baseline; gap: var(--d-2); flex-wrap: wrap; }
 
 /* Transient feedback. Bottom-left so it never covers the header controls or
    the right-hand inspector panels. */
@@ -1638,94 +1046,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 
-/* Horizon switch. The thumb's position carries the state, so the control is
-   readable without reading the labels. Both labels stay legible — the thumb
-   sits behind them rather than covering one. */
-.mm-map__sortbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px 8px;
-}
-.hswitch {
-  position: relative;
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--p-raised);
-  cursor: pointer;
-}
-.hswitch__opt {
-  position: relative;
-  z-index: 1;
-  padding: 2px 10px;
-  font-size: var(--t-meta);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-muted);
-  transition: color var(--t-med) var(--ease);
-}
-.hswitch:not(.is-long) .hswitch__opt:first-of-type,
-.hswitch.is-long .hswitch__opt:last-of-type { color: var(--ink); }
-.hswitch__thumb {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 2px;
-  width: calc(50% - 2px);
-  border-radius: 999px;
-  background: var(--p-panel);
-  box-shadow: var(--edge-hi);
-  transition: transform var(--t-med) var(--ease);
-}
-.hswitch.is-long .hswitch__thumb { transform: translateX(100%); }
-.hswitch:focus-visible { outline: none; box-shadow: var(--ring); }
-@media (prefers-reduced-motion: reduce) {
-  .hswitch__thumb, .hswitch__opt { transition: none; }
-}
-
-/* Stacked depth on the resume card. Layers are drawn behind the card and
-   inset, so the edge of each "page" shows below it. The count comes from
-   real captured snapshots — a fresh investigation is flat, and one with
-   work in it is visibly thicker. Hover fans them slightly. */
-.ws-resume { position: relative; }
-.ws-resume::before,
-.ws-resume::after {
-  content: '';
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 0;
-  height: 10px;
-  border: 1px solid var(--rule);
-  border-top: none;
-  border-radius: 0 0 var(--r-md) var(--r-md);
-  background: var(--p-raised);
-  z-index: -1;
-  /* `display` rather than a transitioned opacity: the layers must be present
-     the moment the card renders, not one transition later. Only the hover
-     fan is animated. */
-  display: none;
-  transform-origin: bottom;
-  transform: translateY(5px);
-  transition: transform var(--t-med) var(--ease);
-}
-.ws-resume[data-depth='1']::before,
-.ws-resume[data-depth='2']::before { display: block; }
-.ws-resume[data-depth='2']::after {
-  display: block;
-  left: 22px; right: 22px;
-  transform: translateY(10px);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ws-resume[data-depth='1']:hover::before,
-  .ws-resume[data-depth='2']:hover::before { transform: translateY(7px); }
-  .ws-resume[data-depth='2']:hover::after { transform: translateY(14px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ws-resume::before, .ws-resume::after { transition: none; }
-}
-
 .kbd-hint { display: inline-flex; align-items: center; gap: 4px; }
 .kbd-hint kbd {
   display: inline-block;
@@ -1763,111 +1083,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
    ══════════════════════════════════════════════════════════════════════════
    Scoped to existing classes only. No new palette, type scale or spacing;
    every value below resolves to a token already in this file. */
-
-.input-wrap { position: relative; display: block; }
-
-/* ── Search fields: clear affordance appears only with content ─────────────
-   The Uiverse search pattern reveals a reset control once the field is
-   non-empty. Sits inside the existing `.sys-input` box, so the field's own
-   geometry and recessed treatment are unchanged. */
-.srch { position: relative; display: inline-block; }
-.srch__field { padding-right: 30px; }
-/* `search` inputs render a UA clear button in some engines; ours replaces it. */
-.srch__field::-webkit-search-cancel-button { appearance: none; }
-.srch__clear {
-  position: absolute;
-  top: 50%; right: 8px;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px; height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--p-raised);
-  color: var(--ink-faint);
-  font-size: var(--t-micro);
-  line-height: 1;
-  cursor: pointer;
-  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
-}
-.srch__clear:hover { color: var(--ink); background: var(--rule); }
-.srch__clear:focus-visible { outline: none; box-shadow: var(--ring); }
-
-/* ── Grid ripple ───────────────────────────────────────────────────────────
-   Uiverse `alexruix/fluffy-starfish-52`, adapted. Mechanism kept exactly: a
-   3x3 grid whose cells animate background-color from transparent to a colour
-   and back, staggered by delay so the fill travels diagonally. Changed for
-   OmniSignal: the nine-step rainbow becomes one accent at three alphas, the
-   52px cells become 5px, and the radius follows our token. Reads as a data
-   grid populating — which is literally what the boot state is waiting on. */
-.gridpulse {
-  display: grid;
-  grid-template-columns: repeat(3, 5px);
-  gap: 2px;
-}
-.gridpulse__cell {
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-  background-color: transparent;
-  animation: gridpulse 1.5s ease infinite;
-}
-/* Anti-diagonal stagger: delay = row + column, so the wave crosses the grid. */
-.gridpulse__cell--d0 { animation-delay: 0ms; }
-.gridpulse__cell--d1 { animation-delay: 100ms; }
-.gridpulse__cell--d2 { animation-delay: 200ms; }
-.gridpulse__cell--d3 { animation-delay: 300ms; }
-.gridpulse__cell--d4 { animation-delay: 400ms; }
-@keyframes gridpulse {
-  0%   { background-color: transparent; }
-  30%  { background-color: var(--accent); }
-  60%  { background-color: transparent; }
-  100% { background-color: transparent; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gridpulse__cell {
-    animation: none;
-    background-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  }
-}
-
-/* ── Arrow-extend action ───────────────────────────────────────────────────
-   Uiverse `satyamchaudharydev/modern-sheep-10`, adapted. Its mechanism is a
-   chevron drawn from two borders rotated -45deg, sitting on a shaft that is
-   invisible at rest (painted the button's own colour) and becomes visible on
-   hover so the arrow appears to grow. Dropped: the 20px pill radius, the
-   indigo fill and the colour inversion. Kept: the chevron construction and
-   the shaft reveal, in currentColor — so it works on any button variant and
-   in both themes without new colours. Used on actions that navigate. */
-.sys-btn--go .go-arrow {
-  position: relative;
-  display: inline-block;
-  width: 12px;
-  height: 1.5px;
-  margin-left: 2px;
-  background: transparent;          /* shaft hidden at rest */
-  transition: background var(--t-med) var(--ease), transform var(--t-med) var(--ease);
-}
-.sys-btn--go .go-arrow::before {
-  content: '';
-  position: absolute;
-  top: -3px;
-  right: 0;
-  padding: 3px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(-45deg);
-  transition: right var(--t-med) var(--ease);
-}
-.sys-btn--go:focus-visible .go-arrow { background: currentColor; transform: translateX(2px); }
-@media (hover: hover) and (pointer: fine) {
-  .sys-btn--go:hover:not(:disabled) .go-arrow { background: currentColor; transform: translateX(2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sys-btn--go .go-arrow, .sys-btn--go .go-arrow::before { transition: none; }
-}
 
 /* ── Company mark ──────────────────────────────────────────────────────────
    Monogram underneath, logo on top. The monogram is always painted, so a
@@ -1930,19 +1145,10 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   transition: opacity var(--t-fast) var(--ease);
 }
 .cmark[data-state='ready'] .cmark__img { opacity: 1; }
-/* While a provider is being tried, the monogram breathes once per cycle so
-   a wall of marks does not read as finished-and-empty. Adapted from the
-   Uiverse skeleton family: the mechanism there is a shimmer sweeping a
-   placeholder; reduced here to an opacity cycle on text that is already
-   correct, because the monogram is real content and not a placeholder. */
-.cmark[data-state='loading'] .cmark__mono { animation: cmark-wait 1.6s ease-in-out infinite; }
-@keyframes cmark-wait {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.55; }
-}
+/* While a logo is being fetched the monogram simply stays: it is real content,
+   not a placeholder, so it does not need to pulse to say it is there. */
 @media (prefers-reduced-motion: reduce) {
   .cmark__img, .cmark__mono { transition: none; }
-  .cmark[data-state='loading'] .cmark__mono { animation: none; }
 }
 /* Forced colours discard both the plate and the shadow, so the monogram has
    to come back — otherwise the identity column goes blank. */
@@ -2038,25 +1244,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   background-repeat: no-repeat;
 }
 .empty-glyph::before { content: none; }
-/* The sector mark needs the row's name cell to align on the centre line. */
-/* Sector rows carry a mark beside a two-line name (ticker over sector), so
-   the cell is a two-row grid with the mark spanning both. This replaced an
-   `inline-flex` override that never took: the base rule sets
-   `flex-direction: column`, which the override did not reset, so the mark
-   stacked *above* the ticker and every one of the eleven rows was a
-   centred three-line column instead of a mark beside a label. */
-.mm-map__name {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 8px;
-  align-items: center;
-  min-width: 0;
-}
-.mm-map__name .cmark { grid-row: 1 / span 2; }
-.mm-map__symbol, .mm-map__label { grid-column: 2; }
-
-/* Entity chips carry a mark, so the chip aligns on the centre line. */
-.ws-symbols__chip { display: inline-flex; align-items: center; gap: 4px; }
 /* ══════════════════════════════════════════════════════════════════════════
    IDENTITY & CONTROLS
    Marks that say who, and controls that say which. Every value below
@@ -2115,47 +1302,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 }
 .allocbar__num { font-size: var(--t-small); }
 @media (prefers-reduced-motion: reduce) { .allocbar__fill { transition: none; } }
-
-/* ── Status pill ───────────────────────────────────────────────────────────
-   A dot plus a word. The word is what carries the meaning — the dot is a
-   second, faster channel, which is why it is never the only one. */
-.spill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 20px;
-  padding: 0 8px 0 8px;
-  border-radius: 999px;
-  background: var(--p-raised);
-  box-shadow: inset 0 0 0 1px var(--rule);
-  font-size: var(--t-meta);
-  font-weight: 600;
-  letter-spacing: 0;
-  white-space: nowrap;
-  color: var(--ink-muted);
-}
-.spill__dot {
-  width: 6px; height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: currentColor;
-}
-.spill--pos    { color: var(--e-pos);    background: var(--e-pos-wash); }
-.spill--neg    { color: var(--e-neg);    background: var(--e-neg-wash); }
-.spill--warn   { color: var(--e-warn);   background: var(--e-warn-wash); }
-.spill--accent { color: var(--accent); background: var(--accent-wash); }
-.spill--muted  { color: var(--ink-muted); }
-/* Only for work genuinely still in flight. The ring expands outward and
-   fades — adapted from the Uiverse notification-indicator family, whose
-   mechanism is a `box-shadow` spread animated to transparent. Restrained to
-   a single 2px ring so a live row does not out-shout the data in it. */
-.spill--live .spill__dot { animation: spill-ping 1.8s var(--ease) infinite; }
-@keyframes spill-ping {
-  0%   { box-shadow: 0 0 0 0 currentColor; }
-  70%  { box-shadow: 0 0 0 4px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
-@media (prefers-reduced-motion: reduce) { .spill--live .spill__dot { animation: none; } }
 
 /* ── Switch ────────────────────────────────────────────────────────────────
    Uiverse `alexruix/silent-otter-72`. The check glyph slides out from behind
@@ -2223,57 +1369,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   .uswitch__track, .uswitch__knob, .uswitch__check { transition: none; }
 }
 
-/* ── Segmented control with a sliding indicator ────────────────────────────
-   Uiverse `zanina-yassine/curly-shrimp-52` / `ssweb_8300/sour-lionfish-41`.
-   One indicator moves between positions instead of each option lighting up
-   independently, so the selection has continuity. Their offsets are written
-   per option in CSS and only fit a fixed count; ours comes from the index as
-   a percentage of the indicator's own width, so any number of options works
-   from the same rule. */
-.useg {
-  position: relative;
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  padding: 2px;
-  border-radius: var(--r-md);
-  background: var(--p-raised);
-  box-shadow: inset 0 0 0 1px var(--rule);
-}
-.useg__indicator {
-  position: absolute;
-  top: 2px; bottom: 2px; left: 2px;
-  width: calc((100% - 4px) / var(--useg-count, 2));
-  border-radius: var(--r-sm);
-  background: var(--p-panel);
-  box-shadow: var(--edge-hi), var(--lift-1);
-  transition: transform var(--t-med) var(--ease);
-  pointer-events: none;
-}
-
-.useg__opt {
-  position: relative;
-  z-index: 1;
-  height: 26px;
-  padding: 0 12px;
-  border: none;
-  background: transparent;
-  border-radius: var(--r-sm);
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: var(--t-small);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--t-fast) var(--ease);
-}
-.useg__opt:hover { color: var(--ink); }
-.useg__opt[aria-checked='true'] { color: var(--ink); font-weight: 600; }
-.useg__opt:focus-visible { outline: none; box-shadow: var(--ring); }
-@media (prefers-reduced-motion: reduce) {
-  .useg__indicator, .useg__opt { transition: none; }
-}
-
 /* ── Threshold slider ──────────────────────────────────────────────────────
    Uiverse `Galahhad/happy-dodo-17`. The filled portion of the track is the
    thumb's own one-sided box-shadow, clipped by `overflow: hidden` on the
@@ -2333,51 +1428,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 }
 .uthresh__input:focus-visible { outline: none; box-shadow: var(--ring), inset 0 0 0 1px var(--rule); }
 
-/* ── Nav rail: the active destination carries a leading rule ───────────────
-   Uiverse `reglobby/red-mayfly-78`. Its list marks the focused row with a
-   rounded bar just outside the left edge, faded in rather than moved, so the
-   row itself never shifts. Adopted for the workspace jump list, where the
-   previous hover state was a background change that read as noise across
-   four adjacent tiles. */
-.ws-jump__item { position: relative; }
-.ws-jump__item::before {
-  content: '';
-  position: absolute;
-  top: 12px; bottom: 12px; left: -1px;
-  width: 3px;
-  border-radius: 999px;
-  background: var(--accent);
-  opacity: 0;
-  transition: opacity var(--t-fast) var(--ease);
-}
-.ws-jump__item:hover::before,
-.ws-jump__item:focus-visible::before { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .ws-jump__item::before { transition: none; } }
-
-/* ── Watchlist suggestions ─────────────────────────────────────────────────
-   A suggested list is chosen on what is in it, so the constituents are shown
-   as marks rather than only as a comma-joined string of tickers. Marks
-   overlap slightly, which reads as one set rather than six separate items
-   and keeps a six-name list inside the card at any width. */
-.sugg-marks { display: flex; align-items: center; }
-.sugg-marks .cmark {
-  margin-right: -5px;
-  box-shadow: 0 0 0 2px var(--p-panel);
-  transition: transform var(--t-fast) var(--ease);
-}
-@media (hover: hover) and (pointer: fine) {
-  .panel:hover .sugg-marks .cmark { transform: translateY(-1px); }
-}
-.sugg-marks__more {
-  margin-left: 10px;
-  font-size: var(--t-meta);
-  color: var(--ink-faint);
-}
-@media (prefers-reduced-motion: reduce) {
-  .sugg-marks .cmark { transition: none; }
-  .panel:hover .sugg-marks .cmark { transform: none; }
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
    PORTFOLIO INTELLIGENCE
    Book-level figures. Bars are scaled to the largest row in their own block,
@@ -2385,61 +1435,9 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
    leave their first third carry no comparison.
    ══════════════════════════════════════════════════════════════════════════ */
 
-.pf { display: flex; flex-direction: column; gap: 16px; }
-.pf__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.pf__lede {
-  margin-top: 4px;
-  font-size: var(--t-body);
-  line-height: 1.6;
-  color: var(--ink-muted);
-  max-width: 64ch;
-}
-
-/* Prose findings. Each is a sentence about the book, so it gets a leading
-   rule in its own tone rather than a bullet — a coloured edge is scannable
-   down a stack of three where a dot is not. */
-.pf__notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.pf__note {
-  padding: 8px 12px 8px 12px;
-  border-radius: var(--r-md);
-  background: var(--p-raised);
-  font-size: var(--t-body);
-  line-height: 1.55;
-  color: var(--ink);
-  box-shadow: inset 3px 0 0 var(--rule-strong);
-}
-.pf__note--warn   { box-shadow: inset 3px 0 0 var(--e-warn); }
-.pf__note--neg    { box-shadow: inset 3px 0 0 var(--e-neg); }
-.pf__note--pos    { box-shadow: inset 3px 0 0 var(--e-pos); }
-.pf__note--accent { box-shadow: inset 3px 0 0 var(--accent); }
-.pf__note--muted  { color: var(--ink-muted); }
-
-.pf__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 12px;
-}
-.pf__block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 14px 16px;
-  border-radius: var(--r-md);
-  background: var(--p-raised);
-  box-shadow: inset 0 0 0 1px var(--rule);
-}
-.pf__block-title {
-  font-size: var(--t-small);
-  font-weight: 600;
-  color: var(--ink-faint);
-}
+/* Each book figure is a Panel; inside it the headline figure, its note and
+   its rows are spaced, not boxed. */
+.pf__body { display: flex; flex-direction: column; gap: var(--d-2); min-width: 0; }
 .pf__metric { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .pf__metric-value { font-size: var(--t-display); font-weight: 600; letter-spacing: var(--tracking-figure); }
 .pf__metric-unit { font-size: var(--t-meta); color: var(--ink-faint); }
@@ -2462,7 +1460,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   row-gap: 8px;
   min-width: 0;
 }
-.pf__rows--tall { row-gap: 8px; }
 .pf__row {
   grid-column: 1 / -1;
   display: grid;
@@ -2549,59 +1546,17 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 .pf__legend-item--bearish .pf__legend-dot { background: var(--e-neg); }
 
 /* ── Portfolio valuation ───────────────────────────────────────────────────
-   Cost against today's market value. Dense, tabular, no decorative cards:
-   these are four numbers a holder checks against their broker, and the job
-   is legibility at a glance rather than presence. */
-.pf__head-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-
-.pf__summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
-  gap: 1px;
-  /* Hairline dividers made of the container's own background showing through
-     a 1px grid gap — one rule instead of border-management per cell. */
-  background: var(--rule);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--rule);
-}
-.pf-sum {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 12px 14px;
-  background: var(--p-raised);
-}
-.pf-sum__label {
-  font-size: var(--t-meta);
-  font-weight: 600;
+   Cost against today's market value, on the same facts line as Home's
+   market and paper account. The context after each figure is quieter. */
+.pf-fig__sub {
+  margin-left: 6px;
+  font: 400 var(--t-meta) / 1 var(--font-num);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-faint);
 }
-.pf-sum__value {
-  font-size: var(--t-lead);
-  font-weight: 600;
-  letter-spacing: var(--tracking-figure);
-  white-space: nowrap;
-  color: var(--ink);
-}
-.pf-sum__sub { font-size: var(--t-meta); color: var(--ink-faint); }
-/* Zero stays neutral on purpose: a book exactly at cost has not gained, and
-   tinting it green would be a small untruth repeated on every render. */
-.pf-sum--pos .pf-sum__value, .pf-sum--pos .pf-sum__sub { color: var(--e-pos); }
-.pf-sum--neg .pf-sum__value, .pf-sum--neg .pf-sum__sub { color: var(--e-neg); }
+/* Under the chart, the facts line keeps the chart's left edge. */
+.pf-bench { padding: var(--d-3) 0 0; }
 
-.pf__coverage {
-  font-size: var(--t-small);
-  line-height: 1.6;
-  color: var(--e-warn);
-  padding: 8px 12px 8px 12px;
-  border-radius: var(--r-md);
-  background: var(--e-warn-wash);
-  box-shadow: inset 3px 0 0 var(--e-warn);
-}
-
-.pf__block--chart { gap: 10px; }
 .pfchart { display: flex; flex-direction: column; gap: 8px; }
 /* Recharts measures its parent, so the frame needs a definite width it can
    shrink below — without min-width:0 a flex/grid parent lets the SVG set the
@@ -2624,7 +1579,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 .pfchart__tip-value { font-size: var(--t-value); font-weight: 600; color: var(--ink); }
 .pfchart__tip-delta { margin-top: 2px; font-size: var(--t-meta); }
 
-.pf-table-wrap { overflow-x: auto; }
 .pf-table { min-width: 720px; }
 /* An unpriced holding is dimmed, not hidden: the book is not smaller because
    a vendor was unreachable, and the reader needs to see which name is out. */
@@ -2639,14 +1593,9 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   gap: 14px;
   flex-wrap: wrap;
   margin-top: 12px;
-  padding: 8px 12px;
-  border-radius: var(--r-md);
-  background: var(--p-raised);
-  box-shadow: inset 0 0 0 1px var(--rule);
   font-size: var(--t-meta);
   color: var(--ink-muted);
 }
-.cons--conflict { box-shadow: inset 0 0 0 1px var(--e-warn); }
 .cons__agree { display: inline-flex; align-items: center; gap: 8px; }
 /* One tick per vendor asked, filled for each that agreed. A count of four
    is read faster as four marks than as the string "4/4". */
@@ -2661,47 +1610,7 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 .cons__range, .cons__book { color: var(--ink); }
 .cons__flag { color: var(--e-warn); font-weight: 600; }
 
-/* ── Portfolio: chart controls, benchmark row, measured risk ───────────────*/
-.pf__chart-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.pf__chart-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-/* Three figures on one rule: what the book did, what the index did, and the
-   gap. Hairline-separated rather than carded — this is a comparison, and
-   three boxes would read as three unrelated facts. */
-.pf__bench {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  margin-top: 4px;
-  background: var(--rule);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--rule);
-}
-.pf__bench-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 8px 12px;
-  background: var(--p-raised);
-}
-.pf__bench-label {
-  font-size: var(--t-meta);
-  font-weight: 600;
-  color: var(--ink-faint);
-}
-.pf__bench-val { font-size: var(--t-value); font-weight: 600; color: var(--ink); }
-.pf__bench-val--pos { color: var(--e-pos); }
-.pf__bench-val--neg { color: var(--e-neg); }
-.pf__bench-val--neutral { color: var(--ink-muted); }
-
+/* ── Portfolio: measured risk ──────────────────────────────────────────────*/
 .pf__stat-row { display: flex; gap: 22px; flex-wrap: wrap; }
 .pf__stat { display: flex; flex-direction: column; gap: 1px; }
 .pf__stat-label {
@@ -2742,21 +1651,14 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
    unattributed row would imply a consensus that was never computed. */
 .sess {
   display: flex;
-  gap: 1px;
+  gap: var(--d-2) var(--d-4);
   flex-wrap: wrap;
   margin-top: 8px;
-  border-radius: var(--r-md);
-  overflow: hidden;
-  background: var(--rule);
-  box-shadow: inset 0 0 0 1px var(--rule);
 }
 .sess__cell {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 6px 12px;
-  background: var(--p-raised);
-  flex: 1 1 auto;
   min-width: 74px;
 }
 .sess__label {
@@ -2777,30 +1679,27 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   gap: 6px 20px;
   align-items: baseline;
   font-size: var(--t-body);
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--rule);
+  color: var(--ink-muted);
 }
-.sint__stat { color: var(--ink-muted); }
-.sint__stat .num { font-weight: 600; }
+.sint__stat .num { font-weight: 600; color: var(--ink); }
+.sint__stat .num.sys-pos { color: var(--e-pos); }
+.sint__stat .num.sys-warn { color: var(--e-warn); }
+.sint + .sys-empty { margin-top: var(--d-2); }
 
-/* The loud state. An adjustment mismatch is systematic and silently corrupts
-   every derived reading, so it is the one finding here allowed to use the
-   negative wash — a diverging session is not. */
+/* An adjustment mismatch is systematic and silently corrupts every derived
+   reading; it is set off by a hairline and its badge, not by a box. */
 .sint__mismatch {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--e-neg) 32%, transparent);
-  border-left-width: 3px;
-  border-radius: var(--r-md);
-  background: var(--e-neg-wash);
+  margin-top: var(--d-3);
+  padding-top: var(--d-3);
+  border-top: 1px solid var(--rule);
 }
 .sint__mismatch-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--d-2);
   margin-bottom: 6px;
-  font-size: var(--t-body-lg);
+  font-size: var(--t-body);
 }
 .sint__mismatch-body {
   font-size: var(--t-body);
@@ -2808,29 +1707,7 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   color: var(--ink-muted);
   margin: 0;
 }
-
-/* Divergences: a table because they are a list of comparable readings, and
-   comparable numbers belong in aligned columns rather than in prose. */
-.sint__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--t-small);
-}
-.sint__table th {
-  text-align: left;
-  font-weight: 600;
-  color: var(--ink-faint);
-  font-size: var(--t-small);
-  padding: 4px 10px 6px 0;
-  border-bottom: 1px solid var(--rule);
-  white-space: nowrap;
-}
-.sint__table td {
-  padding: 4px 10px 4px 0;
-  border-bottom: 1px solid var(--rule);
-  white-space: nowrap;
-}
-.sint__table tr:last-child td { border-bottom: none; }
+.sint__readings { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-faint); }
 
 /* Inline code tokens must be allowed to break.
    Identifiers like `baseline_low_volatility` and `docs/PRE_HOLDOUT_AUDIT.md`

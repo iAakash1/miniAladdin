@@ -22,19 +22,20 @@ export default function IntermediateHome() {
   }
 
   return (
-    <IntermediateShell title="OmniSignal" subtitle="signals, factors and evidence">
-      <Panel title="Analyze a company">
-        <form onSubmit={search} className="bg__search" role="search" aria-label="Analyze a company">
+    <IntermediateShell title="Home" subtitle="Signals, factors and evidence, one company at a time">
+      <Panel title="Look up a company">
+        <form onSubmit={search} className="bg__search" role="search" aria-label="Look up a company">
           <label htmlFor="int-symbol" className="visually-hidden">Ticker symbol</label>
           <input
             id="int-symbol"
+            className="sys-input"
             value={symbol}
             onChange={(event) => setSymbol(event.target.value)}
             placeholder="Ticker, e.g. MSFT"
             autoComplete="off"
             spellCheck={false}
           />
-          <button type="submit">Analyze</button>
+          <button type="submit" className="sys-btn sys-btn--primary">Analyze</button>
         </form>
         <Prose>One scorecard, with factor contributions, validation and traceable evidence.</Prose>
       </Panel>

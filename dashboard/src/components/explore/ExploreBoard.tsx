@@ -16,7 +16,7 @@
  * only one of them is ours to make.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 
 import ThemeSearch from './ThemeSearch'
@@ -24,10 +24,12 @@ import { readerError } from '@/lib/failure'
 import { DataTable } from '@/components/system/DataTable'
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import SectorMark from '@/components/visual/SectorMark'
-import { EmptyLine, Panel, Prose, StateBlock, Strip } from '@/components/system'
+import { Panel, Prose, StateBlock, Strip } from '@/components/system'
+import { StripSkeleton } from '@/components/system/composition'
+import { SignalWord } from '@/components/ui/DataMarks'
 import {
   type CategoryKey, type ExploreCategory, type ExploreResponse, type ExploreRow,
-  fetchCategories, fetchExplore, freshness, signalTone,
+  fetchCategories, fetchExplore, freshness,
 } from '@/lib/explore'
 import { factorReason } from '@/lib/history'
 
@@ -43,6 +45,13 @@ function pct(value: number | null | undefined, digits = 0): string {
   return value === null || value === undefined || !Number.isFinite(value)
     ? dash
     : `${(value * 100).toFixed(digits)}%`
+}
+
+/** A band as a word in sentence case: "MEDIUM" reads "Medium". */
+function sentenceCase(word: string | null | undefined): string {
+  if (!word) return dash
+  const w = word.replace(/_/g, ' ').toLowerCase()
+  return w.charAt(0).toUpperCase() + w.slice(1)
 }
 
 const TREND_LABEL: Record<string, string> = {
@@ -126,6 +135,11 @@ export default function ExploreBoard({
   const [data, setData] = useState<ExploreResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  // Every sector seen in an answer that was not already narrowed to one. The
+  // menu is built from these, so choosing a sector does not shrink the menu
+  // to that one sector.
+  const [sectors, setSectors] = useState<string[]>([])
+  const ids = useId()
 
   useEffect(() => {
     let live = true
@@ -156,7 +170,16 @@ export default function ExploreBoard({
           min_confidence: filters.minConfidence ? Number(filters.minConfidence) : undefined,
           limit: mode === 'advanced' ? 40 : mode === 'intermediate' ? 24 : 12,
         })
-        if (live) setData(body)
+        if (live) {
+          setData(body)
+          if (!filters.sector) {
+            setSectors((prev) => {
+              const all = new Set(prev)
+              for (const r of body.results) if (r.sector) all.add(r.sector)
+              return all.size === prev.length ? prev : [...all].sort()
+            })
+          }
+        }
       } catch (e) {
         if (live) setError((e as Error).message)
       } finally {
@@ -166,215 +189,237 @@ export default function ExploreBoard({
     return () => { live = false }
   }, [active, filters, mode])
 
-  const sectors = useMemo(
-    () => [...new Set((data?.results ?? []).map((r) => r.sector))].sort(),
-    [data],
-  )
   const activeCategory = categories.find((c) => c.key === active)
+  const tabs = categories.length ? categories : [{ key: 'overall', label: 'Overall' } as ExploreCategory]
+  const at = tabs.findIndex((c) => c.key === active)
+  const filtered = Object.values(filters).some(Boolean)
+
+  const onTabKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const next =
+      e.key === 'ArrowRight' ? (at + 1) % tabs.length
+        : e.key === 'ArrowLeft' ? (at - 1 + tabs.length) % tabs.length
+          : e.key === 'Home' ? 0
+            : e.key === 'End' ? tabs.length - 1
+              : -1
+    if (next < 0) return
+    e.preventDefault()
+    setActive(tabs[next].key)
+    document.getElementById(`${ids}-${tabs[next].key}`)?.focus()
+  }
 
   return (
     <>
+      {/* The ranking's figures, as the page's one strip. While a new tab is
+          read, the last answer's figures stay rather than blinking out. */}
+      {data ? (
+        <Strip metrics={[
+          { label: 'Shown', value: data.count, kind: 'count' },
+          { label: 'Eligible to rank', value: `${data.eligible_count} of ${data.evaluated_count}` },
+          { label: 'Updated', value: freshness(data.generated_at) ?? null },
+        ]} />
+      ) : loading ? <StripSkeleton items={3} /> : null}
+
       <ThemeSearch companyHref={securityHref} />
 
-      <nav aria-label="Ranking dimension" className="xp__tabs">
-        {(categories.length ? categories : [{ key: 'overall', label: 'Overall' } as ExploreCategory]).map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            className="xp__tab"
-            aria-pressed={active === c.key}
-            data-active={active === c.key}
-            onClick={() => setActive(c.key)}
-          >
-            {c.label}
-          </button>
-        ))}
-      </nav>
-
-      {activeCategory ? (
-        <Panel title={activeCategory.label}>
-          <Prose>{activeCategory.blurb}</Prose>
-        </Panel>
-      ) : null}
-
-      <Panel title="Filters">
-        <div className="xp__filters">
-          <label className="xp__field">
-            <span>Sector</span>
-            <select
-              value={filters.sector}
-              onChange={(e) => setFilters({ ...filters, sector: e.target.value })}
+      <Panel
+        title="Ranked companies"
+        subtitle={activeCategory?.blurb ? <span title={activeCategory.blurb}>{activeCategory.blurb}</span> : undefined}
+        flush
+      >
+        <div className="sys-tabs" role="tablist" aria-label="Rank companies by">
+          {tabs.map((c, i) => (
+            <button
+              key={c.key}
+              id={`${ids}-${c.key}`}
+              type="button"
+              role="tab"
+              className="sys-tab"
+              aria-selected={active === c.key}
+              aria-controls={`${ids}-panel`}
+              tabIndex={i === Math.max(0, at) ? 0 : -1}
+              onClick={() => setActive(c.key)}
+              onKeyDown={onTabKey}
             >
-              <option value="">All sectors</option>
-              {sectors.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </label>
-          <label className="xp__field">
-            <span>Model signal</span>
-            <select
-              value={filters.signal}
-              onChange={(e) => setFilters({ ...filters, signal: e.target.value })}
+              {sentenceCase(c.label)}
+            </button>
+          ))}
+        </div>
+
+        <div id={`${ids}-panel`} role="tabpanel" aria-labelledby={`${ids}-${active}`}>
+          <div className="xp__filters" role="group" aria-label="Filters">
+            <label className="xp__field">
+              <span className="sys-label">Sector</span>
+              <select
+                className="sys-input"
+                value={filters.sector}
+                onChange={(e) => setFilters({ ...filters, sector: e.target.value })}
+              >
+                <option value="">All sectors</option>
+                {sectors.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+            <label className="xp__field">
+              <span className="sys-label">Model signal</span>
+              <select
+                className="sys-input"
+                value={filters.signal}
+                onChange={(e) => setFilters({ ...filters, signal: e.target.value })}
+              >
+                <option value="">Any signal</option>
+                <option value="Strong Buy">Strong Buy</option>
+                <option value="Buy">Buy</option>
+                <option value="Hold">Hold</option>
+                <option value="Sell">Sell</option>
+                <option value="Strong Sell">Strong Sell</option>
+              </select>
+            </label>
+            <label className="xp__field">
+              <span className="sys-label">Risk at most</span>
+              <input
+                className="sys-input"
+                type="number" min={0} max={100} placeholder="Any"
+                value={filters.maxRisk}
+                onChange={(e) => setFilters({ ...filters, maxRisk: e.target.value })}
+              />
+            </label>
+            <label className="xp__field">
+              <span className="sys-label">Confidence at least</span>
+              <input
+                className="sys-input"
+                type="number" min={0} max={100} placeholder="Any"
+                value={filters.minConfidence}
+                onChange={(e) => setFilters({ ...filters, minConfidence: e.target.value })}
+              />
+            </label>
+            {filtered ? (
+              <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => setFilters(EMPTY)}>
+                Clear filters
+              </button>
+            ) : null}
+          </div>
+
+          {data?.stale ? (
+            <StateBlock
+              state="stale"
+              title="These rankings are not current"
+              detail={data.stale_reason ?? 'The last refresh did not complete'}
             >
-              <option value="">Any signal</option>
-              <option value="Strong Buy">Strong Buy</option>
-              <option value="Buy">Buy</option>
-              <option value="Hold">Hold</option>
-              <option value="Sell">Sell</option>
-              <option value="Strong Sell">Strong Sell</option>
-            </select>
-          </label>
-          <label className="xp__field">
-            <span>Max risk</span>
-            <input
-              type="number" min={0} max={100} placeholder="any"
-              value={filters.maxRisk}
-              onChange={(e) => setFilters({ ...filters, maxRisk: e.target.value })}
+              <Prose>
+                Shown because out-of-date rankings a reader knows about are more
+                useful than an empty page they cannot interpret.
+              </Prose>
+            </StateBlock>
+          ) : null}
+
+          {loading ? (
+            <StateBlock state="waking" title="Ranking the universe" detail="From the latest saved ranking" />
+          ) : error ? (
+            <StateBlock state="unavailable" title="Rankings unavailable" detail={`${readerError(error)}.`} />
+          ) : !data || data.results.length === 0 ? (
+            <p className="sys-empty xp__empty">
+              Nothing in the universe met both the eligibility policy and these
+              filters. Widening the filters is the first thing to try.
+            </p>
+          ) : (
+            <DataTable
+              rows={data.results}
+              rowKey={(r) => r.symbol}
+              density="normal"
+              filterPlaceholder="Filter by symbol or company"
+              initialSort={{ key: 'category', direction: activeCategory?.descending === false ? 'asc' : 'desc' }}
+              empty="No security matched these filters."
+              onSelect={(r) => { window.location.href = securityHref(r.symbol) }}
+              columns={[
+                {
+                  key: 'security', header: 'Security',
+                  text: (r) => `${r.symbol} ${r.company_name}`,
+                  sort: (r) => r.symbol,
+                  render: (r) => (
+                    <span className="xp__id">
+                      <CompanyIdentity symbol={r.symbol} name={r.company_name} size="sm" href={securityHref(r.symbol)} />
+                      {active === 'trending' && r.trend_direction ? (
+                        <span className="xp__trend">
+                          {TREND_LABEL[r.trend_direction] ?? r.trend_direction}
+                        </span>
+                      ) : null}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'sector', header: 'Sector', optional: true,
+                  text: (r) => r.sector ?? '',
+                  sort: (r) => r.sector,
+                  render: (r) => (r.sector ? <SectorMark sector={r.sector} size={18} label /> : dash),
+                },
+                {
+                  // The currency is said once, under the header, not on every row.
+                  key: 'price', header: 'Price', unit: 'USD', numeric: true,
+                  sort: (r) => r.price,
+                  render: (r) => num(r.price),
+                },
+                {
+                  key: 'signal', header: 'Model signal',
+                  // Present on every tab, trending included. Attention and
+                  // verdict are different facts and the reader needs both.
+                  sort: (r) => r.model_signal,
+                  render: (r) => <SignalWord signal={r.model_signal} />,
+                },
+                {
+                  key: 'category', header: activeCategory ? sentenceCase(activeCategory.label) : 'Score', numeric: true,
+                  sort: (r) => categorySort(r, active),
+                  render: (r) => categoryValue(r, active),
+                },
+                {
+                  key: 'risk', header: 'Risk',
+                  // Sorted on the number, displayed as the band. Null sorts
+                  // last in both directions, so an unmeasured security never
+                  // heads an ascending risk column and reads as the safest.
+                  sort: (r) => r.risk_score,
+                  render: (r) => sentenceCase(r.risk_level),
+                },
+                {
+                  key: 'confidence', header: 'Confidence', unit: '0-100', numeric: true,
+                  sort: (r) => r.confidence,
+                  render: (r) => r.confidence ?? dash,
+                },
+                {
+                  key: 'data', header: 'Data', unit: 'complete', numeric: true,
+                  sort: (r) => r.data_completeness,
+                  render: (r) => pct(r.data_completeness),
+                },
+                {
+                  key: 'why', header: 'Strongest factor', optional: true,
+                  text: (r) => factorReason(r.top_positive) ?? '',
+                  sort: (r) => r.top_positive,
+                  render: (r) => <span className="xp__why">{factorReason(r.top_positive) ?? dash}</span>,
+                },
+                {
+                  key: 'caution', header: 'Main caution', optional: true,
+                  text: (r) => factorReason(r.top_caution) ?? '',
+                  sort: (r) => r.top_caution,
+                  render: (r) => <span className="xp__why">{factorReason(r.top_caution) ?? dash}</span>,
+                },
+              ]}
             />
-          </label>
-          <label className="xp__field">
-            <span>Min confidence</span>
-            <input
-              type="number" min={0} max={100} placeholder="any"
-              value={filters.minConfidence}
-              onChange={(e) => setFilters({ ...filters, minConfidence: e.target.value })}
-            />
-          </label>
-          <button type="button" className="xp__reset" onClick={() => setFilters(EMPTY)}>
-            Reset
-          </button>
+          )}
         </div>
       </Panel>
 
-      {data?.stale ? (
-        <StateBlock
-          state="stale"
-          title="These rankings are not current"
-          detail={data.stale_reason ?? 'the last refresh did not complete'}
-        >
+      {!loading && !error && data && data.results.length ? (
+        <Panel title="How to read this">
           <Prose>
-            Shown because out-of-date rankings a reader knows about are more
-            useful than an empty page they cannot interpret.
+            A high position is a statement about where a security sits among
+            the {data.evaluated_count} this system can currently score — not a
+            forecast, and not advice. Trending measures movement and
+            attention: a security falling hard on heavy coverage ranks highly
+            there and may carry a Sell signal at the same time.
           </Prose>
-        </StateBlock>
+          <Prose>
+            Universe {data.universe_version} · scoring {data.scoring_version}
+            {data.data_as_of ? ` · prices as of ${data.data_as_of}` : ''}
+          </Prose>
+        </Panel>
       ) : null}
-
-      {loading ? (
-        <StateBlock state="waking" title="Ranking the universe" detail="one cached sweep" />
-      ) : error ? (
-        <StateBlock state="unavailable" title="Rankings unavailable" detail={`${readerError(error)}.`} />
-      ) : !data || data.results.length === 0 ? (
-        <EmptyLine label="No securities">
-          Nothing in the universe met both the eligibility policy and these
-          filters. Widening the filters is the first thing to try.
-        </EmptyLine>
-      ) : (
-        <>
-          <Strip
-            metrics={[
-              { label: 'Shown', value: data.count, kind: 'count' },
-              { label: 'Eligible', value: data.eligible_count, kind: 'count' },
-              { label: 'Evaluated', value: data.evaluated_count, kind: 'count' },
-              { label: 'Updated', value: freshness(data.generated_at) ?? dash },
-            ]}
-          />
-          <DataTable
-            rows={data.results}
-            rowKey={(r) => r.symbol}
-            density="compact"
-            filterPlaceholder="Filter by symbol or company"
-            initialSort={{ key: 'category', direction: activeCategory?.descending === false ? 'asc' : 'desc' }}
-            empty="No security matched these filters."
-            onSelect={(r) => { window.location.href = securityHref(r.symbol) }}
-            columns={[
-              {
-                key: 'security', header: 'Security',
-                text: (r) => `${r.symbol} ${r.company_name}`,
-                sort: (r) => r.symbol,
-                render: (r) => (
-                  <span className="xp__id">
-                    <CompanyIdentity symbol={r.symbol} name={r.company_name} size="sm" href={securityHref(r.symbol)} />
-                    {active === 'trending' && r.trend_direction ? (
-                      <span className="xp__trend">
-                        {TREND_LABEL[r.trend_direction] ?? r.trend_direction}
-                      </span>
-                    ) : null}
-                  </span>
-                ),
-              },
-              {
-                key: 'sector', header: 'Sector', optional: true,
-                text: (r) => r.sector ?? '',
-                sort: (r) => r.sector,
-                render: (r) => (r.sector ? <SectorMark sector={r.sector} size={18} label /> : dash),
-              },
-              {
-                key: 'price', header: 'Price', numeric: true,
-                sort: (r) => r.price,
-                render: (r) => (r.price === null ? dash : `$${num(r.price)}`),
-              },
-              {
-                key: 'signal', header: 'Model signal',
-                // Present on every tab, trending included. Attention and
-                // verdict are different facts and the reader needs both.
-                sort: (r) => r.model_signal,
-                render: (r) => (
-                  <span className="xp__signal" data-tone={signalTone(r.model_signal)}>
-                    {r.model_signal ?? dash}
-                  </span>
-                ),
-              },
-              {
-                key: 'category', header: activeCategory?.label ?? 'Score', numeric: true,
-                sort: (r) => categorySort(r, active),
-                render: (r) => categoryValue(r, active),
-              },
-              {
-                key: 'risk', header: 'Risk',
-                // Sorted on the number, displayed as the band. Null sorts
-                // last in both directions, so an unmeasured security never
-                // heads an ascending risk column and reads as the safest.
-                sort: (r) => r.risk_score,
-                render: (r) => r.risk_level ?? dash,
-              },
-              {
-                key: 'confidence', header: 'Confidence', unit: '0-100', numeric: true,
-                sort: (r) => r.confidence,
-                render: (r) => r.confidence ?? dash,
-              },
-              {
-                key: 'data', header: 'Data', unit: 'complete', numeric: true,
-                sort: (r) => r.data_completeness,
-                render: (r) => pct(r.data_completeness),
-              },
-              {
-                key: 'why', header: 'Strongest factor', optional: true,
-                text: (r) => factorReason(r.top_positive) ?? '',
-                sort: (r) => r.top_positive,
-                render: (r) => <span className="xp__why">{factorReason(r.top_positive) ?? dash}</span>,
-              },
-              {
-                key: 'caution', header: 'Main caution', optional: true,
-                text: (r) => factorReason(r.top_caution) ?? '',
-                sort: (r) => r.top_caution,
-                render: (r) => <span className="xp__why">{factorReason(r.top_caution) ?? dash}</span>,
-              },
-            ]}
-          />
-          <Panel title="How to read this">
-            <Prose>
-              A high position is a statement about where a security sits among
-              the {data.evaluated_count} this system can currently score — not a
-              forecast, and not advice. Trending measures movement and
-              attention: a security falling hard on heavy coverage ranks highly
-              there and may carry a Sell signal at the same time.
-            </Prose>
-            <Prose>
-              Universe {data.universe_version} · scoring {data.scoring_version}
-              {data.data_as_of ? ` · prices as of ${data.data_as_of}` : ''}
-            </Prose>
-          </Panel>
-        </>
-      )}
     </>
   )
 }

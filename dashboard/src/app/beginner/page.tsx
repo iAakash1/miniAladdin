@@ -25,9 +25,9 @@ const CATEGORIES: Array<{ key: string; label: string; blurb: string }> = [
   { key: 'momentum', label: 'Momentum', blurb: 'Securities the price trend is behind.' },
   { key: 'quality', label: 'Quality', blurb: 'Profitable, conservatively financed businesses.' },
   { key: 'value', label: 'Value', blurb: 'Cheaper against earnings and analyst targets.' },
-  { key: 'low_risk', label: 'Low Risk', blurb: 'Least volatile, least market-sensitive.' },
-  { key: 'news_buzz', label: 'News Buzz', blurb: 'Most written about — tone shown separately.' },
-  { key: 'analyst_upside', label: 'Analyst Upside', blurb: 'Furthest below the mean analyst target.' },
+  { key: 'low_risk', label: 'Low risk', blurb: 'Least volatile, least market-sensitive.' },
+  { key: 'news_buzz', label: 'News buzz', blurb: 'Most written about — tone shown separately.' },
+  { key: 'analyst_upside', label: 'Analyst upside', blurb: 'Furthest below the mean analyst target.' },
 ]
 
 export default function BeginnerHome() {
@@ -49,22 +49,23 @@ export default function BeginnerHome() {
   }
 
   return (
-    <SimpleShell title="OmniSignal" subtitle="what to look at, and why">
+    <SimpleShell title="Home" subtitle="What to look at, and why">
       <Panel title="Look up a company">
         <form onSubmit={search} className="bg__search" role="search" aria-label="Look up a company">
           <label htmlFor="bg-symbol" className="visually-hidden">
-            Company or ticker symbol
+            Ticker symbol
           </label>
           <input
             id="bg-symbol"
             name="symbol"
+            className="sys-input"
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
             placeholder="Ticker, e.g. MSFT"
             autoComplete="off"
             spellCheck={false}
           />
-          <button type="submit">Analyze</button>
+          <button type="submit" className="sys-btn sys-btn--primary">Analyze</button>
         </form>
       </Panel>
 
@@ -72,26 +73,26 @@ export default function BeginnerHome() {
       <PerformanceLeaders limit={5} />
       <TrendingNow limit={5} />
 
-      <Panel title="Explore by theme" subtitle="ranked across the universe">
+      <Panel title="Explore by theme" subtitle="Ranked across the universe">
         <Prose>
           Each of these orders the same universe on one stated dimension.
           Ranking high on one says nothing about the others.
         </Prose>
-        <div className="bg__cats">
+        <ul className="bg__rows">
           {CATEGORIES.map((c) => (
-            <Link key={c.key} href={`/explore?category=${c.key}`} className="bg__cat">
-              <span className="bg__cat-title">{c.label}</span>
-              <span className="bg__cat-blurb">{c.blurb}</span>
-            </Link>
+            <li key={c.key} className="bg__row">
+              <Link href={`/explore?category=${c.key}`} className="bg__link">{c.label}</Link>
+              <span className="bg__figs">{c.blurb}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       </Panel>
 
       {resolved && !caps ? (
         <StateBlock
           state="unavailable"
           title="Signed-out view"
-          detail="preferences and watchlists need a session"
+          detail="Preferences and watchlists need a session"
         >
           <Prose>
             Rankings and analysis are shown to everyone. Saving a watchlist or

@@ -1,24 +1,23 @@
 'use client'
 
-import { Badge } from '@/components/system'
-import Link from 'next/link'
+import { Badge, Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
+import { Segmented, Toolbar, ToolbarSpacer } from '@/components/system/composition'
+import { plainWords } from '@/components/system/state-meaning'
 import { useMemo, useState } from 'react'
-import EmptyState from '@/components/ui/EmptyState'
 import Skeleton from '@/components/ui/Skeleton'
-import Tooltip from '@/components/ui/Tooltip'
-import { FACTOR_LABELS, diffSnapshots, useAllHistory } from '@/lib/history'
+import { FACTOR_NAMES } from '@/lib/factorGlossary'
+import { diffSnapshots, useAllHistory } from '@/lib/history'
 import ConfirmButton from '@/components/ui/ConfirmButton'
-import CompanyMark from '@/components/ui/CompanyMark'
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import SymbolSpark from '@/components/visual/SymbolSpark'
-import { ConfidenceBar, StatusPill, TrendMark } from '@/components/ui/DataMarks'
+import { ConfidenceBar, SignalWord } from '@/components/ui/DataMarks'
 import { notify } from '@/components/ui/Toasts'
-import { fmtPctRaw, timeAgo, fmtSigned } from '@/lib/format'
+import { timeAgo, fmtSigned } from '@/lib/format'
 import PositionsPanel from '@/components/terminal/PositionsPanel'
 import PortfolioIntelligence from '@/components/terminal/PortfolioIntelligence'
 import { refreshQuotes } from '@/lib/quote-hub'
 import { useQuotes } from '@/lib/use-quotes'
-import { useResearchHistory, verdictBadgeTone } from '@/lib/use-research-history'
+import { useResearchHistory } from '@/lib/use-research-history'
 import {
   SUGGESTED_LISTS,
   type Watchlist,
@@ -36,73 +35,34 @@ const VERDICT_ORDER = ['Strong Sell', 'Sell', 'Hold', 'Buy', 'Strong Buy']
 /** How current a stored analysis is.
  *
  *  A watchlist is only useful if you can see at a glance which rows you can
- *  still trust. Shape carries the state as well as colour — solid, ring,
- *  dash — so it survives a colour-blind reader and a greyscale screenshot.
- *  The boundary is one week: analyses are recomputed on demand, not on a
- *  schedule, so anything older has seen a week of price action it never saw. */
-function freshness(ts: string | null | undefined): string {
-  if (!ts) return 'sdot--none'
+ *  still trust. The boundary is one week: analyses are recomputed on demand,
+ *  not on a schedule, so anything older has seen a week of price action it
+ *  never saw. */
+function isStale(ts: string): boolean {
   const age = Date.now() - new Date(ts).getTime()
-  if (Number.isNaN(age)) return 'sdot--none'
-  return age < 7 * 86_400_000 ? 'sdot--fresh' : 'sdot--stale'
+  return Number.isNaN(age) || age >= 7 * 86_400_000
 }
 
-function ChangeCell({ value }: { value: number | null | undefined }) {
-  if (value === null || value === undefined) return <span style={{ color: 'var(--ink-faint)' }}>—</span>
-  // Fixed precision, via the shared formatter. Rendering `{value}%` raw meant
-  // the 1D and 1W columns of the same row disagreed about decimals — "-1.62%"
-  // next to "+1.6%" — and a change that rounds to zero kept its minus sign.
-  const text = fmtPctRaw(value, 2, true)
-  const signed = parseFloat(text)
-  const tone = signed > 0 ? 'var(--e-pos)' : signed < 0 ? 'var(--e-neg)' : 'var(--ink-muted)'
-  // The mark is keyed to the *rounded* figure, not the raw one, so a move
-  // that displays as 0.00% cannot show an arrow contradicting its own text.
-  return (
-    <span className="u-row" style={{ gap: 6, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-      <TrendMark value={signed} />
-      <span className="num" style={{ color: tone }}>{text}</span>
-    </span>
-  )
-}
-
-interface StorageRow {
-  label: string
-  location: string
-  detail: string
-}
-
-const STORAGE_ROWS: StorageRow[] = [
-  { label: 'Watchlists', location: 'Cloud', detail: 'Synced to your OmniSignal account — sign in on any device and they follow you.' },
-  { label: 'Portfolio positions', location: 'Cloud', detail: 'Shares and average cost, stored per account like watchlists.' },
-  { label: 'Analysis history & saved reports', location: 'Cloud', detail: 'Every completed analysis is recorded automatically to your account — browse it in the Research log tab.' },
-  { label: 'Verdict timeline (Analyze page)', location: 'Browser', detail: 'The per-ticker run-to-run diff shown under an analysis still lives in this browser’s local storage.' },
-  { label: 'Prices & quotes', location: 'Server (live)', detail: 'Read from the provider chain, shared with every other panel showing the same symbol, and re-read every 30 seconds or when you click Refresh. Held in memory for the session only — never stored between visits.' },
-  { label: 'AI research narrative', location: 'Server (5 min cache)', detail: 'Briefly cached to avoid duplicate model calls; the full report is kept with each history row.' },
+/** Where each kind of data is kept, in plain words. */
+const STORAGE_ROWS: Array<{ label: string; detail: string }> = [
+  { label: 'Watchlists', detail: 'Saved to your account, so they follow you to any device you sign in on.' },
+  { label: 'Positions', detail: 'Shares and average cost, saved to your account like watchlists.' },
+  { label: 'Research runs and saved reports', detail: 'Every finished research run is saved to your account. Browse it in the Research log.' },
+  { label: 'Changes between runs', detail: 'The Previous and Change columns compare runs opened in this browser, so they are kept in this browser only.' },
+  { label: 'Prices', detail: 'Read live from the data providers, shared with every other panel showing the same company, and read again every 30 seconds or when you press Refresh prices. Never stored between visits.' },
+  { label: 'Written summaries', detail: 'Kept on the server for five minutes so the same request is not run twice. The full report is saved with each research run.' },
 ]
 
-/** Explicit, unambiguous account of where portfolio data actually lives —
- *  the product currently keeps all user-editable state client-side by
- *  design, so this states that plainly rather than leaving it implicit. */
+/** Where the data on this page is kept. */
 function StorageStatus() {
   return (
-    <details className="panel disclosure panel--compact">
-      <summary style={{ fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--ink)' }}>
-        Where is this stored?
-      </summary>
-      <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {STORAGE_ROWS.map((row) => (
-          <div key={row.label} style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-            <span style={{ width: 190, flexShrink: 0, fontSize: 'var(--t-small)', fontWeight: 600, color: 'var(--ink)' }}>
-              {row.label}
-            </span>
-            <Badge>{row.location}</Badge>
-            <span style={{ fontSize: 'var(--t-small)', color: 'var(--ink-muted)', lineHeight: 1.5, flex: '1 1 320px' }}>
-              {row.detail}
-            </span>
-          </div>
-        ))}
-      </div>
-    </details>
+    <Panel title="Where this is kept">
+      {STORAGE_ROWS.map((row) => (
+        <Prose key={row.label} size="tight">
+          <strong>{row.label}.</strong> {row.detail}
+        </Prose>
+      ))}
+    </Panel>
   )
 }
 
@@ -161,13 +121,10 @@ export function nextSort(current: SortState, key: SortKey): SortState {
   return { key: null, dir: 'desc' }
 }
 
-/** A column header that sorts.
+/** A column header that sorts, drawn like every other sortable table header.
  *
  *  `aria-sort` is what a screen reader announces, so it carries the state
- *  rather than the arrow glyph. The arrow is `aria-hidden` and reserved at
- *  all times — a caret that only exists on the active column shifts every
- *  other header by its width the moment you sort.
- */
+ *  rather than the arrow glyph. */
 function SortHeader({
   col, sort, onSort, num, children,
 }: {
@@ -184,16 +141,22 @@ function SortHeader({
       className={num ? 'num' : undefined}
       aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
     >
-      <button
-        type="button"
-        className={`th-sort${active ? ' is-active' : ''}`}
+      <span
+        className="sys-th-sort sys-focusable"
+        role="button"
+        tabIndex={0}
+        data-sorted={active ? sort.dir : undefined}
         onClick={() => onSort(nextSort(sort, col))}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onSort(nextSort(sort, col))
+          }
+        }}
       >
         {children}
-        <span className="th-sort__caret" aria-hidden>
-          {active ? (sort.dir === 'asc' ? '\u2191' : '\u2193') : '\u2195'}
-        </span>
-      </button>
+        <span className="caret" aria-hidden>{active ? (sort.dir === 'asc' ? '▲' : '▼') : '▾'}</span>
+      </span>
     </th>
   )
 }
@@ -260,62 +223,30 @@ export default function PortfolioView() {
 
   /* ── store not ready yet: loading / unreachable ── */
   if (lists.length === 0 && (wlStatus === 'idle' || wlStatus === 'loading')) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-busy="true">
-        <Skeleton height={40} width={320} />
-        <Skeleton height={220} />
-      </div>
-    )
+    return <StateBlock state="waking" title="Loading your watchlists" />
   }
   if (lists.length === 0 && wlStatus === 'error') {
     return (
-      <EmptyState
-        title="Your watchlists couldn't be loaded"
-        description="The persistence service didn't respond. Your lists are safe on the server — try again in a moment."
-        action={
+      <StateBlock
+        state="unavailable"
+        title="Watchlists could not be loaded"
+        detail="The server did not answer. Your lists are saved there and are safe."
+      >
+        <span>
           <button type="button" className="sys-btn" onClick={() => refreshWatchlists()}>
             Try again
           </button>
-        }
-      />
+        </span>
+      </StateBlock>
     )
   }
 
   /* ── no lists yet: suggestions ── */
   if (lists.length === 0) {
     return (
-      <div>
-        <EmptyState
-          title="No watchlists yet"
-          description="Create your first list, or start from a suggestion — lists are saved to your account and follow you across devices."
-        />
-        <div className="terminal-grid-four" style={{ maxWidth: 880, margin: '0 auto' }}>
-          {SUGGESTED_LISTS.map((suggestion) => (
-            <button
-              key={suggestion.name}
-              type="button"
-              className="panel panel--pad"
-              onClick={() => void createWatchlist(suggestion.name, suggestion.tickers)}
-              style={{ textAlign: 'left', cursor: 'pointer', background: 'var(--p-panel)' }}>
-              <p className="h-panel" style={{ marginBottom: 8 }}>{suggestion.name}</p>
-              {/* The names themselves, not a comma-joined string of them. A
-                  suggestion is chosen on what is *in* it, and a row of real
-                  marks answers that faster than eight tickers in a line. */}
-              <span className="sugg-marks">
-                {suggestion.tickers.slice(0, 6).map((symbol) => (
-                  <CompanyMark key={symbol} ticker={symbol} size={20} />
-                ))}
-                {suggestion.tickers.length > 6 && (
-                  <span className="sugg-marks__more num">+{suggestion.tickers.length - 6}</span>
-                )}
-              </span>
-              <p className="num" style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', marginTop: 8 }}>
-                {suggestion.tickers.join(' · ')}
-              </p>
-            </button>
-          ))}
-        </div>
+      <Panel title="Start a watchlist" subtitle="Lists are saved to your account and follow you to any device" flush>
         <form
+          className="wl-bar"
           onSubmit={(event) => {
             event.preventDefault()
             if (newName.trim()) {
@@ -323,53 +254,77 @@ export default function PortfolioView() {
               setNewName('')
             }
           }}
-          style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 20 }}
         >
           <label htmlFor="new-list" className="visually-hidden">New watchlist name</label>
           <input
             id="new-list"
-            className="sys-input sys-input--block"
-            style={{ maxWidth: 220 }}
-            placeholder="Or name a new list…"
+            className="sys-input"
+            placeholder="Name a new list"
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
           />
           <button type="submit" className="sys-btn" disabled={!newName.trim()}>
-            Create
+            Create list
           </button>
         </form>
-      </div>
+        <div className="sys-scroll-x">
+          <table className="sys-table">
+            <caption className="visually-hidden">Suggested watchlists</caption>
+            <thead>
+              <tr>
+                <th scope="col">Suggested list</th>
+                <th scope="col">Companies</th>
+                <th scope="col" className="num"><span className="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {SUGGESTED_LISTS.map((suggestion) => (
+                <tr key={suggestion.name}>
+                  <td>{suggestion.name}</td>
+                  <td className="sys-mono">{suggestion.tickers.join(', ')}</td>
+                  <td className="num">
+                    <button
+                      type="button"
+                      className="sys-btn sys-btn--ghost sys-btn--xs"
+                      aria-label={`Create the ${suggestion.name} list`}
+                      onClick={() => void createWatchlist(suggestion.name, suggestion.tickers)}
+                    >
+                      Create
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
     )
   }
 
-  return (
-    <div className="page-stack">
-      <p className="pf-summary">
-        <span><b className="sys-num">{lists.length}</b> list{lists.length === 1 ? '' : 's'}</span>
-        <span><b className="sys-num">{rows.length}</b> name{rows.length === 1 ? '' : 's'} in {active?.name ?? 'this list'}</span>
-        <span><b className="sys-num">{rows.filter((r) => r.latest).length}</b> researched</span>
-        <span>watchlists sync to your account · positions stay on this device</span>
-      </p>
+  const researched = rows.filter((r) => r.latest).length
 
-      {/* List switcher */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        <div className="seg" role="group" aria-label="Watchlists" style={{ flexWrap: 'wrap' }}>
-          {lists.map((list) => (
-            <button
-              key={list.id}
-              type="button"
-              className="seg__btn"
-              aria-pressed={active?.id === list.id}
-              onClick={() => setActiveId(list.id)}
-            >
-              {list.name}
- <span className="num u-meta">
-                {list.tickers.length}
-              </span>
-            </button>
-          ))}
-        </div>
+  return (
+    <>
+      <Strip metrics={[
+        { label: 'Lists', value: lists.length, kind: 'count' },
+        { label: active ? `Companies in ${active.name}` : 'Companies', value: rows.length, kind: 'count' },
+        { label: 'Researched', value: researched, kind: 'count' },
+      ]} />
+
+      {/* Which list, and the actions on lists themselves. */}
+      <Toolbar>
+        <Segmented
+          label="Watchlists"
+          value={active?.id ?? ''}
+          onChange={(id) => setActiveId(id)}
+          options={lists.map((list) => ({
+            value: list.id,
+            label: list.name,
+            title: `${list.tickers.length} ${list.tickers.length === 1 ? 'company' : 'companies'}`,
+          }))}
+        />
         <form
+          className="sys-toolbar-group"
           onSubmit={(event) => {
             event.preventDefault()
             if (newName.trim()) {
@@ -379,24 +334,23 @@ export default function PortfolioView() {
               setNewName('')
             }
           }}
-          style={{ display: 'flex', gap: 6 }}
         >
           <label htmlFor="another-list" className="visually-hidden">New watchlist name</label>
           <input
             id="another-list"
-            className="sys-input sys-input--block"
-            style={{ width: 150 }}
-            placeholder="New list…"
+            className="sys-input"
+            placeholder="New list name"
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
           />
           <button type="submit" className="sys-btn sys-btn--ghost" disabled={!newName.trim()}>
-            Add
+            Create list
           </button>
         </form>
+        <ToolbarSpacer />
         {active && (
           <ConfirmButton
-            className="sys-btn sys-btn--ghost u-push"
+            className="sys-btn sys-btn--ghost"
             description={`Delete the watchlist ${active.name} and all ${active.tickers.length} of its tickers`}
             confirmLabel="Delete list?"
             onConfirm={() => {
@@ -407,12 +361,16 @@ export default function PortfolioView() {
             Delete list
           </ConfirmButton>
         )}
-      </div>
+      </Toolbar>
 
       {active && (
-        <>
-          {/* Add ticker */}
+        <Panel
+          title={active.name}
+          subtitle={`${rows.length} ${rows.length === 1 ? 'company' : 'companies'}, ranked by signal then confidence`}
+          flush
+        >
           <form
+            className="wl-bar"
             onSubmit={(event) => {
               event.preventDefault()
               const symbol = addSymbol.trim().toUpperCase()
@@ -429,14 +387,12 @@ export default function PortfolioView() {
                 )
               }
             }}
-            style={{ display: 'flex', gap: 8, alignItems: 'center' }}
           >
             <label htmlFor="add-ticker" className="visually-hidden">Add ticker to {active.name}</label>
             <input
               id="add-ticker"
-              className="sys-input sys-input--block mono"
-              style={{ maxWidth: 180, letterSpacing: 'var(--tracking-label)' }}
-              placeholder="Add ticker…"
+              className="sys-input"
+              placeholder="Add a ticker"
               maxLength={8}
               value={addSymbol}
               onChange={(event) => setAddSymbol(event.target.value.toUpperCase().replace(/[^A-Z.^-]/g, ''))}
@@ -444,15 +400,12 @@ export default function PortfolioView() {
             <button type="submit" className="sys-btn" disabled={!addSymbol.trim()}>
               Add to {active.name}
             </button>
-            <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-              {/* Feed state as a state, not as prose. The pulse is bound to
-                  an actual in-flight fetch, so it stops when the work does. */}
+            <span className="wl-bar__end">
+              {/* Bound to an actual in-flight read, so it stops when the work does. */}
               {loadingQuotes ? (
-                <StatusPill tone="accent" label="Fetching quotes" pulse />
+                <span className="sys-meta" role="status">Reading prices</span>
               ) : quotesFetchedAt ? (
-                <span className="u-meta">
-                  Quotes updated {timeAgo(quotesFetchedAt)}
-                </span>
+                <span className="sys-meta">Prices updated {timeAgo(quotesFetchedAt)}</span>
               ) : null}
               <button
                 type="button"
@@ -460,137 +413,128 @@ export default function PortfolioView() {
                 onClick={() => refreshQuotes()}
                 disabled={loadingQuotes || active.tickers.length === 0}
               >
-                {loadingQuotes ? 'Refreshing…' : 'Refresh quotes'}
+                {loadingQuotes ? 'Refreshing…' : 'Refresh prices'}
               </button>
             </span>
           </form>
 
           {active.tickers.length === 0 ? (
-            <EmptyState
-              title={`${active.name} is empty`}
-              description="Add tickers above. Analyzed tickers rank by verdict and confidence; the rest by weekly momentum."
-            />
+            <p className="sys-empty wl-empty">
+              {active.name} is empty. Add a ticker above. Researched companies are ranked by
+              signal and confidence, the rest by their change over the week.
+            </p>
           ) : (
-            <div className="panel" style={{ overflowX: 'auto' }}>
-              <table className="sys-table" style={{ minWidth: 960 }}>
+            <div className="sys-scroll-x">
+              <table className="sys-table wl-table">
                 <caption className="visually-hidden">
-                  {active.name} watchlist, ranked by verdict then confidence
+                  {active.name} watchlist, ranked by signal then confidence
                 </caption>
                 <thead>
                   <tr>
-                    <SortHeader col="ticker" sort={sort} onSort={setSort}>Ticker</SortHeader>
-                    <SortHeader col="price" sort={sort} onSort={setSort} num>Price</SortHeader>
+                    <SortHeader col="ticker" sort={sort} onSort={setSort}>Company</SortHeader>
+                    <SortHeader col="price" sort={sort} onSort={setSort} num>Last</SortHeader>
                     <SortHeader col="change_1d" sort={sort} onSort={setSort} num>1D</SortHeader>
                     <SortHeader col="change_1w" sort={sort} onSort={setSort} num>1W</SortHeader>
                     <th scope="col">3 months</th>
-                    <SortHeader col="verdict" sort={sort} onSort={setSort}>Verdict</SortHeader>
+                    <SortHeader col="verdict" sort={sort} onSort={setSort}>Signal</SortHeader>
                     <th scope="col">Previous</th>
                     <th scope="col">Change</th>
                     <SortHeader col="confidence" sort={sort} onSort={setSort} num>Confidence</SortHeader>
                     <th scope="col">Risk</th>
-                    <SortHeader col="analyzed" sort={sort} onSort={setSort}>Last analyzed</SortHeader>
+                    <SortHeader col="analyzed" sort={sort} onSort={setSort}>Last research</SortHeader>
                     <th scope="col" className="num"><span className="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedRows.map(({ ticker, quote, latest, previous, diff }) => (
-                    <tr key={ticker}>
-                      <td>
-                        <CompanyIdentity
-                          symbol={ticker}
-                          name={research.latest(ticker)?.company_name}
-                          size="sm"
-                          href={`/company/${encodeURIComponent(ticker)}`}
-                        />
-                      </td>
-                      <td className="num">
-                        {loadingQuotes && !quote ? <Skeleton width={54} height={14} /> :
-                          quote?.price !== undefined ? quote.price : <span style={{ color: 'var(--ink-faint)' }}>—</span>}
-                      </td>
-                      <td style={{ textAlign: 'right' }}><ChangeCell value={quote?.change_1d} /></td>
-                      <td style={{ textAlign: 'right' }}><ChangeCell value={quote?.change_1w} /></td>
-                      <td><SymbolSpark values={quote?.closes ?? (quotesFetchedAt ? [] : undefined)} width={84} height={20} /></td>
-                      <td>
-                        {latest ? (
-                          <Badge tone={verdictBadgeTone(latest.verdict)}>{latest.verdict}</Badge>
-                        ) : (
-                          <span style={{ fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>not analyzed</span>
-                        )}
-                      </td>
-                      <td style={{ fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>
-                        {previous ? previous.verdict : '—'}
-                      </td>
-                      <td>
-                        {diff && (diff.verdictChanged || Math.abs(diff.confidenceDelta) >= 3) ? (
-                          <Tooltip label={`Why ${ticker} changed`}>
-                            <p style={{ margin: 0, fontWeight: 600, color: 'var(--ink)' }}>
-                              Confidence {fmtSigned(diff.confidenceDelta, 0)}pp
-                              {diff.scoreDelta !== null && ` · composite ${fmtSigned(diff.scoreDelta, 3)}`}
-                            </p>
-                            {diff.topDrivers.length > 0 && (
-                              <ul style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                                {diff.topDrivers.slice(0, 3).map((driver) => (
-                                  <li key={driver.name} className="u-meta">
-                                    {FACTOR_LABELS[driver.name] ?? driver.name}: {driver.before.toFixed(2)} → {driver.after.toFixed(2)}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </Tooltip>
-                        ) : null}
-                        {diff?.verdictChanged ? (
-                          <Badge tone={diff.direction === 'upgrade' ? 'pass' : 'fail'}>
-                            {diff.direction === 'upgrade' ? '▲ upgrade' : '▼ downgrade'}
-                          </Badge>
-                        ) : latest ? (
-                          <span style={{ fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>unchanged</span>
-                        ) : null}
-                      </td>
-                      <td className="num">
-                        <ConfidenceBar value={latest?.confidence} />
-                      </td>
-                      <td className="u-note">
-                        {latest?.riskLevel?.toLowerCase() ?? '—'}
-                      </td>
-                      <td className="u-note">
-                        <span className="u-row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-                          <span className={`sdot ${freshness(latest?.ts)}`} aria-hidden />
-                          {latest ? timeAgo(latest.ts) : 'never analyzed'}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="u-row" style={{ justifyContent: 'flex-end', gap: 4, flexWrap: 'nowrap' }}>
-                        <Link
-                          href={`/company/${encodeURIComponent(ticker)}`}
-                          className="sys-btn sys-btn--ghost sys-btn--xs"
-                        >
-                          Open
-                        </Link>
-                        <ConfirmButton
-                          className="sys-btn sys-btn--ghost sys-btn--xs reveal"
-                          description={`Remove ${ticker} from ${active.name}`}
-                          confirmLabel="Remove?"
-                          onConfirm={() => {
-                            removeTicker(active.id, ticker)
-                            notify(`${ticker} removed from ${active.name}`)
-                          }}
-                        >
-                          ✕
-                        </ConfirmButton>
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {sortedRows.map(({ ticker, quote, latest, previous, diff }) => {
+                    const moved = diff && (diff.verdictChanged || Math.abs(diff.confidenceDelta) >= 3)
+                    // Why the run changed, in words: the confidence move, the
+                    // composite move and the factors that moved most.
+                    const why = moved && diff ? [
+                      `Confidence ${fmtSigned(diff.confidenceDelta, 0)} points`,
+                      diff.scoreDelta !== null ? `composite ${fmtSigned(diff.scoreDelta, 3)}` : null,
+                      ...diff.topDrivers.slice(0, 3).map((driver) =>
+                        `${FACTOR_NAMES[driver.name] ?? driver.name} ${driver.before.toFixed(2)} → ${driver.after.toFixed(2)}`),
+                    ].filter(Boolean).join('. ') : undefined
+                    return (
+                      <tr key={ticker}>
+                        <td>
+                          <CompanyIdentity
+                            symbol={ticker}
+                            name={research.latest(ticker)?.company_name}
+                            size="sm"
+                            href={`/company/${encodeURIComponent(ticker)}`}
+                          />
+                        </td>
+                        <td className="num">
+                          {loadingQuotes && !quote ? <Skeleton width={54} height={14} /> :
+                            <Value value={quote?.price ?? null} kind="currency" />}
+                        </td>
+                        <td className="num"><Value value={quote?.change_1d ?? null} kind="percent" digits={2} signed tone /></td>
+                        <td className="num"><Value value={quote?.change_1w ?? null} kind="percent" digits={2} signed tone /></td>
+                        <td><SymbolSpark values={quote?.closes ?? (quotesFetchedAt ? [] : undefined)} width={84} height={20} /></td>
+                        <td>
+                          {latest ? <SignalWord signal={plainWords(latest.verdict)} /> : <span className="wl-dim">not researched</span>}
+                        </td>
+                        <td>
+                          {previous ? <SignalWord signal={plainWords(previous.verdict)} /> : <span className="sys-null">—</span>}
+                        </td>
+                        <td>
+                          {diff?.verdictChanged ? (
+                            <Badge tone={diff.direction === 'upgrade' ? 'pass' : 'fail'} title={why}>
+                              {diff.direction === 'upgrade' ? 'Upgrade' : 'Downgrade'}
+                            </Badge>
+                          ) : moved && diff ? (
+                            <Badge title={why}>{`Confidence ${fmtSigned(diff.confidenceDelta, 0)}`}</Badge>
+                          ) : latest ? (
+                            <span className="wl-dim">unchanged</span>
+                          ) : null}
+                        </td>
+                        <td className="num">
+                          <ConfidenceBar value={latest?.confidence} />
+                        </td>
+                        <td>
+                          {latest?.riskLevel ? plainWords(latest.riskLevel.toLowerCase()) : <span className="sys-null">—</span>}
+                        </td>
+                        <td>
+                          {!latest ? (
+                            <span className="wl-dim">never</span>
+                          ) : isStale(latest.ts) ? (
+                            <Status state="stale" label={timeAgo(latest.ts)} title="Researched more than a week ago" />
+                          ) : (
+                            <span className="wl-dim">{timeAgo(latest.ts)}</span>
+                          )}
+                        </td>
+                        <td className="num">
+                          <ConfirmButton
+                            className="sys-btn sys-btn--ghost sys-btn--xs"
+                            description={`Remove ${ticker} from ${active.name}`}
+                            confirmLabel="Remove?"
+                            onConfirm={() => {
+                              removeTicker(active.id, ticker)
+                              notify(`${ticker} removed from ${active.name}`)
+                            }}
+                          >
+                            Remove
+                          </ConfirmButton>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
           )}
-          <p className="u-meta">
-            Verdict, confidence and risk come from your account&apos;s latest research run; the change
-            columns compare the last two runs opened in this browser. Quotes via the provider fallback
-            chain; trends are three months of daily closes.
+          <p className="wl-note">
+            Signal, confidence and risk come from your latest research run: the newer of the one saved
+            to your account and the one opened in this browser. The change columns compare the last two
+            runs opened in this browser. Trends are three months of daily closes.
           </p>
+        </Panel>
+      )}
 
+      {active && (
+        <>
           <PositionsPanel />
 
           {/* Book-level figures sit under the positions they are computed
@@ -601,6 +545,6 @@ export default function PortfolioView() {
           <StorageStatus />
         </>
       )}
-    </div>
+    </>
   )
 }

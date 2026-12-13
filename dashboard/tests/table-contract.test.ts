@@ -70,7 +70,8 @@ test('every hand-built table in the product is accounted for', () => {
         : e.name.endsWith('.tsx') ? [join(dir, e.name)] : [])
 
   const files = walk(join(ROOT, 'components'))
-  const handBuilt = files.filter((f) => /className="sys-table/.test(readFileSync(f, 'utf8')))
+  // A class built from a template literal is still a hand-built table.
+  const handBuilt = files.filter((f) => /className=(?:"|\{`)sys-table/.test(readFileSync(f, 'utf8')))
 
   /* Raised deliberately, twice. 36 → 38 for the watchlist and the recent list:
      fixed-column price tables with no sorting or column controls, checked in
@@ -188,11 +189,38 @@ test('every hand-built table in the product is accounted for', () => {
      The column set is fixed; only the third and fourth headers' wording changes
      with the ordering, so a lens cannot add a cell without a header.
 
+     Home's sector table moved from SectorMovers, which is gone, to SectorFan,
+     so the count stays 55. Four headers against a row header and three
+     cells; the optional fourth column hides its header and its cells
+     together. Read in the rendered DOM at 1440: the header row and all eleven
+     rows measure 30px, which the drawn lines beside them depend on.
+
+     55 -> 62 in the uniformity pass, which drew every section as a Panel and
+     every grid of figures as the one table: the company Overview's family
+     table (Panels), Graph's node and edge tables, the evidence tab's session
+     conflicts (SeriesIntegrityPanel), the Sessions search results and list,
+     Admin's three registries, the Markets sector table (MarketMap) and the
+     System board's three tables. The count also now sees a table whose class
+     is a template literal, which brought back the report's factor table
+     (Conclusion), the one that was 'removed'. Read in the rendered DOM at 1440
+     where the QA fixtures draw them: 4/4 (Overview), 4/4 and 2/2 (Graph),
+     6/6 (Markets sectors), 5/5 plus two key-value tables of a row header and a
+     cell (System), every header scoped to its column and every row 30px.
+     Compared at source where the fixtures draw no rows: Sessions 2/2 and 6/6,
+     Admin 2/2 three times, session conflicts 3/3 (its dates were right-aligned
+     under a left-aligned header; the header now aligns with them), the
+     factor table one cell per header from the same list.
+
+     62 -> 64 for the factor list on the Intermediate company page and the
+     specialists list of an analysis run. Both were rows of loose text and are
+     now the one table: 4/4 and 5/5, read in the rendered DOM at 1440 with every
+     header scoped to its column.
+
      Every other one was read in the rendered DOM before this number moved,
      and the eight times it did not. */
   assert.equal(
-    handBuilt.length, 55,
-    `hand-built tables changed from 55 to ${handBuilt.length}. Route the new one ` +
+    handBuilt.length, 64,
+    `hand-built tables changed from 64 to ${handBuilt.length}. Route the new one ` +
     'through DataTable, or check its alignment in the rendered DOM and update ' +
     'this count deliberately.',
   )

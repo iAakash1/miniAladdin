@@ -28,6 +28,7 @@ import { BarRows } from '@/components/system/charts'
 import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
+import { MEASURE_LABELS, plainHead, researchLabel } from '@/lib/researchLabels'
 
 interface Metric {
   value: number | null
@@ -62,55 +63,79 @@ interface PortfolioPayload {
 }
 
 /** Groups follow the question each family answers, not the source module. */
-const GROUPS: { title: string; note: string; keys: [string, string][] }[] = [
+const GROUPS: { title: string; note: string; keys: string[] }[] = [
   {
     title: 'Dispersion',
     note: 'Four answers to "how much does it move", under four different assumptions about shape.',
     keys: [
-      ['volatility', 'Volatility'],
-      ['downside_deviation', 'Downside deviation'],
-      ['mean_absolute_deviation', 'Mean absolute deviation'],
-      ['gini_dispersion', 'Gini mean difference'],
-      ['semi_variance', 'Semi-variance'],
+      'volatility',
+      'downside_deviation',
+      'mean_absolute_deviation',
+      'gini_dispersion',
+      'semi_variance',
     ],
   },
   {
     title: 'Tail',
     note: 'A quantile, the average beyond it, and the tightest bound above that. They are ordered by construction: VaR ≤ CVaR ≤ EVaR.',
     keys: [
-      ['var_historical_95', 'VaR 95 (historical)'],
-      ['var_parametric_95', 'VaR 95 (parametric)'],
-      ['cvar_historical_95', 'CVaR 95'],
-      ['entropic_var_95', 'EVaR 95'],
-      ['var_historical_99', 'VaR 99'],
-      ['cvar_historical_99', 'CVaR 99'],
-      ['worst_realization', 'Worst realization'],
+      'var_historical_95',
+      'var_parametric_95',
+      'cvar_historical_95',
+      'entropic_var_95',
+      'var_historical_99',
+      'cvar_historical_99',
+      'worst_realization',
     ],
   },
   {
     title: 'Drawdown',
     note: 'Depth alone cannot separate a brief plunge from a long grind to the same trough. The path measures do.',
     keys: [
-      ['max_drawdown', 'Maximum drawdown'],
-      ['average_drawdown', 'Average drawdown'],
-      ['ulcer_index', 'Ulcer index'],
-      ['drawdown_at_risk_95', 'Drawdown at risk 95'],
-      ['conditional_drawdown_at_risk_95', 'Conditional DaR 95'],
-      ['entropic_drawdown_risk_95', 'Entropic DaR 95'],
+      'max_drawdown',
+      'average_drawdown',
+      'ulcer_index',
+      'drawdown_at_risk_95',
+      'conditional_drawdown_at_risk_95',
+      'entropic_drawdown_risk_95',
     ],
   },
   {
     title: 'Risk-adjusted',
     note: 'Each divides return by a different notion of risk, so they disagree — and the disagreement is the information.',
     keys: [
-      ['sharpe', 'Sharpe'],
-      ['sortino', 'Sortino'],
-      ['calmar', 'Calmar'],
-      ['ulcer_performance_index', 'Ulcer performance index'],
-      ['omega', 'Omega'],
+      'sharpe',
+      'sortino',
+      'calmar',
+      'ulcer_performance_index',
+      'omega',
     ],
   },
 ]
+
+const ACRONYM: Record<string, string> = { rms: 'RMS', var: 'VaR', cvar: 'CVaR', evar: 'EVaR', dar: 'DaR' }
+
+/** The engine's method id in words: `below_threshold_rms(threshold=0.0)` reads
+    "below threshold RMS (threshold 0.0)". The id itself stays in the tooltip. */
+function methodWords(id: string): string {
+  return id
+    .replace(/\(([^)]*)\)/g, (_, args: string) => ` (${args.replace(/=/g, ' ').replace(/,\s*/g, ', ')})`)
+    .split('_').join(' ')
+    .replace(/\b[a-z]+\b/g, (w) => ACRONYM[w] ?? w)
+}
+
+/** Measures named after people, which keep their capital mid-sentence. */
+const PROPER = new Set(['sharpe', 'sortino', 'calmar', 'omega'])
+
+/** The engine writes a suppression reason as "NOT APPLICABLE — why sharpe…";
+    the page says it in sentence case, with each measure by its name. */
+function plainReason(text: string): string {
+  return plainHead(text)
+    .replace(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)*\b/g, (w) => (w.includes('_') || PROPER.has(w)) && MEASURE_LABELS[w] ? MEASURE_LABELS[w] : w)
+}
+
+/** One line per row: a long method is cut short and read in full on hover. */
+const CLIP = { maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 
 function unitFor(m: Metric | undefined): string | undefined {
   const u = m?.methodology?.unit
@@ -154,16 +179,16 @@ const HANDBOOK_KEY: Record<string, string> = {
   worst_realization: 'worst_realization',
 }
 
-function MetricTable({ keys, metrics }: { keys: [string, string][]; metrics: Record<string, Metric> }) {
+function MetricTable({ keys, metrics }: { keys: string[]; metrics: Record<string, Metric> }) {
   /* Four columns — measure, value, method, observations — inside panels that
-     sit two to a row. Under about 800px the workspace was scrolling sideways
-     to fit them. The method column carries the longest text and is the reason
-     the table cannot shrink further, and it is also the column this product
-     will not drop: a figure without its method is the thing every other
-     surface here goes out of its way to avoid. So the table scrolls. */
+     sit two to a row. The method column carries the longest text, and it is
+     the column this product will not drop: a figure without its method is the
+     thing every other surface here goes out of its way to avoid. So it is
+     written in words and cut to one line, and under about 800px the table
+     scrolls rather than wrap. */
   return (
     <div className="sys-scroll-x">
-    <table className="sys-table sys-table--compact">
+    <table className="sys-table">
       <thead>
         <tr>
           <th scope="col">Measure</th>
@@ -173,7 +198,8 @@ function MetricTable({ keys, metrics }: { keys: [string, string][]; metrics: Rec
         </tr>
       </thead>
       <tbody>
-        {keys.map(([key, label]) => {
+        {keys.map((key) => {
+          const label = researchLabel(key)
           const m = metrics[key]
           if (!m) {
             return (
@@ -226,10 +252,8 @@ function MetricTable({ keys, metrics }: { keys: [string, string][]; metrics: Rec
                   title={title || undefined}
                 />
               </td>
-              <td>
-                <span className="sys-meta sys-meta--strong" title={m.caveat ?? undefined}>
-                  {m.method}
-                </span>
+              <td className="sys-meta sys-meta--strong" style={CLIP} title={[m.method, m.caveat].filter(Boolean).join(' · ')}>
+                {methodWords(m.method)}
               </td>
               <td className="num"><Value value={m.observations} kind="count" /></td>
             </tr>
@@ -287,7 +311,7 @@ export default function RiskWorkbench() {
         name="Risk"
         kind={data.model_id ? `${data.model_id} · ${data.target ?? ''}` : 'research book'}
         state={data.risk_contributions_unavailable ? 'blocked' : 'recorded'}
-        detail={data.as_of ? `as of ${data.as_of}` : undefined}
+        detail={data.as_of ? `As of ${data.as_of}` : undefined}
         facts={[
           { label: 'Volatility', value: metrics.volatility?.value ?? null, digits: 3, unit: 'ann.', title: 'Annualised standard deviation of the book return series' , kind: 'volatility', method: 'volatility' },
           { label: 'CVaR 95', value: metrics.cvar_historical_95?.value ?? null, digits: 4, title: 'Mean loss beyond the empirical 95% quantile' , kind: 'magnitude', method: 'cvar_historical_95' },
@@ -305,7 +329,7 @@ export default function RiskWorkbench() {
       ]} />
 
       <Toolbar>
-        <ToolbarGroup label="trace">
+        <ToolbarGroup label="Trace">
           <Link href="/terminal/covariance" className="sys-btn">Covariance</Link>
           <Link href="/terminal/book" className="sys-btn">Book</Link>
           <Link href="/terminal/performance" className="sys-btn">Path</Link>
@@ -335,8 +359,8 @@ export default function RiskWorkbench() {
         </Panel>
       ) : null}
 
-      <Grid>
-        <Panel title="The tail, three ways" subtitle="ordered by construction">
+      <Grid variant="wide">
+        <Panel title="The tail, three ways" subtitle="Ordered by construction">
           <BarRows
             unit="loss magnitude"
             rows={[
@@ -353,7 +377,7 @@ export default function RiskWorkbench() {
           </p>
         </Panel>
 
-        <Panel title="Drawdown, four ways" subtitle="depth against path">
+        <Panel title="Drawdown, four ways" subtitle="Depth against path">
           <BarRows
             unit="loss magnitude"
             rows={[
@@ -390,13 +414,13 @@ export default function RiskWorkbench() {
             with too few observations reports nothing rather than a number its
             sample cannot support.
           </p>
-          <table className="sys-table sys-table--compact">
+          <table className="sys-table">
             <thead><tr><th scope="col">Measure</th><th scope="col">Reason</th></tr></thead>
             <tbody>
               {suppressed.map(([k, m]) => (
                 <tr key={k}>
-                  <td style={{ fontFamily: 'var(--font-mono)' }}>{k}</td>
-                  <td><span className="sys-meta sys-meta--strong">{m.caveat ?? m.method}</span></td>
+                  <td title={k}>{MEASURE_LABELS[k] ?? methodWords(k)}</td>
+                  <td className="sys-meta sys-meta--strong">{m.caveat ? plainReason(m.caveat) : methodWords(m.method)}</td>
                 </tr>
               ))}
             </tbody>

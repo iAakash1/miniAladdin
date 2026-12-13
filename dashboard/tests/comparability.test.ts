@@ -67,7 +67,7 @@ test('the fiscal year is rendered in the cell, never as a column header', () => 
 })
 
 test('a missing fact is an em dash, never a zero or a carried value', () => {
-  assert.match(CMP, /no filed fact returned/)
+  assert.match(CMP, /No filed fact returned/)
   assert.match(CMP, /sys-null/)
   assert.match(CMP, /not aligned, restated, interpolated or carried forward|Nothing here is aligned/)
 })

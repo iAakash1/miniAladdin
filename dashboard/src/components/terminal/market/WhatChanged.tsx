@@ -14,8 +14,8 @@
  * load" will eventually trust neither.
  *
  * Snapshots live in localStorage. They are per-browser and per-device by
- * construction, and the panel says so rather than implying a server-side
- * history it does not have.
+ * construction, and the first-visit line says so rather than implying a
+ * server-side history it does not have.
  *
  * The payload arrives with every field optional, because the dashboard endpoint
  * can serve a partial response when a vendor is down. `snapshotFromDashboard`
@@ -28,7 +28,7 @@
 
 import { useEffect } from 'react'
 
-import { Panel, Prose } from '@/components/system'
+import { EmptyLine, Panel, Prose } from '@/components/system'
 import { diffMarketSnapshots, recordMarketSnapshot, useMarketHistory } from '@/lib/marketHistory'
 import type { DashboardData } from '@/lib/dashboardInsights'
 import { timeAgo } from '@/lib/format'
@@ -69,25 +69,32 @@ export default function WhatChanged({ data }: { data: Loose | null }) {
   const after = history[history.length - 1]
   const before = history[history.length - 2]
   const changes = before && after ? diffMarketSnapshots(before, after) : []
+  const partial = Boolean(data && !usable)
+
+  // Nothing to compare is one line under the heading, not a panel around an
+  // apology. It is also the one moment the reader needs to know where the
+  // comparison lives, so it says so here.
+  if (!partial && (!before || !after)) {
+    return (
+      <EmptyLine label="What changed">
+        Nothing to compare yet. This browser keeps the market figures from each
+        visit, and so far it has one set. Come back later to see what changed.
+      </EmptyLine>
+    )
+  }
 
   return (
     <Panel
       title="What changed"
-      subtitle={before ? `since ${timeAgo(before.ts)}` : undefined}
+      subtitle={before ? `Since ${timeAgo(before.ts)}` : undefined}
       state="live"
     >
-      {data && !usable ? (
+      {partial ? (
         <Prose>
           This update arrived without the macro or breadth readings the
           comparison is built from, so it was not recorded. Nothing is diffed
           against a partial snapshot — doing so would report movement that never
           happened the next time a complete one arrives.
-        </Prose>
-      ) : !before || !after ? (
-        <Prose>
-          This is the first snapshot of the market taken on this device, so
-          there is nothing to compare it against yet. The next update will have
-          something to diff.
         </Prose>
       ) : changes.length === 0 ? (
         <Prose>
@@ -103,10 +110,6 @@ export default function WhatChanged({ data }: { data: Loose | null }) {
           ))}
         </ul>
       )}
-      <Prose size="fine">
-        Snapshots are kept in this browser. They do not follow you to another
-        machine, and clearing site data clears them.
-      </Prose>
     </Panel>
   )
 }

@@ -23,21 +23,26 @@
  * 12% round trip are not the same market.
  *
  * **Colour is reserved for meaning.** Sectors are drawn in ink; red and
- * green mark only the sign of a move and the active row. Eleven saturated
- * blocks compete with each other and nothing reads as important, so
- * typography and position carry the hierarchy instead.
+ * green mark only the sign of a move. Eleven saturated blocks compete with
+ * each other and nothing reads as important, so typography and position
+ * carry the hierarchy instead.
  *
  * **Everything is real.** Breadth history and sector paths are recomputed
  * from the same price series the panel already fetched — no fabricated
  * trend, no placeholder series, no smoothing that invents shape.
+ *
+ * It is a panel like every other on the page, and the sectors are a table
+ * like every other: the same rows, the same header, the same hover.
  */
 
-import { fmtSigned } from '@/lib/format'
-import CompanyMark from '@/components/ui/CompanyMark'
 import Link from 'next/link'
-import { Fragment, useMemo, useState } from 'react'
-import Tooltip from '@/components/ui/Tooltip'
+import { Fragment, useMemo, useState, type KeyboardEvent } from 'react'
+
+import { Panel, Value } from '@/components/system'
+import { Segmented } from '@/components/system/composition'
+import CompanyMark from '@/components/ui/CompanyMark'
 import { type SectorRow } from '@/lib/dashboardInsights'
+import { fmtSigned } from '@/lib/format'
 
 /**
  * Exactly what this map reads, and nothing more.
@@ -45,18 +50,18 @@ import { type SectorRow } from '@/lib/dashboardInsights'
  * It previously took the full dashboard `Breadth`, which meant every caller had
  * to produce fields the map never touches — and the one caller that could not
  * was reaching for a cast to get past it. A component that declares its real
- * requirements can be handed real data.
+ * requirements can be handed real data. The index quotes and the note on how
+ * breadth is measured are drawn further down the page, in Leadership and
+ * Breadth, so the map no longer repeats them.
  */
 export interface MapBreadth {
   breadth_score: number | null
   sectors_above_50d?: number | null
   sector_count?: number | null
-  explain?: string | null
   /** Breadth through time. The component reads `score`, so a payload carrying
    *  `value` or bare numbers is a different series and must be converted by the
    *  caller rather than guessed at here. */
   history?: { date: string; score: number }[]
-  indexes?: { symbol: string; price?: number | null; change_1d?: number | null }[]
 }
 
 /* ── interpretation ───────────────────────────────────────────────────────── */
@@ -108,65 +113,57 @@ const TONE: Record<Verdict['tone'], string> = {
 const signed = (v: number | null, digits = 1) =>
   v === null ? '—' : `${fmtSigned(v, digits)}%`
 
-/* ── the read: score, verdict, trend ──────────────────────────────────────── */
+/** Which change ranks the sectors. */
+type Horizon = 'strength_21d' | 'momentum_63d'
 
+/* Leadership over 21 days and over 63 days are different questions, and the
+   gap between them is itself the signal: a sector top of the short list and
+   mid-table on the long one is rotating in. */
+const HORIZONS: ReadonlyArray<{ value: Horizon; label: string; title: string }> = [
+  { value: 'strength_21d', label: '21 days', title: 'Rank the sectors by their change over 21 trading days' },
+  { value: 'momentum_63d', label: '63 days', title: 'Rank the sectors by their change over 63 trading days' },
+]
+
+/* ── the read: how many sectors, and what the rule makes of it ────────────── */
+
+/**
+ * Breadth, said once and in words. The count is the figure; the score the
+ * backend derives from it is the same reading as a percent, so it is printed
+ * only when the count is missing. The verdict word is the rule's own reading
+ * and the one thing here that takes a colour. The ninety days behind it are
+ * the Breadth chart further down, with axes, so no second trend is drawn.
+ */
 function BreadthRead({ breadth, verdict, positive21, positive63, total }: {
   breadth: MapBreadth; verdict: Verdict
   positive21: number; positive63: number; total: number
 }) {
-  const history = useMemo(() => breadth.history ?? [], [breadth.history])
+  const above = breadth.sectors_above_50d
+  const count = breadth.sector_count
   const score = breadth.breadth_score
-
-  const path = useMemo(() => {
-    if (history.length < 8) return null
-    const w = 260, h = 58
-    const x = (i: number) => (i / (history.length - 1)) * w
-    const y = (s: number) => h - (s / 100) * h
-    const line = history.map((p, i) => `${x(i)},${y(p.score)}`).join(' ')
-    return { w, h, line, area: `${x(0)},${h} ${line} ${x(history.length - 1)},${h}`, y50: y(50) }
-  }, [history])
-
-  const change = history.length > 1 ? history[history.length - 1].score - history[0].score : null
 
   return (
     <div className="mm-read">
-      <div className="mm-read__score">
-        <span className="mm-read__number" style={{ color: TONE[verdict.tone] }}>{score ?? '—'}</span>
-        <span className="mm-read__unit">/ 100<br />breadth</span>
-      </div>
+      <p className="mm-read__lead">
+        {typeof above === 'number' && typeof count === 'number' && count > 0 ? (
+          <><span className="mm-read__count">{above} of {count}</span> sectors are above their 50-day average.</>
+        ) : score !== null ? (
+          <><span className="mm-read__count">{score}%</span> of sectors are above their 50-day average.</>
+        ) : 'Breadth was not reported.'}
+      </p>
 
-      <span className="mm-read__verdict">{verdict.headline}</span>
+      <span className="mm-read__verdict" style={verdict.tone === 'neutral' ? undefined : { color: TONE[verdict.tone] }}>
+        {verdict.headline}
+      </span>
       <p className="mm-read__detail">{verdict.detail}</p>
-
-      {path && (
-        <div className="mm-read__trend">
-          <svg viewBox={`0 0 ${path.w} ${path.h}`} width="100%" height={58}
-               preserveAspectRatio="none" role="img"
-               aria-label={`Breadth over ${history.length} trading days, ${history[0].score} to ${history[history.length - 1].score}`}>
-            <line x1="0" y1={path.y50} x2={path.w} y2={path.y50}
-                  stroke="var(--rule)" strokeWidth="1" strokeDasharray="2 4" />
-            <polygon points={path.area} fill={TONE[verdict.tone]} opacity="0.09" />
-            <polyline points={path.line} fill="none" stroke={TONE[verdict.tone]}
-                      strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-          </svg>
-          <div className="mm-read__trendfoot">
-            <span>{history.length} sessions</span>
-            <span style={{ color: change !== null && change >= 0 ? 'var(--e-pos)' : 'var(--e-neg)' }}>
-              {change !== null ? `${fmtSigned(change, 0)} pts` : ''}
-            </span>
-          </div>
-        </div>
-      )}
 
       <dl className="mm-read__stats">
         {([
-          ['Above 50-day', breadth.sectors_above_50d, breadth.sector_count],
-          ['Up 21 days', positive21, total],
-          ['Up 63 days', positive63, total],
+          ['Up over 21 days', positive21, total],
+          ['Up over 63 days', positive63, total],
         ] as const).map(([label, n, d]) => (
           <div key={label} className="mm-read__stat">
             <dt>{label}</dt>
-            <dd><strong>{n}</strong><span>/{d}</span></dd>
+            <dd><strong>{n}</strong><span> of {d}</span></dd>
           </div>
         ))}
       </dl>
@@ -180,11 +177,11 @@ function Spark({ points, positive, active }: {
   points: number[]; positive: boolean; active: boolean
 }) {
   if (points.length < 4) return <span className="mm-spark" aria-hidden />
-  const w = 140, h = 26
+  const w = 140, h = 20
   const lo = Math.min(...points)
   const hi = Math.max(...points)
   const span = hi - lo || 1
-  const y = (v: number) => h - ((v - lo) / span) * (h - 5) - 2.5
+  const y = (v: number) => h - ((v - lo) / span) * (h - 4) - 2
   const d = points.map((v, i) => `${(i / (points.length - 1)) * w},${y(v)}`).join(' ')
 
   return (
@@ -198,142 +195,118 @@ function Spark({ points, positive, active }: {
   )
 }
 
-function SectorMap({ sectors, active, onActive }: {
-  sectors: SectorRow[]; active: string | null; onActive: (s: string | null) => void
+function SectorMap({ sectors, horizon, active, onActive }: {
+  sectors: SectorRow[]; horizon: Horizon; active: string | null; onActive: (s: string | null) => void
 }) {
   // Only one sector is open at a time: this is a scan surface, and a
   // column of simultaneously expanded rows destroys the comparison the
   // table exists for.
   const [open, setOpen] = useState<string | null>(null)
-  /* Which horizon ranks the sectors.
-     Leadership over 21 days and over 63 days are different questions, and
-     the gap between them is itself the signal — a sector top of the short
-     list and mid-table on the long one is rotating in. The map used to
-     answer only the first. */
-  const [horizon, setHorizon] = useState<'strength_21d' | 'momentum_63d'>('strength_21d')
   const sorted = useMemo(
     () => [...sectors].sort((a, b) => ((b[horizon] ?? -999) as number) - ((a[horizon] ?? -999) as number)),
     [sectors, horizon],
   )
 
-  return (
-    <div className="mm-map">
-      <div className="mm-map__sortbar">
-        {/* Keyboard affordance. The arrow-key walk existed but nothing
-            announced it, so it may as well not have. */}
-        <span className="u-note kbd-hint">
-          <kbd>↑</kbd><kbd>↓</kbd> walk · <kbd>↵</kbd> open
-        </span>
-        <span className="u-note" style={{ marginLeft: 'auto' }}>Rank by</span>
-        {/* A two-position switch rather than two buttons: the thumb's
-            position *is* the state, so the control reads at a glance from
-            across the table. Adapted from the Uiverse switch family, whose
-            mechanism is a sibling-driven thumb translating between discrete
-            stops — here it carries a real analytical choice rather than
-            on/off. */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={horizon === 'momentum_63d'}
-          aria-label="Rank sectors by 63-day momentum instead of 21-day strength"
-          className={`hswitch${horizon === 'momentum_63d' ? ' is-long' : ''}`}
-          onClick={() => setHorizon((h) => (h === 'strength_21d' ? 'momentum_63d' : 'strength_21d'))}
-        >
-          <span className="hswitch__opt">21d</span>
-          <span className="hswitch__opt">63d</span>
-          <span className="hswitch__thumb" aria-hidden />
-        </button>
-      </div>
-      <div className="mm-map__head">
-        <span>Sector</span>
-        <span className="mm-map__sparkh">90 sessions, rebased</span>
-        <span className="mm-num">21d</span>
-        <span className="mm-num">63d</span>
-        <span className="mm-num">Vol</span>
-        <span className="mm-map__mah">50d</span>
-      </div>
+  /* Arrow keys walk the sector list.
+     The map is a ranked table people scan top-to-bottom; making them Tab
+     through it means every row also stops on whatever controls the
+     disclosure exposed. Home/End jump to the strongest and weakest sector,
+     which is the comparison the ranking exists for. Enter or Space opens a
+     sector: the key presses the row's button, and the click reaches the row. */
+  const walk = (event: KeyboardEvent<HTMLButtonElement>, isOpen: boolean) => {
+    if (event.key === 'Escape' && isOpen) { setOpen(null); return }
+    const rows = Array.from(event.currentTarget.closest('tbody')?.querySelectorAll<HTMLElement>('.mm-t__open') ?? [])
+    const here = rows.indexOf(event.currentTarget)
+    const to = event.key === 'ArrowDown' ? here + 1
+      : event.key === 'ArrowUp' ? here - 1
+        : event.key === 'Home' ? 0
+          : event.key === 'End' ? rows.length - 1 : null
+    if (to === null) return
+    const target = rows[Math.max(0, Math.min(rows.length - 1, to))]
+    if (target) { event.preventDefault(); target.focus() }
+  }
 
-      {sorted.map((s) => {
-        const up = (s.strength_21d ?? 0) >= 0
-        const isActive = active === s.symbol
-        const isOpen = open === s.symbol
-        return (
-          <Fragment key={s.symbol}>
-          <div
-            key={s.symbol}
-            className={`mm-map__row rail${isActive ? ' is-active' : ''}${isOpen ? ' is-open' : ''}`}
-            tabIndex={0}
-            role="button"
-            aria-expanded={isOpen}
-            onMouseEnter={() => onActive(s.symbol)}
-            onMouseLeave={() => onActive(null)}
-            onFocus={() => onActive(s.symbol)}
-            onBlur={() => onActive(null)}
-            onClick={() => setOpen(isOpen ? null : s.symbol)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                setOpen(isOpen ? null : s.symbol)
-              }
-              if (event.key === 'Escape' && isOpen) setOpen(null)
-              /* Arrow keys walk the sector list.
-                 The map is a ranked table people scan top-to-bottom; making
-                 them Tab through it means every row also stops on whatever
-                 controls the disclosure exposed. Home/End jump to the
-                 strongest and weakest sector, which is the comparison the
-                 ranking exists for. */
-              const rows = Array.from(
-                event.currentTarget.parentElement?.parentElement?.querySelectorAll<HTMLElement>('.mm-map__row') ?? [],
-              )
-              const here = rows.indexOf(event.currentTarget)
-              const go = (to: number) => {
-                const target = rows[Math.max(0, Math.min(rows.length - 1, to))]
-                if (target) { event.preventDefault(); target.focus() }
-              }
-              if (event.key === 'ArrowDown') go(here + 1)
-              if (event.key === 'ArrowUp') go(here - 1)
-              if (event.key === 'Home') go(0)
-              if (event.key === 'End') go(rows.length - 1)
-            }}
-            aria-label={`${s.name}, ${signed(s.strength_21d)} over 21 days, ${s.above_50d ? 'above' : 'below'} its 50-day average, verdict ${s.verdict}`}
-          >
-            <span className="mm-map__name">
-              <CompanyMark ticker={s.symbol} size={18} />
-              <span className="mm-map__symbol">{s.symbol}</span>
-              <span className="mm-map__label">{s.name}</span>
-            </span>
-            <span className="mm-map__sparkcell">
-              <Spark points={s.history ?? []} positive={up} active={isActive} />
-            </span>
-            <span className="mm-num mm-map__lead" style={{ color: s.strength_21d === null ? 'var(--ink-faint)' : up ? 'var(--e-pos)' : 'var(--e-neg)' }}>
-              {signed(s.strength_21d)}
-            </span>
-            <span className="mm-num mm-map__muted">{signed(s.momentum_63d)}</span>
-            <span className="mm-num mm-map__muted">{s.volatility.toFixed(0)}%</span>
-            <span className={`mm-map__ma${s.above_50d ? ' is-above' : ''}`}>
-              {s.above_50d ? 'above' : 'below'}
-            </span>
-          </div>
-          {/* Opening a sector turns a reading into a next step. The row
-              carries no constituent list — the dashboard payload does not
-              contain one and inventing holdings would be fabricated
-              research — so the action offered is the one the data actually
-              supports: the sector ETF is itself a real ticker with a real
-              report at /company/{symbol}. */}
-          {isOpen && (
-            <div className="mm-map__detail" role="region" aria-label={`${s.name} detail`}>
-              <span className="mm-map__verdict">
-                Engine verdict on {s.symbol}: <strong>{s.verdict}</strong>
-              </span>
-              <Link href={`/company/${encodeURIComponent(s.symbol)}`} className="sys-btn sys-btn--xs sys-btn--go">
-                Research {s.symbol}
-                <span className="go-arrow" aria-hidden />
-              </Link>
-            </div>
-          )}
-          </Fragment>
-        )
-      })}
+  return (
+    <div className="mm-map sys-scroll-x">
+      <table className="sys-table mm-t">
+        <caption className="visually-hidden">
+          Sectors ranked by their change over {horizon === 'strength_21d' ? '21' : '63'} trading days.
+          Arrow keys move between sectors; Enter opens one.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Sector</th>
+            <th scope="col" className="mm-t__spark">90 trading days</th>
+            <th scope="col" className="num">21 days</th>
+            <th scope="col" className="num">63 days</th>
+            <th scope="col" className="num mm-t__opt">Volatility</th>
+            <th scope="col" className="mm-t__opt">50-day average</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((s) => {
+            const up = (s.strength_21d ?? 0) >= 0
+            const isActive = active === s.symbol
+            const isOpen = open === s.symbol
+            return (
+              <Fragment key={s.symbol}>
+                <tr
+                  className="mm-t__row"
+                  data-on={isActive ? '' : undefined}
+                  data-selected={isOpen ? 'true' : undefined}
+                  onMouseEnter={() => onActive(s.symbol)}
+                  onMouseLeave={() => onActive(null)}
+                >
+                  <td>
+                    {/* The row's one control, reading as its first cell. */}
+                    <button
+                      type="button"
+                      className="sys-focusable mm-t__open"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpen(isOpen ? null : s.symbol)}
+                      aria-label={`${s.name}, ${signed(s.strength_21d)} over 21 days, ${s.above_50d ? 'above' : 'below'} its 50-day average`}
+                      onFocus={() => onActive(s.symbol)}
+                      onBlur={() => onActive(null)}
+                      onKeyDown={(event) => walk(event, isOpen)}
+                    >
+                      <CompanyMark ticker={s.symbol} size={16} />
+                      <span className="sys-mono">{s.symbol}</span>
+                      <span className="mm-t__name">{s.name}</span>
+                    </button>
+                  </td>
+                  <td className="mm-t__spark">
+                    <Spark points={s.history ?? []} positive={up} active={isActive} />
+                  </td>
+                  <td className="num"><Value value={s.strength_21d} kind="percent" digits={1} signed tone /></td>
+                  <td className="num"><Value value={s.momentum_63d} kind="percent" digits={1} signed tone /></td>
+                  <td className="num mm-t__opt"><Value value={s.volatility} kind="percent" digits={0} /></td>
+                  <td className="mm-t__opt mm-t__side">{s.above_50d ? 'Above' : 'Below'}</td>
+                </tr>
+                {/* Opening a sector turns a reading into a next step. The row
+                    carries no constituent list — the dashboard payload does not
+                    contain one and inventing holdings would be fabricated
+                    research — so the action offered is the one the data actually
+                    supports: the sector ETF is itself a real ticker with a real
+                    report at /company/{symbol}. The payload's sector `verdict` is
+                    not shown: it is a blend of the two price changes on the row,
+                    not a reading from the scoring engine, and calling it one
+                    would be a claim the code does not back. */}
+                {isOpen ? (
+                  <tr className="mm-t__more">
+                    <td colSpan={6}>
+                      <div role="region" aria-label={`${s.name} detail`}>
+                        <Link href={`/company/${encodeURIComponent(s.symbol)}`} className="sys-btn sys-btn--ghost sys-btn--xs">
+                          Research {s.symbol}
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -344,43 +317,31 @@ export default function MarketMap({ breadth, sectors }: {
   breadth: MapBreadth; sectors: SectorRow[]
 }) {
   const [active, setActive] = useState<string | null>(null)
+  const [horizon, setHorizon] = useState<Horizon>('strength_21d')
 
   const positive21 = sectors.filter((s) => (s.strength_21d ?? 0) > 0).length
   const positive63 = sectors.filter((s) => (s.momentum_63d ?? 0) > 0).length
   const verdict = readScore(breadth.breadth_score, positive21, sectors.length)
 
   return (
-    <section aria-labelledby="mm-h" className="market-map">
-      <header className="mm-head">
-        <div className="mm-head__id">
-          <span id="mm-h" className="mm-head__title">
-            Market map
-            <Tooltip label="How breadth is measured">{breadth.explain}</Tooltip>
-          </span>
-          <span className="mm-head__sub">{sectors.length} sectors · 90 sessions · rebased to 100</span>
-        </div>
-        <div className="mm-tape">
-          {(breadth.indexes ?? []).map((i) => (
-            <span key={i.symbol} className="mm-tape__item">
-              <span className="mm-tape__sym">{i.symbol}</span>
-              <span className="mm-tape__px">{i.price}</span>
-              {typeof i.change_1d === 'number' && (
-                <span style={{ color: i.change_1d >= 0 ? 'var(--e-pos)' : 'var(--e-neg)' }}>
-                  {signed(i.change_1d, 2)}
-                </span>
-              )}
-            </span>
-          ))}
-        </div>
-      </header>
-
+    <Panel
+      title="Market map"
+      subtitle={`${sectors.length} sectors over 90 trading days, each starting at 100`}
+      actions={sectors.length > 0 ? (
+        <>
+          <span className="sys-meta">Rank by</span>
+          <Segmented<Horizon> label="Rank sectors by their change over" options={HORIZONS} value={horizon} onChange={setHorizon} />
+        </>
+      ) : undefined}
+      flush
+    >
       <div className="mm-body">
         <BreadthRead breadth={breadth} verdict={verdict}
                      positive21={positive21} positive63={positive63} total={sectors.length} />
         {sectors.length > 0
-          ? <SectorMap sectors={sectors} active={active} onActive={setActive} />
-          : <p className="mm-read__detail">Sector data did not load.</p>}
+          ? <SectorMap sectors={sectors} horizon={horizon} active={active} onActive={setActive} />
+          : <p className="sys-empty mm-map">Sector data did not load.</p>}
       </div>
-    </section>
+    </Panel>
   )
 }

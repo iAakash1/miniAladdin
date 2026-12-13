@@ -17,9 +17,13 @@ import { Panel, StateBlock, Status, Value } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
-import { ObjectHeader, StripSkeleton, TableSkeleton } from '@/components/system/composition'
+import { TableSkeleton } from '@/components/system/composition'
 import ExperimentEvidence from './ExperimentEvidence'
 import { readResource } from '@/lib/resource'
+import { plainHead } from '@/lib/researchLabels'
+
+/** Long text in a table cell stays on one line; the full text is its title. */
+const CLIP = { display: 'block', maxWidth: '72ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 
 interface Row {
   experiment_id: string
@@ -95,7 +99,7 @@ export default function ExperimentRegistry() {
       text: (r) => r.verdict ?? '',
       render: (r) => (r.verdict
         ? <Status state={r.verdict_passed ? 'recorded' : 'blocked'} label={r.verdict} />
-        : <span className="sys-null" title="no selection has been run for this experiment">—</span>),
+        : <span className="sys-null" title="No selection has been run for this experiment">—</span>),
     },
     {
       key: 'holdout',
@@ -104,12 +108,16 @@ export default function ExperimentRegistry() {
       sort: (r) => String(r.holdout_touched),
       text: (r) => (r.holdout_touched === undefined ? '' : r.holdout_touched ? 'spent' : 'untouched'),
       render: (r) => (r.holdout_touched === undefined
-        ? <span className="sys-null" title="not recorded for this experiment">—</span>
+        ? <span className="sys-null" title="Not recorded for this experiment">—</span>
         /* Untouched, not sealed. The holdout has not been spent; nothing
            has verified it is intact, and those are different claims. */
-        : <span className="sys-meta sys-meta--strong">{r.holdout_touched ? 'spent' : 'untouched'}</span>),
+        : <span className="sys-meta sys-meta--strong">{r.holdout_touched ? 'Spent' : 'Untouched'}</span>),
     },
-    { key: 'detail', header: 'Detail', text: (r) => `${r.detail ?? ''} ${r.void_reason ?? ''}`, render: (r) => <span className="sys-meta sys-meta--strong">{r.detail ?? r.void_reason ?? '—'}</span> },
+    {
+      key: 'detail', header: 'Detail', text: (r) => `${r.detail ?? ''} ${r.void_reason ?? ''}`,
+      // One line per experiment: a long note is clipped here and read in full on hover.
+      render: (r) => <span className="sys-meta sys-meta--strong" style={CLIP} title={r.detail ?? r.void_reason ?? undefined}>{plainHead(r.detail ?? r.void_reason ?? '—')}</span>,
+    },
   ], [])
 
   if (error) {
@@ -120,34 +128,16 @@ export default function ExperimentRegistry() {
     )
   }
   if (!rows) {
-    return (
-      <>
-        <StripSkeleton items={3} />
-        <Panel title="Registry" state="waking" flush><TableSkeleton rows={6} columns={3} /></Panel>
-      </>
-    )
+    return <Panel title="Registry" state="waking" flush><TableSkeleton rows={6} columns={3} /></Panel>
   }
 
   const live = rows.filter((r) => !r.void).length
 
   return (
     <>
-      <ObjectHeader
-        glyph="X"
-        name="Experiments"
-        kind="the research record"
-        state="recorded"
-        detail={`${live} valid · ${rows.length - live} void`}
-        facts={[
-          { label: 'Experiments', value: rows.length, digits: 0 , kind: 'count'},
-          { label: 'Valid', value: live, digits: 0, kind: 'count' },
-          { label: 'Void', value: rows.length - live, digits: 0, kind: 'count', title: 'Invalidated, and kept in the record rather than removed from it' },
-        ]}
-      />
-
-      
-
-      <Panel title="Registry" subtitle={`${rows.length} recorded`} flush>
+      {/* Void experiments are counted and listed, never dropped: an
+          invalidated run is a fact about the record. */}
+      <Panel title="Registry" subtitle={`${rows.length} recorded · ${live} valid · ${rows.length - live} void`} flush>
         <DataTable
           columns={columns} rows={rows} rowKey={(r) => r.experiment_id}
           density="compact" filterPlaceholder="Filter experiments"
@@ -160,15 +150,18 @@ export default function ExperimentRegistry() {
       </Panel>
 
       {!selected ? (
-        <Panel title="Detail">
-          <StateBlock state="unknown" title="No experiment selected" detail="Choose a row to see its dataset sources, the features it used, and its fold results." />
+        <Panel title="Selected experiment">
+          <p className="sys-empty">
+            Choose a row in the registry to see its dataset sources, the features it
+            used and its fold results.
+          </p>
         </Panel>
       ) : detailError?.id === selected ? (
-        <Panel title="Detail" state="unavailable">
+        <Panel title="Selected experiment" state="unavailable">
           <StateBlock state="unavailable" title={`${selected} could not be read`} detail={detailError.message} />
         </Panel>
       ) : detail?.id !== selected ? (
-        <Panel title="Detail" state="waking"><StateBlock state="waking" title={`Reading ${selected}`} /></Panel>
+        <Panel title="Selected experiment" state="waking"><StateBlock state="waking" title={`Reading ${selected}`} /></Panel>
       ) : (
         <>
           <Panel
@@ -178,9 +171,9 @@ export default function ExperimentRegistry() {
             actions={<Link href="/terminal/evidence" className="sys-meta sys-meta--strong">Evidence →</Link>}
           >
             {detail.data.void ? (
-              <StateBlock state="unavailable" title="This experiment is void" detail={detail.data.void_reason ?? undefined} />
+              <StateBlock state="unavailable" title="This experiment is void" detail={detail.data.void_reason ? plainHead(detail.data.void_reason) : undefined} />
             ) : null}
-            <table className="sys-table sys-table--compact">
+            <table className="sys-table">
               <tbody>
                 <tr><td>Generated</td><td className="num">{detail.data.generated_at ?? '—'}</td></tr>
                 <tr><td>Fingerprint</td><td className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-micro)' }}>{detail.data.fingerprint ?? '—'}</td></tr>
@@ -200,9 +193,9 @@ export default function ExperimentRegistry() {
           />
 
           {detail.data.dataset_sources?.length ? (
-            <Panel title="Dataset sources" subtitle="point-in-time and survivorship as recorded at run time" flush>
+            <Panel title="Dataset sources" subtitle="Point in time and survivorship, as recorded at run time" flush>
               <div className="sys-scroll-x">
-                <table className="sys-table sys-table--compact">
+                <table className="sys-table">
                   <thead>
                     <tr>
                       <th scope="col">Dataset</th><th scope="col">Role</th><th scope="col" className="num">Rows</th>

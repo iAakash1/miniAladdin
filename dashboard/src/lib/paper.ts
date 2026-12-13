@@ -1,15 +1,16 @@
 /**
  * The paper account, as the broker reports it.
  *
- * Every figure here came from Alpaca's paper environment. None of it is
- * computed locally — no fill is simulated, no average price is derived, no
- * profit is inferred from a price this product happens to know. If the broker
- * did not say it, this module does not have it.
+ * Every account, position and order figure here came from Alpaca's paper
+ * environment. None of it is made up locally — no fill is simulated, no
+ * average price is derived, no profit is inferred from a price this product
+ * happens to know. If the broker did not say it, this module does not have it.
  *
  * That restraint is the point. A research terminal that quietly computes what
  * an account "should" be worth is a terminal that will one day disagree with
  * the broker, and the reader will have no way to tell which of the two is
- * wrong.
+ * wrong. The one sum below does the opposite: it checks the broker's own
+ * figures against each other, and only says so when they agree.
  */
 
 import { clearAuthResourceCache, readAuthResource } from './auth-resource'
@@ -42,6 +43,8 @@ export interface PaperAccount {
   portfolio_value?: string
   /** What the long positions are worth now, as the broker values them. */
   long_market_value?: string
+  /** What the short positions are worth now: negative, because they are owed. */
+  short_market_value?: string
   status?: string
   currency?: string
   account_number?: string
@@ -121,6 +124,32 @@ export function money(v: string | number | null | undefined): number | null {
   if (v === null || v === undefined || v === '') return null
   const n = typeof v === 'number' ? v : Number(v)
   return Number.isFinite(n) ? n : null
+}
+
+/**
+ * A sum of money to the cent, with thousands separators: "75,398.37".
+ *
+ * Never shortened to 1.04M. An account statement prints every cent it adds
+ * up, or a reader checking it with a pencil cannot.
+ */
+export function printCents(n: number): string {
+  const text = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  // A loss too small to print is no loss: "-0.00" claims a direction.
+  return /^-0\.00$/.test(text) ? '0.00' : text
+}
+
+/**
+ * Whether the printed parts add up to the printed total, to the cent.
+ *
+ * The check runs on whole cents as `printCents` prints them, so when it passes,
+ * anyone adding up the column by hand gets the same total. Null when a figure
+ * is missing: a figure the broker did not send is not a zero, and a sum with a
+ * gap in it proves nothing either way.
+ */
+export function addsUp(parts: readonly (number | null)[], total: number | null): boolean | null {
+  if (total === null || parts.some((p) => p === null)) return null
+  const cents = (n: number) => Number(printCents(n).replace(/[,.]/g, ''))
+  return parts.reduce<number>((sum, p) => sum + cents(p as number), 0) === cents(total)
 }
 
 /** Status is cheap and changes only with deployment configuration. */

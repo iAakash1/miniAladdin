@@ -33,21 +33,21 @@ export const STATE_TITLE: Record<ResearchState, string> = {
 }
 
 export const STATE_LABEL: Record<ResearchState, string> = {
-  live: 'live',
-  recorded: 'recorded',
-  stale: 'stale',
-  waking: 'loading',
-  unavailable: 'unavailable',
-  blocked: 'blocked',
-  experimental: 'experimental',
-  candidate: 'candidate',
-  production: 'production',
-  unknown: 'unknown',
-  retired: 'retired',
-  paper: 'paper',
-  error: 'error',
-  warning: 'warning',
-  info: 'info',
+  live: 'Live',
+  recorded: 'Recorded',
+  stale: 'Stale',
+  waking: 'Loading',
+  unavailable: 'Unavailable',
+  blocked: 'Blocked',
+  experimental: 'Experimental',
+  candidate: 'Candidate',
+  production: 'Production',
+  unknown: 'Unknown',
+  retired: 'Retired',
+  paper: 'Paper',
+  error: 'Error',
+  warning: 'Warning',
+  info: 'Info',
 }
 
 /** The order the key lists them in: trust first, then lifecycle, then notices. */
@@ -59,3 +59,39 @@ export const STATE_ORDER: readonly ResearchState[] = [
 
 /** The id of the shared, hidden description of one state. */
 export const stateMeaningId = (state: ResearchState): string => `state-meaning-${state}`
+
+/** Acronyms and names that keep their own spelling inside a re-cased label. */
+const KEEP: Record<string, string> = {
+  API: 'API', IC: 'IC', PIT: 'PIT', OOS: 'OOS', FRED: 'FRED', SEC: 'SEC', EDGAR: 'EDGAR',
+  CPU: 'CPU', GPU: 'GPU', PCA: 'PCA', ETF: 'ETF', CPI: 'CPI', EIA: 'EIA', LLM: 'LLM', OK: 'OK', UTC: 'UTC', ALPACA: 'Alpaca',
+}
+
+/**
+ * A label as a person writes it: sentence case, with spaces for underscores.
+ *
+ * State words reach a chip from three places: the table above, the screen that
+ * draws the chip, and the backend's own names (SMOKE_COMPLETE, not_ready). A
+ * stylesheet used to force every one of them into capitals. Now a label written
+ * in capitals or in code form is lower-cased word by word and gets one capital
+ * at the front. Acronyms and names in KEEP keep their spelling, and a word with
+ * a digit in it (EXP-014, P95) is an id and stays as written. A label already
+ * in mixed case is the caller's own wording and is returned unchanged.
+ */
+export function plainWords(text: string): string {
+  const letters = text.replace(/[^A-Za-z]/g, '')
+  if (!letters) return text
+  if (letters !== letters.toUpperCase() && letters !== letters.toLowerCase()) return text
+  const words = text.replace(/_/g, ' ').split(/(\s+)/).map((word) => {
+    const bare = word.replace(/[^A-Za-z]/g, '')
+    if (!bare || /\d/.test(word)) return word
+    const kept = KEEP[bare.toUpperCase()]
+    return kept ? word.replace(bare, kept) : word.toLowerCase()
+  })
+  // One capital at the front, and only on a plain word: "3 flagged" and
+  // "v2 momentum" start with a figure or an id, which have no case to change.
+  const first = words.findIndex((w) => w.trim() !== '')
+  if (first >= 0 && /^[a-z][a-z'’-]*[.,:;]?$/i.test(words[first])) {
+    words[first] = words[first].charAt(0).toUpperCase() + words[first].slice(1)
+  }
+  return words.join('')
+}

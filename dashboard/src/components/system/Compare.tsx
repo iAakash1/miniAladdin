@@ -180,7 +180,7 @@ export function Compare({
                 return (
                   <tr key={f.key}>
                     <td style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--p-panel)' }}>
-                      <span style={{ fontFamily: 'var(--font-num)' }}>{f.label}</span>
+                      {f.label}
                       {f.unit ? <span className="sys-meta" style={{ marginLeft: 6 }}>{f.unit}</span> : null}
                     </td>
                     {subjects.map((s) => {
@@ -222,7 +222,7 @@ export function Compare({
                               {diff?.unit ? <span className="unit">{diff.unit}</span> : null}
                             </span>
                           ) : !isBase && (v === null || base === null) ? (
-                            <span className="sys-meta sys-null" style={{ marginLeft: 4 }} title="one side did not record this; an absent value is not a match and not a zero">
+                            <span className="sys-meta sys-null" style={{ marginLeft: 4 }} title="One side did not record this; an absent value is not a match and not a zero">
                               n/c
                             </span>
                           ) : null}

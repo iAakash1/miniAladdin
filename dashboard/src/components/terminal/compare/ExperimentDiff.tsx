@@ -13,10 +13,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 
-import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
+import { Panel, Prose, StateBlock, Status, Value } from '@/components/system'
 import { readerError } from '@/lib/failure'
+import { yesNo } from '@/lib/format'
 import { recordVisit } from '@/lib/research/history'
 import { ObjectHeader, TableSkeleton } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
@@ -57,6 +58,14 @@ const CHANGE_STATE: Record<Change, 'recorded' | 'experimental' | 'candidate' | '
   added: 'candidate',
   removed: 'blocked',
   absent: 'unavailable',
+}
+
+const CHANGE_LABEL: Record<Change, string> = {
+  same: 'Same',
+  changed: 'Changed',
+  added: 'Added',
+  removed: 'Removed',
+  absent: 'Not recorded',
 }
 
 function show(v: unknown): string {
@@ -127,43 +136,43 @@ export default function ExperimentDiff() {
     const sourceDrops = [...sourcesA].filter((s) => !sourcesB.has(s))
 
     return [
-      compareValues('experiment', 'Identity', a.experiment_id, b.experiment_id),
-      compareValues('void', 'Identity', String(a.void ?? false), String(b.void ?? false)),
-      compareValues('generated', 'Identity', a.generated_at?.slice(0, 19), b.generated_at?.slice(0, 19)),
-      compareValues('commit', 'Identity', a.git_commit?.slice(0, 10), b.git_commit?.slice(0, 10)),
-      compareValues('fingerprint', 'Identity', a.fingerprint?.slice(0, 14), b.fingerprint?.slice(0, 14)),
+      compareValues('Experiment', 'Identity', a.experiment_id, b.experiment_id),
+      compareValues('Void', 'Identity', yesNo(a.void ?? false), yesNo(b.void ?? false)),
+      compareValues('Generated', 'Identity', a.generated_at?.slice(0, 19), b.generated_at?.slice(0, 19)),
+      compareValues('Commit', 'Identity', a.git_commit?.slice(0, 10), b.git_commit?.slice(0, 10)),
+      compareValues('Fingerprint', 'Identity', a.fingerprint?.slice(0, 14), b.fingerprint?.slice(0, 14)),
 
-      compareValues('primary target', 'Design', a.primary_target, b.primary_target),
-      compareValues('features used', 'Design', a.features_used?.length, b.features_used?.length),
+      compareValues('Primary target', 'Design', a.primary_target, b.primary_target),
+      compareValues('Features used', 'Design', a.features_used?.length, b.features_used?.length),
       {
-        label: 'features added', group: 'Design',
+        label: 'Features added', group: 'Design',
         a: '—', b: featureAdds.length ? featureAdds.join(', ') : '—',
         change: featureAdds.length ? 'added' : 'same',
       },
       {
-        label: 'features removed', group: 'Design',
+        label: 'Features removed', group: 'Design',
         a: featureDrops.length ? featureDrops.join(', ') : '—', b: '—',
         change: featureDrops.length ? 'removed' : 'same',
       },
-      compareValues('dataset sources', 'Design', sourcesA.size, sourcesB.size),
+      compareValues('Dataset sources', 'Design', sourcesA.size, sourcesB.size),
       {
-        label: 'sources added', group: 'Design',
+        label: 'Sources added', group: 'Design',
         a: '—', b: sourceAdds.length ? sourceAdds.join(', ') : '—',
         change: sourceAdds.length ? 'added' : 'same',
       },
       {
-        label: 'sources removed', group: 'Design',
+        label: 'Sources removed', group: 'Design',
         a: sourceDrops.length ? sourceDrops.join(', ') : '—', b: '—',
         change: sourceDrops.length ? 'removed' : 'same',
       },
 
-      compareValues('models evaluated', 'Scale', a.leaderboard?.length, b.leaderboard?.length),
-      compareValues('folds', 'Scale', a.fold_rows?.length, b.fold_rows?.length),
+      compareValues('Models evaluated', 'Scale', a.leaderboard?.length, b.leaderboard?.length),
+      compareValues('Folds', 'Scale', a.fold_rows?.length, b.fold_rows?.length),
       compareValues(
-        'trials for correction', 'Scale', a.trials_used_for_correction, b.trials_used_for_correction,
+        'Trials for correction', 'Scale', a.trials_used_for_correction, b.trials_used_for_correction,
         'The count every significance claim is corrected against. A larger search needs a larger t to mean the same thing.',
       ),
-      compareValues('runtime', 'Scale', a.runtime_seconds, b.runtime_seconds),
+      compareValues('Runtime, seconds', 'Scale', a.runtime_seconds, b.runtime_seconds),
     ]
   }, [a, b])
 
@@ -182,10 +191,12 @@ export default function ExperimentDiff() {
         state={a && b ? 'recorded' : 'waking'}
         detail={`${left} → ${right}`}
         facts={[
-          { label: 'Fields', value: rows.length || null, kind: 'count' },
-          { label: 'Changed', value: counts.changed || null, kind: 'count' },
-          { label: 'Added', value: counts.added || null, kind: 'count' },
-          { label: 'Removed', value: counts.removed || null, kind: 'count' },
+          { label: 'Fields compared', value: rows.length || null, kind: 'count' },
+          { label: 'Changed', value: rows.length ? counts.changed : null, kind: 'count' },
+          { label: 'Added', value: rows.length ? counts.added : null, kind: 'count' },
+          { label: 'Removed', value: rows.length ? counts.removed : null, kind: 'count' },
+          { label: 'Same', value: rows.length ? counts.same : null, kind: 'count' },
+          { label: 'Not recorded either side', value: rows.length ? counts.absent : null, kind: 'count' },
         ]}
         actions={
           <>
@@ -194,28 +205,6 @@ export default function ExperimentDiff() {
           </>
         }
       />
-
-      <Panel
-        title="Select"
-        actions={
-          <div style={{ display: 'flex', gap: 'var(--d-2)', alignItems: 'center' }}>
-            <select className="sys-input" value={left} onChange={(e) => setLeft(e.target.value)} aria-label="Left experiment">
-              {ids.map((id) => <option key={id} value={id}>{id}</option>)}
-            </select>
-            <span className="sys-meta">against</span>
-            <select className="sys-input" value={right} onChange={(e) => setRight(e.target.value)} aria-label="Right experiment">
-              {ids.map((id) => <option key={id} value={id}>{id}</option>)}
-            </select>
-          </div>
-        }
-      >
-        <Prose>
-          Two experiments differ in many ways at once. Nothing below is presented
-          as a cause: attributing a change in a result to any single difference is
-          not something a diff can support, and a table of before-and-after
-          numbers is an invitation to do exactly that.
-        </Prose>
-      </Panel>
 
       {errors.length ? (
         <Panel title="Unavailable" state="unavailable">
@@ -227,70 +216,93 @@ export default function ExperimentDiff() {
         </Panel>
       ) : null}
 
-      {!a || !b ? (
-        <Panel title="Difference" state="waking" flush><TableSkeleton rows={12} columns={4} /></Panel>
-      ) : (
-        <>
-          <Strip metrics={[
-        { label: 'Fields compared', value: rows.length, digits: 0, kind: 'count' },
-        { label: 'Same', value: counts.same, digits: 0, kind: 'count' },
-        { label: 'Not recorded either side', value: counts.absent, digits: 0, kind: 'count' },
-      ]} />
-
-          <Panel title="Difference" subtitle={`${left} → ${right}`} flush>
-            <div className="sys-scroll-x">
-              <table className="sys-table sys-table--compact">
-                <thead>
-                  <tr>
-                    <th scope="col" style={{ minWidth: 170 }}>Field</th>
-                    <th scope="col" className="num" style={{ minWidth: 160 }}>{left}</th>
-                    <th scope="col" className="num" style={{ minWidth: 160 }}>{right}</th>
-                    <th scope="col" style={{ minWidth: 100 }}>Change</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...new Set(rows.map((r) => r.group))].map((group) => (
-                    <>
-                      <tr key={`g-${group}`}>
-                        <td colSpan={4} className="sys-label" style={{ background: 'var(--p-sunken)', height: 'var(--row-compact)' }}>
-                          {group}
-                        </td>
-                      </tr>
-                      {rows.filter((r) => r.group === group).map((r) => (
-                        <tr key={r.label}>
-                          <td style={{ fontFamily: 'var(--font-mono)' }} title={r.note}>{r.label}</td>
-                          <td className="num" style={{ textAlign: 'left', whiteSpace: 'normal' }}>{r.a}</td>
-                          <td className="num" style={{ textAlign: 'left', whiteSpace: 'normal' }}>{r.b}</td>
-                          <td><Status state={CHANGE_STATE[r.change]} label={r.change} /></td>
-                        </tr>
-                      ))}
-                    </>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
-
-          <Panel title="What a difference does not tell you">
-            <Prose>
-              If the trial count grew between these two, every significance claim
-              in the later one is measured against a higher bar — the best of a
-              larger search reaches a larger statistic by chance alone. A result
-              that looks similar across the pair may therefore be weaker in the
-              later experiment even where the number is unchanged.
-            </Prose>
-            <table className="sys-table sys-table--compact" style={{ marginTop: 'var(--d-2)' }}>
-              <tbody>
+      {/* The two pickers sit in the head of the table they drive, so the
+          page needs no separate panel just to hold them. */}
+      <Panel
+        title="Difference"
+        subtitle={`${left} → ${right}`}
+        state={a && b ? undefined : 'waking'}
+        flush
+        actions={
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--d-2)', alignItems: 'center' }}>
+            <select className="sys-input" value={left} onChange={(e) => setLeft(e.target.value)} aria-label="Left experiment">
+              {ids.map((id) => <option key={id} value={id}>{id}</option>)}
+            </select>
+            <span className="sys-meta">against</span>
+            <select className="sys-input" value={right} onChange={(e) => setRight(e.target.value)} aria-label="Right experiment">
+              {ids.map((id) => <option key={id} value={id}>{id}</option>)}
+            </select>
+          </div>
+        }
+      >
+        {!a || !b ? <TableSkeleton rows={12} columns={4} /> : (
+          <div className="sys-scroll-x">
+            <table className="sys-table">
+              <thead>
                 <tr>
-                  <td>Trials for correction</td>
-                  <td className="num"><Value value={a.trials_used_for_correction ?? null} kind="count" /></td>
-                  <td className="num"><Value value={b.trials_used_for_correction ?? null} kind="count" /></td>
+                  <th scope="col" style={{ minWidth: 170 }}>Field</th>
+                  <th scope="col" className="num" style={{ minWidth: 160 }}>{left}</th>
+                  <th scope="col" className="num" style={{ minWidth: 160 }}>{right}</th>
+                  <th scope="col" style={{ minWidth: 100 }}>Change</th>
                 </tr>
+              </thead>
+              <tbody>
+                {[...new Set(rows.map((r) => r.group))].map((group) => (
+                  <Fragment key={group}>
+                    <tr>
+                      <td colSpan={4} className="sys-label" style={{ background: 'var(--p-sunken)' }}>
+                        {group}
+                      </td>
+                    </tr>
+                    {rows.filter((r) => r.group === group).map((r) => (
+                      <tr key={r.label}>
+                        <td title={r.note}>{r.label}</td>
+                        <td className="num" style={{ textAlign: 'left', whiteSpace: 'normal' }}>{r.a}</td>
+                        <td className="num" style={{ textAlign: 'left', whiteSpace: 'normal' }}>{r.b}</td>
+                        <td><Status state={CHANGE_STATE[r.change]} label={CHANGE_LABEL[r.change]} /></td>
+                      </tr>
+                    ))}
+                  </Fragment>
+                ))}
               </tbody>
             </table>
-          </Panel>
-        </>
-      )}
+          </div>
+        )}
+      </Panel>
+
+      <Panel title="What a difference does not tell you">
+        <Prose>
+          Two experiments differ in many ways at once. Nothing above is presented
+          as a cause: attributing a change in a result to any single difference is
+          not something a diff can support, and a table of before-and-after
+          numbers is an invitation to do exactly that.
+        </Prose>
+        <Prose>
+          If the trial count grew between these two, every significance claim
+          in the later one is measured against a higher bar — the best of a
+          larger search reaches a larger statistic by chance alone. A result
+          that looks similar across the pair may therefore be weaker in the
+          later experiment even where the number is unchanged.
+        </Prose>
+        {a && b ? (
+          <table className="sys-table" style={{ marginTop: 'var(--d-2)' }}>
+            <thead>
+              <tr>
+                <th scope="col">Field</th>
+                <th scope="col" className="num">{left}</th>
+                <th scope="col" className="num">{right}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Trials for correction</td>
+                <td className="num"><Value value={a.trials_used_for_correction ?? null} kind="count" /></td>
+                <td className="num"><Value value={b.trials_used_for_correction ?? null} kind="count" /></td>
+              </tr>
+            </tbody>
+          </table>
+        ) : null}
+      </Panel>
     </>
   )
 }

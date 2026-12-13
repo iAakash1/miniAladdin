@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 import Workbench from '@/components/system/Workbench'
 import Calibration from '@/components/terminal/validation/Calibration'
-import { Panel, StateBlock } from '@/components/system'
+import { Panel, Prose } from '@/components/system'
 
 export const metadata: Metadata = {
   title: 'Calibration',
@@ -20,33 +20,29 @@ export default async function CalibrationPage({
   return (
     <Workbench
       title={symbol ? `Calibration · ${symbol}` : 'Calibration'}
-      subtitle="does a score mean what it says"
-      rail={[
-        { label: 'Scope', state: 'experimental', detail: 'one name, before costs' },
-        { label: 'Evidence', state: 'blocked', detail: 'not promotion evidence' },
-      ]}
+      subtitle="Whether a model's score means what it says for one company."
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <Prose>
               Whether the scoring engine&apos;s output means what it claims on a
               given name — not whether a strategy works.
-            </p>
+            </Prose>
           </Panel>
           <Panel title="Calibration against ranking">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <Prose size="tight">
               A model can rank well and be badly calibrated. Where it is, every
               threshold decision taken on its output is wrong even though the
               information coefficient looks fine — the two are different questions
               and neither substitutes for the other.
-            </p>
+            </Prose>
           </Panel>
           <Panel title="Population stability">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <Prose size="tight">
               Whether the scores being produced now come from the distribution the
               engine was validated on. A model can be perfectly calibrated on a
               population it no longer sees.
-            </p>
+            </Prose>
           </Panel>
         </>
       }
@@ -54,12 +50,11 @@ export default async function CalibrationPage({
       {symbol ? (
         <Calibration symbol={symbol} />
       ) : (
-        <Panel title="Calibration">
-          <StateBlock
-            state="unknown"
-            title="No security selected"
-            detail="Open a name from the book or search, or add ?symbol=TICKER to this address."
-          />
+        <Panel title="Pick a company">
+          <p className="sys-empty">
+            No company is chosen yet. Search for one at the top of the page, or
+            open one from the book.
+          </p>
         </Panel>
       )}
     </Workbench>

@@ -6,22 +6,25 @@ import { Panel } from '@/components/system'
 
 export const metadata: Metadata = {
   title: 'Methodology',
-  description: 'How each figure in the product is computed, and what it assumes.',
+  description: 'How a signal is made, where its data comes from, and what the method cannot do.',
 }
 
 export default function Page() {
   return (
-    <Workbench title="Methodology" subtitle="how the numbers are made"
+    <Workbench title="Methodology" subtitle="What the engine computes, where each number comes from, and what it cannot do"
+      width="reading"
       context={
         <>
           <Panel title="What this answers">
             <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
-              How a statistic is computed, on what data, under which assumptions.
+              How a signal is made, step by step, and where each kind of data comes from.
             </p>
           </Panel>
-          <Panel title="The handbook is generated">
+          <Panel title="Written by hand">
             <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
-              The measure-by-measure handbook is generated from the engine itself, so it cannot drift from the code. This page is the longer prose account beside it.
+              This page is written by hand, so it leaves out weights and cut points, which change
+              when the engine is retuned. The Handbook tab is generated from the engine, one
+              measure at a time.
             </p>
           </Panel>
         </>

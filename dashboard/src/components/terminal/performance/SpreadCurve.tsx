@@ -202,7 +202,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
       />
 
       <Toolbar>
-        <ToolbarGroup label="trace">
+        <ToolbarGroup label="Trace">
           <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
           <Link href="/terminal/experiments" className="sys-btn">Experiment</Link>
           <Link href="/terminal/risk" className="sys-btn">Risk</Link>
@@ -242,7 +242,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
       </Panel>
 
       <Grid>
-        <Panel title="Drawdown" subtitle="on the net spread path">
+        <Panel title="Drawdown" subtitle="On the net spread path">
           <DrawdownChart points={periods.map((p) => ({ x: p.date, y: p.net_drawdown }))} title="" />
         </Panel>
 
@@ -274,7 +274,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
       </Grid>
 
       <Grid>
-        <Panel title="Cost share of gross" subtitle="cumulative, walked forward">
+        <Panel title="Cost share of gross" subtitle="Cumulative, walked forward">
           <TimeSeries
             series={[{ name: 'cost share', points: costShare, color: 'var(--e-neg)' }]}
             unit="cumulative cost over cumulative gross"
@@ -308,7 +308,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
           )}
         </Panel>
 
-        <Panel title="By year" subtitle="net spread accumulated per calendar year">
+        <Panel title="By year" subtitle="Net spread accumulated per calendar year">
           <BarRows
             unit="rank points"
             rows={byYear.map(([year, value]) => ({ label: year, value }))}

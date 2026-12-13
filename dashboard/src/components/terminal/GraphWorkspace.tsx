@@ -1,15 +1,13 @@
 'use client'
 
-import { Badge } from '@/components/system'
+import { Grid, Panel, StateBlock, Strip } from '@/components/system'
+import { Segmented, StripSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import CompanyMark from '@/components/ui/CompanyMark'
 import WorkBoot from '@/components/ui/WorkBoot'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
-import PageHeader from '@/components/ui/PageHeader'
-import EmptyState from '@/components/ui/EmptyState'
-import { Segmented } from '@/components/ui/Controls'
 import { computeLayout, viewBoxFor, type LayoutNode } from '@/lib/graph/layout'
 import { logoSources } from '@/lib/identity'
 import { EDGE_LABELS } from '@/lib/knowledge'
@@ -27,6 +25,7 @@ import {
   type ResearchSession,
   type WorkspaceState,
 } from '@/lib/sessions'
+import { sourceName } from '@/lib/sources'
 
 interface RawNode { id: string; type: string; label: string; route?: string | null; description?: string | null; metadata?: Record<string, string> }
 interface RawEdge { source_id: string; target_id: string; type: string; confidence: number; provider: string; observed_at?: string }
@@ -286,69 +285,39 @@ export default function GraphWorkspace() {
     }
   }
 
+  // The request answered with a graph that can be read: what the figures and
+  // the inspector describe. A failed or unavailable lookup has no figures.
+  const readable = !loading && !failed && data !== null && data.status !== 'unavailable'
+  const hopWord = `${hops} hop${hops === 1 ? '' : 's'}`
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div>
-        <PageHeader
-          nested
-          eyebrow="Workspace"
-          title="Knowledge graph"
-          lede="Every entity and relationship OmniSignal knows, from SEC filings and Wikidata. Compare companies to see what they share, or trace how any two entities connect. Nothing here is inferred — every edge names the provider that asserted it and the confidence it carries."
-        />
-      </div>
+    <>
+      {loading ? (
+        <StripSkeleton items={4} />
+      ) : readable ? (
+        <Strip metrics={[
+          { label: 'Entities', value: data.analytics.nodes, kind: 'count' },
+          { label: 'Relationships', value: data.analytics.edges, kind: 'count' },
+          { label: 'Density', value: data.analytics.density, kind: 'share', title: 'Share of all possible links between these entities that are recorded' },
+          { label: 'Average confidence', value: data.analytics.avg_confidence, kind: 'share', title: 'How strongly the providers assert these relationships, from 0 to 1' },
+        ]} />
+      ) : null}
 
-      {/* Session bar: the investigation this workspace belongs to */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-        {session ? (
-          <>
-            <Badge tone="info">{session.title}</Badge>
-            <span className="u-meta">
-              {saving ? 'Saving…' : 'All changes saved'}
-            </span>
-            <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
-                    style={{ border: '1px solid var(--rule)' }}
-                    onClick={() => persist((current) => captureSnapshot(current, `${symbols} view`))}>
-              Snapshot ({state.snapshots.length})
-            </button>
-            <Link href="/terminal/sessions" className="sys-btn sys-btn--ghost sys-btn--xs"
-                  style={{ border: '1px solid var(--rule)' }}>
-              All investigations
-            </Link>
-          </>
-        ) : (
-          <>
-            <span className="u-note">
-              Not in a session — pins and notes won&apos;t be saved.
-            </span>
-            <button type="button" className="sys-btn sys-btn--xs" onClick={startSession}>
-              Start investigation
-            </button>
-            <Link href="/terminal/sessions" className="sys-btn sys-btn--ghost sys-btn--xs"
-                  style={{ border: '1px solid var(--rule)' }}>
-              Open existing
-            </Link>
-          </>
-        )}
-      </div>
-
-      {/* Controls: symbols, depth, filters, time machine */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        <label htmlFor="ws-symbols" className="visually-hidden">Tickers to compare</label>
-        <input
-          id="ws-symbols"
-          className="sys-input sys-input--block mono"
-          defaultValue={symbols}
-          placeholder="NVDA,MSFT"
-          style={{ maxWidth: 190, letterSpacing: 'var(--tracking-label)' }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') setParam('symbols', (e.target as HTMLInputElement).value.toUpperCase())
-          }}
-        />
-        {/* Depth and entity type are both one-of-N over equal-width options,
-            so the indicator slides — see ui/Controls `Segmented`. Traversal
-            depth in particular reads as a scale, and a marker moving along
-            it says "further out" in a way three independent pressed states
-            never did. */}
+      {/* Which graph is drawn, and the investigation it is saved to. */}
+      <Toolbar>
+        <ToolbarGroup>
+          <label htmlFor="ws-symbols" className="visually-hidden">Tickers to compare</label>
+          <input
+            id="ws-symbols"
+            className="sys-input sys-input--block mono"
+            defaultValue={symbols}
+            placeholder="NVDA,MSFT"
+            style={{ maxWidth: 190 }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') setParam('symbols', (e.target as HTMLInputElement).value.toUpperCase())
+            }}
+          />
+        </ToolbarGroup>
         <Segmented
           label="Graph depth"
           value={String(hops)}
@@ -373,20 +342,47 @@ export default function GraphWorkspace() {
         {/* Filters by when OmniSignal OBSERVED a relationship, not when the
             relationship began — Wikidata edges carry no start date, so this
             cannot reconstruct history. Labelled for what it actually does. */}
-        <label htmlFor="ws-before" className="sys-label">Observed before</label>
-        <input
-          id="ws-before" type="date" className="sys-input sys-input--block num" defaultValue={before}
-          title="Shows only relationships OmniSignal recorded before this date. Not a historical reconstruction — providers do not supply relationship start dates."
-          style={{ maxWidth: 150 }}
-          onChange={(e) => setParam('before', e.target.value)}
-        />
-      </div>
+        <ToolbarGroup>
+          <label htmlFor="ws-before" className="sys-label" style={{ whiteSpace: 'nowrap' }}>Observed before</label>
+          <input
+            id="ws-before" type="date" className="sys-input sys-input--block num" defaultValue={before}
+            title="Shows only relationships OmniSignal recorded before this date. Not a historical reconstruction — providers do not supply relationship start dates."
+            style={{ maxWidth: 150 }}
+            onChange={(e) => setParam('before', e.target.value)}
+          />
+        </ToolbarGroup>
+        <ToolbarSpacer />
+        {session ? (
+          <ToolbarGroup>
+            <span className="sys-meta sys-meta--strong">{session.title}</span>
+            <span className="sys-meta" aria-live="polite">
+              {saving ? 'Saving…' : 'All changes saved'}
+            </span>
+            <button type="button" className="sys-btn"
+                    onClick={() => persist((current) => captureSnapshot(current, `${symbols} view`))}>
+              Take snapshot ({state.snapshots.length})
+            </button>
+            <Link href="/terminal/sessions" className="sys-btn sys-btn--ghost">
+              All investigations
+            </Link>
+          </ToolbarGroup>
+        ) : (
+          <ToolbarGroup>
+            <span className="sys-meta">Not in an investigation, so pins and notes are not saved.</span>
+            <button type="button" className="sys-btn" onClick={startSession}>
+              Start investigation
+            </button>
+            <Link href="/terminal/sessions" className="sys-btn sys-btn--ghost">
+              Open existing
+            </Link>
+          </ToolbarGroup>
+        )}
+      </Toolbar>
 
-      <div className="terminal-grid-main">
-        {/* Graph */}
-        <section aria-label="Graph" className="panel panel--compact">
+      <Grid variant="wide">
+        <Panel title="Graph" subtitle={`${symbols} · ${hopWord}`}>
           {data?.status === 'partial' && (
-            <p className="sys-state__detail" role="status" style={{ padding: '8px 12px 0' }}>
+            <p className="sys-empty" role="status" style={{ marginBottom: 'var(--d-2)' }}>
               {data.unavailable_symbols?.length
                 ? `${data.unavailable_symbols.join(', ')} could not be looked up, so the graph below leaves ${data.unavailable_symbols.length === 1 ? 'it' : 'them'} out.`
                 : 'Some sources did not answer, so this graph may be missing relationships.'}
@@ -396,33 +392,34 @@ export default function GraphWorkspace() {
             <WorkBoot
               compact
               label="Building the graph"
-              hint="entities and relationships from SEC filings and Wikidata"
+              hint="Entities and relationships from SEC filings and Wikidata"
             />
           ) : failed || data?.status === 'unavailable' ? (
-            <EmptyState
+            <StateBlock
+              state="unavailable"
               title="The graph could not be built"
-              description={`The relationship sources did not answer for ${symbols}, so this is not a finding that it has none. Change the selection or try again in a moment.`}
+              detail={`The relationship sources did not answer for ${symbols}, so this is not a finding that it has none. Change the selection or try again in a moment.`}
             />
           ) : !layout || layout.nodes.length === 0 ? (
-            <EmptyState
-              title={`No relationships recorded for ${symbols}`}
-              description="The graph is assembled from SEC filings and Wikidata, which cover large US issuers best. Nothing is inferred, so a company with no filed or cataloged relationships shows an empty graph rather than a guessed one."
-              action={
-                symbols !== 'AAPL' ? (
-                  <button
-                    type="button"
-                    className="sys-btn"
-                    onClick={() => {
-                      const next = new URLSearchParams(params.toString())
-                      next.set('symbols', 'AAPL')
-                      router.replace(`/terminal/graph?${next}`)
-                    }}
-                  >
-                    Try AAPL
-                  </button>
-                ) : undefined
-              }
-            />
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--d-2)' }}>
+              <p className="sys-empty">
+                No relationships are recorded for {symbols}. The graph is built from SEC filings and
+                Wikidata, which cover large US companies best, and nothing is guessed to fill it.
+              </p>
+              {symbols !== 'AAPL' ? (
+                <button
+                  type="button"
+                  className="sys-btn"
+                  onClick={() => {
+                    const next = new URLSearchParams(params.toString())
+                    next.set('symbols', 'AAPL')
+                    router.replace(`/terminal/graph?${next}`)
+                  }}
+                >
+                  Try AAPL
+                </button>
+              ) : null}
+            </div>
           ) : (
             <svg
               viewBox={viewBoxFor(layout)}
@@ -529,7 +526,7 @@ export default function GraphWorkspace() {
                 )
               })}
             </svg>
-                )}
+          )}
           {menu && (() => {
             const node = nodeById.get(menu.id)
             if (!node) return null
@@ -580,25 +577,38 @@ export default function GraphWorkspace() {
               <kbd>↵</kbd> and <kbd>esc</kbd> work from the keyboard
             </p>
           )}
-          {data && (
-            <p className="num" style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-faint)', marginTop: 8 }}>
-              {data.analytics.nodes} entities · {data.analytics.edges} relationships ·
-              density {data.analytics.density} · avg confidence {data.analytics.avg_confidence}
+          {pinned.length > 0 && (
+            <p className="u-meta" style={{ marginTop: 8 }}>
+              Pinned: {pinned.map((id) => nodeById.get(id)?.label ?? id).join(' · ')}
             </p>
           )}
-        </section>
+        </Panel>
 
-        {/* Inspector */}
-        <section aria-label="Inspector" className="panel panel--pad">
-          {selectedNode ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div>
-                <p className="sys-label" style={{ marginBottom: 4 }}>{selectedNode.type}</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-3)', minWidth: 0 }}>
+          <Panel
+            title="Selected entity"
+            subtitle={selectedNode ? TYPE_NAME[selectedNode.type] ?? selectedNode.type : undefined}
+            actions={selectedNode ? (
+              <>
+                <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
+                        onClick={() => togglePin(selectedNode.id)}>
+                  {pinned.includes(selectedNode.id) ? 'Unpin' : 'Pin'}
+                </button>
+                {selectedNode.route?.startsWith('/company/') && (
+                  <Link href={selectedNode.route} className="sys-meta sys-meta--strong">
+                    Open company research →
+                  </Link>
+                )}
+              </>
+            ) : undefined}
+          >
+            {selectedNode ? (
+              <>
                 {/* The inspector is where an entity gets read rather than
                     scanned, and it is the one place in this view with room
                     for a mark at a size that resolves — a node circle is
                     four screen pixels across. */}
-                <p style={{ fontSize: 'var(--t-base)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <p style={{ margin: 0, fontSize: 'var(--t-base)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
                   {selectedNode.type === 'company' && selectedNode.id.split(':')[1] && (
                     <CompanyMark
                       ticker={selectedNode.id.split(':')[1]}
@@ -609,111 +619,115 @@ export default function GraphWorkspace() {
                   {selectedNode.label}
                 </p>
                 {selectedNode.description && (
-                  <p style={{ fontSize: 'var(--t-small)', color: 'var(--ink-muted)', marginTop: 4 }}>{selectedNode.description}</p>
+                  <p style={{ fontSize: 'var(--t-small)', color: 'var(--ink-muted)', margin: '4px 0 0' }}>{selectedNode.description}</p>
                 )}
-              </div>
+              </>
+            ) : (
+              <p className="sys-empty">Select a node in the graph to see what it is and what it connects to.</p>
+            )}
 
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
-                        style={{ border: '1px solid var(--rule)' }}
-                        onClick={() => togglePin(selectedNode.id)}>
-                  {pinned.includes(selectedNode.id) ? 'Unpin' : 'Pin'}
-                </button>
-                {selectedNode.route?.startsWith('/company/') && (
-                  <Link href={selectedNode.route} className="sys-btn sys-btn--ghost sys-btn--xs"
-                        style={{ border: '1px solid var(--rule)' }}>
-                    Open company research
-                  </Link>
-                )}
-              </div>
-
-              <div>
-                <p className="sys-label" style={{ marginBottom: 6 }}>
-                  Relationships ({selectedEdges.length})
+            {/* Multi-select: what the compared companies share */}
+            {data && data.shared.length > 0 && (
+              <div className="hairline-top" style={{ marginTop: 'var(--d-3)', paddingTop: 'var(--d-3)' }}>
+                <p className="sys-label" style={{ margin: '0 0 var(--d-2)' }}>
+                  Shared by all selected companies
                 </p>
-                <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 240, overflowY: 'auto' }}>
-                  {selectedEdges.slice(0, 24).map((edge, i) => {
-                    const otherId = edge.source_id === selected ? edge.target_id : edge.source_id
-                    const other = nodeById.get(otherId)
-                    if (!other) return null
-                    return (
-                      <li key={`${otherId}-${i}`} style={{ fontSize: 'var(--t-small)' }}>
-                        <button type="button" onClick={() => setSelected(otherId)}
-                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--ink)', fontWeight: 600 }}>
-                          {other.label}
-                        </button>
-                        <span style={{ color: 'var(--ink-faint)' }}>
-                          {' · '}{EDGE_LABELS[edge.type] ?? edge.type}
-                          {' · '}{edge.provider}
-                          {' · '}{edge.confidence.toFixed(2)}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            </div>
-          ) : (
-            <p style={{ fontSize: 'var(--t-body)', color: 'var(--ink-faint)' }}>Select a node to inspect it.</p>
-          )}
-
-          {/* Multi-select: what the compared companies share */}
-          {data && data.shared.length > 0 && (
-            <div className="hairline-top" style={{ marginTop: 14, paddingTop: 12 }}>
-              <p className="sys-label" style={{ marginBottom: 8 }}>
-                Shared by all selected companies
-              </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {data.shared.slice(0, 12).map((row) => (
-                  <button key={row.node.id} type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
-                          style={{ border: '1px solid var(--rule)' }}
-                          onClick={() => setSelected(row.node.id)}>
-                    {row.node.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Analytics */}
-          {data && data.analytics.most_connected.length > 0 && (
-            <details className="disclosure" style={{ marginTop: 14 }}>
-              <summary style={{ fontSize: 'var(--t-small)', fontWeight: 600, color: 'var(--ink-muted)' }}>
-                Graph analytics
-              </summary>
-              <div style={{ marginTop: 10 }}>
-                <p className="sys-label" style={{ marginBottom: 6 }}>Most connected</p>
-                <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {data.analytics.most_connected.slice(0, 6).map((row) => (
-                    <li key={row.id} className="u-note">
-                      <button type="button" onClick={() => setSelected(row.id)}
-                              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--ink)' }}>
-                        {row.label}
-                      </button>
-                      <span className="num" style={{ color: 'var(--ink-faint)' }}> · {row.degree} links</span>
-                    </li>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--d-1)' }}>
+                  {data.shared.slice(0, 12).map((row) => (
+                    <button key={row.node.id} type="button" className="sys-btn sys-btn--xs"
+                            onClick={() => setSelected(row.node.id)}>
+                      {row.node.label}
+                    </button>
                   ))}
-                </ul>
-                <p className="num" style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-faint)', marginTop: 8 }}>
-                  Providers: {Object.entries(data.analytics.provider_coverage).map(([p, n]) => `${p} ${n}`).join(' · ')}
-                </p>
+                </div>
               </div>
-            </details>
+            )}
+          </Panel>
+
+          {selectedNode ? (
+            <Panel
+              title="Relationships"
+              subtitle={selectedEdges.length > 24 ? `First 24 of ${selectedEdges.length}` : `${selectedEdges.length} recorded`}
+              flush
+            >
+              {selectedEdges.length ? (
+                <div className="sys-scroll-x" style={{ maxHeight: 300, overflowY: 'auto' }}>
+                  <table className="sys-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Entity</th>
+                        <th scope="col">Relationship</th>
+                        <th scope="col">Source</th>
+                        <th scope="col" className="num">Confidence</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedEdges.slice(0, 24).map((edge, i) => {
+                        const otherId = edge.source_id === selected ? edge.target_id : edge.source_id
+                        const other = nodeById.get(otherId)
+                        if (!other) return null
+                        return (
+                          <tr key={`${otherId}-${i}`}>
+                            <td>
+                              <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
+                                      onClick={() => setSelected(otherId)}>
+                                {other.label}
+                              </button>
+                            </td>
+                            <td className="u-note">{EDGE_LABELS[edge.type] ?? edge.type}</td>
+                            <td className="u-note">{sourceName(edge.provider)}</td>
+                            <td className="num">{edge.confidence.toFixed(2)}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="sys-empty" style={{ padding: 'var(--d-3)' }}>No relationship is recorded for this entity.</p>
+              )}
+            </Panel>
+          ) : null}
+
+          {data && data.analytics.most_connected.length > 0 && (
+            <Panel
+              title="Most connected"
+              subtitle={`Relationships by source: ${Object.entries(data.analytics.provider_coverage).map(([p, n]) => `${p} ${n}`).join(' · ')}`}
+              flush
+            >
+              <table className="sys-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Entity</th>
+                    <th scope="col" className="num">Relationships</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.analytics.most_connected.slice(0, 6).map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
+                                onClick={() => setSelected(row.id)}>
+                          {row.label}
+                        </button>
+                      </td>
+                      <td className="num">{row.degree}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Panel>
           )}
-        </section>
-      </div>
+        </div>
+      </Grid>
 
       {/* Notebook — belongs to the session, references what is selected */}
       {session && (
-        <section aria-label="Research notebook" className="panel panel--pad">
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
-            <h3 className="h-panel h-panel--sub">Notebook</h3>
-            <span className="u-meta">
-              {session.notes.length} note{session.notes.length === 1 ? '' : 's'}
-              {selected ? ` · will reference ${selected.split(':')[1] ?? selected}` : ''}
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        <Panel
+          title="Notebook"
+          subtitle={`${session.notes.length} note${session.notes.length === 1 ? '' : 's'}${selected ? ` · new notes refer to ${selected.split(':')[1] ?? selected}` : ''}`}
+        >
+          <div style={{ display: 'flex', gap: 'var(--d-2)', marginBottom: session.notes.length ? 'var(--d-3)' : 0 }}>
             <label htmlFor="note-draft" className="visually-hidden">New note</label>
             <input id="note-draft" className="sys-input sys-input--block" value={noteDraft}
                    placeholder="Record a finding…"
@@ -730,7 +744,7 @@ export default function GraphWorkspace() {
                 <li key={note.id} style={{ fontSize: 'var(--t-body)', lineHeight: 1.5 }}>
                   <span style={{ color: 'var(--ink)' }}>{note.body}</span>
                   {note.refs.length > 0 && (
- <span className="num u-meta">
+                    <span className="num u-meta">
                       {' · '}{note.refs.map((r) => r.id.split(':')[1] ?? r.id).join(', ')}
                     </span>
                   )}
@@ -738,14 +752,8 @@ export default function GraphWorkspace() {
               ))}
             </ul>
           )}
-        </section>
+        </Panel>
       )}
-
-      {pinned.length > 0 && (
-        <p className="u-meta">
-          Pinned: {pinned.map((id) => nodeById.get(id)?.label ?? id).join(' · ')}
-        </p>
-      )}
-    </div>
+    </>
   )
 }

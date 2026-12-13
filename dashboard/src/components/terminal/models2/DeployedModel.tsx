@@ -24,7 +24,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { Metric, MetricGrid, Panel, Prose, StateBlock, Status, Value } from '@/components/system'
+import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
 import { readerError } from '@/lib/failure'
 import { quantFetch } from '@/lib/quantApi'
 
@@ -121,23 +122,23 @@ export default function DeployedModel() {
     <>
       <Panel
         title="Research model"
-        subtitle={model?.registry_key ?? 'gradient_boosting@4.0:fwd_rank_21'}
+        subtitle={<span className="sys-mono">{model?.registry_key ?? 'gradient_boosting@4.0:fwd_rank_21'}</span>}
         state="experimental"
-        badge={`PROMOTION ${model?.promotion_status ?? 'BLOCKED'}`}
+        badge={`Promotion ${(model?.promotion_status ?? 'blocked').toLowerCase()}`}
         badgeTone="fail"
-        actions={<Status state={live ? 'live' : 'unavailable'} label={live ? 'SERVICE READY' : 'SERVICE UNAVAILABLE'} />}
+        actions={<Status state={live ? 'live' : 'unavailable'} label={live ? 'Service ready' : 'Service unavailable'} />}
       >
         {spec ? (
           <>
-            <MetricGrid>
-              <Metric label="IC" value={<Value value={spec.mean_ic} kind="ic" />} />
-              <Metric label="IC t-stat" value={<Value value={spec.ic_t_stat} kind="tstat" />} />
-              <Metric label="gross Sharpe" value={<Value value={spec.gross_sharpe} kind="sharpe" />} />
-              <Metric label="net Sharpe" value={<Value value={spec.net_sharpe} kind="sharpe" />} tone="fail" />
-              <Metric label="alpha t-stat" value={<Value value={spec.alpha_t_stat} kind="tstat" />} />
-              <Metric label="turnover" value={<Value value={spec.annualised_turnover} kind="multiple" />} />
-              <Metric label="trials" value={<Value value={spec.cumulative_trials} kind="count" />} />
-            </MetricGrid>
+            <Strip metrics={[
+              { label: 'IC', value: spec.mean_ic, kind: 'ic' },
+              { label: 'IC t-stat', value: spec.ic_t_stat, kind: 'tstat' },
+              { label: 'Gross Sharpe', value: spec.gross_sharpe, kind: 'sharpe' },
+              { label: 'Net Sharpe', value: spec.net_sharpe, kind: 'sharpe', tone: true },
+              { label: 'Alpha t-stat', value: spec.alpha_t_stat, kind: 'tstat' },
+              { label: 'Turnover', value: spec.annualised_turnover, kind: 'multiple' },
+              { label: 'Trials', value: spec.cumulative_trials, kind: 'count' },
+            ]} />
             <Prose size="tight" caution>
               {spec.caveat
                 ?? 'These metrics describe the specification measured across walk-forward fits, not a fresh evaluation of this fitted artifact.'}
@@ -160,26 +161,28 @@ export default function DeployedModel() {
           </div>
         ) : null}
 
-        <MetricGrid>
-          <Metric label="experiment" value={model?.experiment_id ?? 'EXP-006'} />
-          <Metric label="target" value={model?.target ?? 'fwd_rank_21'} />
-          <Metric label="horizon" value={<Value value={model?.horizon_sessions ?? 21} kind="sessions" />} />
-          <Metric label="features" value={<Value value={model?.feature_count ?? 27} kind="count" />} />
-          <Metric label="training cutoff" value={model?.training_cutoff ?? '—'} />
-          <Metric label="dataset hash" value={(model?.dataset_content_hash ?? '—').slice(0, 16)} />
-        </MetricGrid>
+        <div style={spec || model?.promotion_blocked_by ? { marginTop: 'var(--d-3)' } : undefined}>
+          <Strip metrics={[
+            { label: 'Experiment', value: model?.experiment_id ?? 'EXP-006' },
+            { label: 'Target', value: model?.target ?? 'fwd_rank_21' },
+            { label: 'Horizon', value: model?.horizon_sessions ?? 21, kind: 'sessions' },
+            { label: 'Features', value: model?.feature_count ?? 27, kind: 'count' },
+            { label: 'Training cutoff', value: model?.training_cutoff ?? null },
+            { label: 'Dataset hash', value: model?.dataset_content_hash ? model.dataset_content_hash.slice(0, 16) : null },
+          ]} />
+        </div>
       </Panel>
 
       <Panel
         title="Inference"
-        subtitle="research only"
+        subtitle="Research only"
         state={live ? 'experimental' : 'unavailable'}
       >
         {!live ? (
           <StateBlock
             state="unavailable"
             title="No prediction is produced"
-            detail={`${status?.health?.error ? `${readerError(status.health.error)}.` : status?.health?.detail ?? 'The inference service is not configured.'} ${status?.health?.remedy ?? ''}`}
+            detail={status?.health?.error ? `${readerError(status.health.error)}.` : `${readerError(status?.health?.detail ?? 'The inference service is not configured')}.`}
           >
             <Prose size="tight">
               The research evidence elsewhere on this page is read from local
@@ -200,7 +203,7 @@ export default function DeployedModel() {
                 aria-label="Ticker symbol"
               />
               <button type="button" className="sys-btn" onClick={() => void run()} disabled={busy}>
-                {busy ? 'scoring…' : 'Predict'}
+                {busy ? 'Scoring…' : 'Predict'}
               </button>
             </div>
 
@@ -208,22 +211,15 @@ export default function DeployedModel() {
               <>
                 {result.predictions.map((p) => (
                   <div key={p.symbol} style={{ marginTop: 'var(--d-3)' }}>
-                    <Metric
-                      label={`21-session cross-sectional rank · ${p.symbol}`}
-                      value={<Value value={p.prediction} kind="rank" />}
-                      lead
-                    />
-                    <MetricGrid>
-                      <Metric label="model" value={`${result.model_id ?? '—'}@4.0`} />
-                      <Metric label="experiment" value={result.experiment_id ?? '—'} />
-                      <Metric label="features as of" value={result.feature_as_of ?? '—'} />
-                      <Metric
-                        label="features supplied"
-                        value={`${p.features_supplied}/${p.features_expected}`}
-                      />
-                      <Metric label="status" value={result.research_status ?? '—'} />
-                      <Metric label="promotion" value={result.promotion_status ?? '—'} />
-                    </MetricGrid>
+                    <Strip metrics={[
+                      { label: `Rank, ${p.symbol}`, value: p.prediction, kind: 'rank', title: '21-session cross-sectional rank' },
+                      { label: 'Model', value: `${result.model_id ?? '—'}@4.0` },
+                      { label: 'Experiment', value: result.experiment_id ?? null },
+                      { label: 'Features as of', value: result.feature_as_of ?? null },
+                      { label: 'Features supplied', value: `${p.features_supplied}/${p.features_expected}` },
+                      { label: 'Status', value: result.research_status ? plainWords(result.research_status) : null },
+                      { label: 'Promotion', value: result.promotion_status ? plainWords(result.promotion_status) : null },
+                    ]} />
                   </div>
                 ))}
                 <Prose size="tight" caution>

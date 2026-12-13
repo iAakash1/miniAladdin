@@ -14,8 +14,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { readerError } from '@/lib/failure'
 
-import { Panel, Prose, StateBlock, Status, Strip, Value, type ResearchState } from '@/components/system'
-import { StripSkeleton, TableSkeleton } from '@/components/system/composition'
+import { Panel, Prose, StateBlock, Status, Value, type ResearchState } from '@/components/system'
+import { TableSkeleton } from '@/components/system/composition'
 
 interface Source {
   dataset_id: string
@@ -77,12 +77,7 @@ export default function Coverage() {
     return <Panel title="Coverage" state="unavailable"><StateBlock state="unavailable" title="Sources could not be read" detail={`${readerError(error)}.`} /></Panel>
   }
   if (!sources) {
-    return (
-      <>
-        <StripSkeleton />
-        <Panel title="Coverage" state="waking" flush><TableSkeleton rows={9} columns={5} /></Panel>
-      </>
-    )
+    return <Panel title="Usable window" state="waking" flush><TableSkeleton rows={9} columns={5} /></Panel>
   }
   if (!dated.length) {
     return <Panel title="Coverage" state="unavailable"><StateBlock state="unavailable" title="No source carries a date range" detail="Nothing is drawn where a range was not recorded." /></Panel>
@@ -96,19 +91,14 @@ export default function Coverage() {
 
   return (
     <>
-      <Strip metrics={[
-        { label: 'Sources', value: sources.length, digits: 0, kind: 'count' },
-        { label: 'With a range', value: dated.length, digits: 0, kind: 'count' },
-        { label: 'Earliest', value: new Date(bounds!.first).toISOString().slice(0, 10), digits: 0, kind: 'count' },
-        { label: 'Latest', value: new Date(bounds!.last).toISOString().slice(0, 10), digits: 0, kind: 'count' },
-        { label: 'Union', value: totalDays, digits: 0, kind: 'count', unit: 'd' },
-        { label: 'Usable intersection', value: usableDays, digits: 0, kind: 'count', unit: 'd', title: 'A panel can only start once every source has, and must end when the first one stops' },
-      ]} />
-
       <Panel
         title="Usable window"
+        subtitle="The dates every source covers at once"
         state={usableDays > 0 ? 'recorded' : 'blocked'}
       >
+        {/* The page's one Strip, at the top, belongs to the catalog; the
+            window's own figures are stated here in a sentence, and the counts
+            sit in the subtitles of the two panels below. */}
         <Prose>
           The sources together span {totalDays} days, but only{' '}
           <strong style={{ color: 'var(--ink)' }}>{usableDays} days</strong> are covered by all of
@@ -177,9 +167,9 @@ export default function Coverage() {
         </div>
       </Panel>
 
-      <Panel title="Sources" subtitle={undated ? `${undated} without a recorded range` : undefined} flush>
+      <Panel title="Sources" subtitle={`${sources.length} sources${undated ? ` · ${undated} without a recorded range` : ''}`} flush>
         <div className="sys-scroll-x">
-          <table className="sys-table sys-table--compact">
+          <table className="sys-table">
             <thead>
               <tr>
                 <th scope="col">Dataset</th><th scope="col">Role</th><th scope="col" className="num">Rows</th><th scope="col" className="num">Partitions</th>

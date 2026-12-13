@@ -26,10 +26,11 @@ import { Grid, Panel, Section, StateBlock, Status, Value, type ResearchState } f
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
 import { recordVisit, togglePin } from '@/lib/research/history'
-import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { TableSkeleton } from '@/components/system/composition'
 import Inspector from '@/components/system/Inspector'
 import type { ResearchObject } from '@/lib/research/objects'
 import { readResource } from '@/lib/resource'
+import { researchLabel } from '@/lib/researchLabels'
 
 interface LeaderboardRow {
   key: string
@@ -98,10 +99,10 @@ function GateRow({ name, observed }: { name: string; observed: unknown }) {
   const missing = observed === 'not recorded' || observed === null || observed === undefined
   return (
     <tr>
-      <td style={{ fontFamily: 'var(--font-mono)' }}>{name}</td>
+      <td title={name}>{researchLabel(name)}</td>
       <td className="num">
         {missing
-          ? <span className="sys-num sys-null" title="No value was recorded. Absent evidence is not passing evidence, so the gate is unmet.">not recorded</span>
+          ? <span className="sys-num sys-null" title="No value was recorded. Absent evidence is not passing evidence, so the gate is unmet.">Not recorded</span>
           : typeof observed === 'number'
             ? <Value value={observed} digits={4} tone />
             : <span className="sys-num sys-neg">{String(observed)}</span>}
@@ -114,14 +115,14 @@ function GateRow({ name, observed }: { name: string; observed: unknown }) {
 function KeyValues({ data }: { data: Record<string, unknown> | undefined }) {
   const rows = Object.entries(data ?? {})
   if (!rows.length) {
-    return <span className="sys-meta">not recorded</span>
+    return <span className="sys-meta">Not recorded</span>
   }
   return (
-    <table className="sys-table sys-table--compact">
+    <table className="sys-table">
       <tbody>
         {rows.map(([k, v]) => (
           <tr key={k}>
-            <td style={{ fontFamily: 'var(--font-mono)', width: '55%' }}>{k}</td>
+            <td style={{ width: '55%' }} title={k}>{researchLabel(k)}</td>
             <td className="num">
               {typeof v === 'number'
                 ? <Value value={v} digits={4} />
@@ -175,12 +176,7 @@ export default function EvidenceChain() {
     )
   }
   if (!registry) {
-    return (
-      <>
-        <StripSkeleton />
-        <Panel title="Registry" state="waking" flush><TableSkeleton rows={12} columns={8} /></Panel>
-      </>
-    )
+    return <Panel title="Registry" state="waking" flush><TableSkeleton rows={12} columns={8} /></Panel>
   }
 
   const entry = registry.entries.find((e) => e.key === selected)
@@ -194,28 +190,6 @@ export default function EvidenceChain() {
 
   return (
     <>
-      <ObjectHeader
-        glyph="E"
-        name="Evidence"
-        kind="model registry and promotion gates"
-        state={by.production ? 'production' : by.production_candidate ? 'candidate' : 'blocked'}
-        detail={`${registry.summary.entries} entries · ${registry.summary.labels.join(', ')}`}
-        facts={[
-          { label: 'Registered', value: registry.summary.entries, digits: 0 , kind: 'count'},
-          { label: 'Experimental', value: by.experimental ?? 0, digits: 0, kind: 'count' },
-          { label: 'Validated', value: by.validated ?? 0, digits: 0, kind: 'count' },
-          { label: 'Candidates', value: by.production_candidate ?? 0, digits: 0, kind: 'count' },
-          { label: 'Production', value: by.production ?? 0, digits: 0, kind: 'count' },
-          { label: 'Retired', value: by.retired ?? 0, digits: 0, kind: 'count' },
-        ]}
-        actions={
-          <>
-            <Link href="/terminal/gates" className="sys-btn">Gates</Link>
-            <Link href="/terminal/compare" className="sys-btn">Compare</Link>
-          </>
-        }
-      />
-
       {inspecting && inspectedEntry ? (
         <Inspector
           object={inspecting}
@@ -236,14 +210,14 @@ export default function EvidenceChain() {
             {
               title: 'Unmet gates',
               body: Object.keys(inspectedEntry.thresholds_not_met ?? {}).length ? (
-                <table className="sys-table sys-table--compact">
+                <table className="sys-table">
                   <tbody>
                     {Object.entries(inspectedEntry.thresholds_not_met ?? {}).map(([k, v]) => (
                       <tr key={k}>
                         <td style={{ fontFamily: 'var(--font-mono)' }}>{k}</td>
                         <td className="num">
                           {v === 'not recorded'
-                            ? <span className="sys-null">not recorded</span>
+                            ? <span className="sys-null">Not recorded</span>
                             : <span className="sys-neg">{String(v)}</span>}
                         </td>
                       </tr>
@@ -268,31 +242,18 @@ export default function EvidenceChain() {
         />
       ) : null}
 
-      <Toolbar>
-        <ToolbarGroup label="source">
-          <span className="sys-meta" style={{ color: 'var(--ink)', fontFamily: 'var(--font-mono)' }}>
-            {registry.summary.path}
-          </span>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <ToolbarGroup label="trace">
-          <Link href="/terminal/gates" className="sys-btn">Gate matrix</Link>
-          <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
-          <Link href="/terminal/provenance" className="sys-btn">Provenance</Link>
-        </ToolbarGroup>
-      </Toolbar>
-
-      
-
       <Panel
         title="Registry"
-        subtitle={`${registry.leaderboard.length} entries · ${registry.summary.labels.join(', ')}`}
+        subtitle={`${registry.leaderboard.length} entries · ${by.experimental ?? 0} experimental · ${registry.summary.labels.join(', ')}`}
         flush
+        source={registry.summary.path}
         actions={
-          <div style={{ display: 'flex', gap: 'var(--d-1)' }}>
-            <Link href="/terminal/gates" className="sys-btn">Gate matrix</Link>
-            <Link href="/terminal/compare" className="sys-btn">Compare</Link>
-          </div>
+          <>
+            <Link href="/terminal/gates" className="sys-meta sys-meta--strong">Gate matrix →</Link>
+            <Link href="/terminal/compare" className="sys-meta sys-meta--strong">Compare →</Link>
+            <Link href="/terminal/experiments" className="sys-meta sys-meta--strong">Experiments →</Link>
+            <Link href="/terminal/provenance" className="sys-meta sys-meta--strong">Provenance →</Link>
+          </>
         }
       >
         <DataTable
@@ -323,12 +284,12 @@ export default function EvidenceChain() {
       </Panel>
 
       {!entry ? (
-        <Panel title="Evidence">
-          <StateBlock
-            state="unknown"
-            title="No model selected"
-            detail="Choose a row above. The workspace then shows the evidence chain for that model — its data, its validation geometry, its behavior after costs, its multiple-testing correction, and the specific gates standing between it and promotion."
-          />
+        <Panel title="Selected model">
+          <p className="sys-empty">
+            Choose a row in the registry to see that model&apos;s evidence: its data, its
+            validation, its behavior after costs, its multiple-testing correction, and
+            the gates standing between it and promotion.
+          </p>
         </Panel>
       ) : (
         <>
@@ -343,22 +304,26 @@ export default function EvidenceChain() {
             }
           >
             {unmet.length || candidateUnmet.length ? (
-              <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
+              <Grid variant="halves">
                 <Section title={`Production gates unmet (${unmet.length})`}>
-                  <table className="sys-table sys-table--compact">
-                    <thead><tr><th scope="col">Gate</th><th scope="col" className="num">Observed</th><th scope="col">Outcome</th></tr></thead>
-                    <tbody>{unmet.map(([k, v]) => <GateRow key={k} name={k} observed={v} />)}</tbody>
-                  </table>
+                  <div className="sys-scroll-x">
+                    <table className="sys-table">
+                      <thead><tr><th scope="col">Gate</th><th scope="col" className="num">Observed</th><th scope="col">Outcome</th></tr></thead>
+                      <tbody>{unmet.map(([k, v]) => <GateRow key={k} name={k} observed={v} />)}</tbody>
+                    </table>
+                  </div>
                 </Section>
                 <Section title={`Candidate gates unmet (${candidateUnmet.length})`}>
                   {candidateUnmet.length ? (
-                    <table className="sys-table sys-table--compact">
-                      <thead><tr><th scope="col">Gate</th><th scope="col" className="num">Observed</th><th scope="col">Outcome</th></tr></thead>
-                      <tbody>{candidateUnmet.map(([k, v]) => <GateRow key={k} name={k} observed={v} />)}</tbody>
-                    </table>
-                  ) : <span className="sys-meta">none</span>}
+                    <div className="sys-scroll-x">
+                      <table className="sys-table">
+                        <thead><tr><th scope="col">Gate</th><th scope="col" className="num">Observed</th><th scope="col">Outcome</th></tr></thead>
+                        <tbody>{candidateUnmet.map(([k, v]) => <GateRow key={k} name={k} observed={v} />)}</tbody>
+                      </table>
+                    </div>
+                  ) : <span className="sys-meta">None</span>}
                 </Section>
-              </div>
+              </Grid>
             ) : (
               <StateBlock
                 state="candidate"
@@ -374,8 +339,8 @@ export default function EvidenceChain() {
           </Panel>
 
           <Grid variant="halves">
-            <Panel title="Data & label">
-              <table className="sys-table sys-table--compact">
+            <Panel title="Data and label">
+              <table className="sys-table">
                 <tbody>
                   <tr><td>Label</td><td className="num">{entry.label}</td></tr>
                   <tr><td>Task</td><td className="num">{entry.task ?? '—'}</td></tr>
@@ -409,7 +374,7 @@ export default function EvidenceChain() {
               <KeyValues data={entry.holdout_metrics} />
             </Panel>
 
-            <Panel title="Leakage & reproducibility">
+            <Panel title="Leakage and reproducibility">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-3)' }}>
                 <Section title="Leakage evidence"><KeyValues data={entry.leakage_evidence} /></Section>
                 <Section title="Reproducibility"><KeyValues data={entry.reproducibility} /></Section>

@@ -346,7 +346,7 @@ export function TimeSeries({
               <span style={{ color: 'var(--accent)' }}>
                 windowed · {n} of {total} observations · axis rescaled
               </span>
-              <button type="button" className="sys-btn sys-btn--micro" onClick={() => setView(null)}>
+              <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => setView(null)}>
                 Full range
               </button>
             </span>

@@ -30,16 +30,14 @@ html { scrollbar-color: var(--rule-strong) transparent; }
 /* ── actions ────────────────────────────────────────────────────────────── */
 
 /* The one primary action: the accent, flat. */
-.sys-btn--primary,
-.sys-btn--accent {
+.sys-btn--primary {
   background: var(--accent);
   border-color: transparent;
   color: var(--on-accent);
   font-weight: 600;
   box-shadow: none;
 }
-.sys-btn--primary:hover:not(:disabled),
-.sys-btn--accent:hover:not(:disabled) {
+.sys-btn--primary:hover:not(:disabled) {
   background: var(--accent-strong);
   border-color: transparent;
   box-shadow: none;
@@ -96,11 +94,6 @@ html { scrollbar-color: var(--rule-strong) transparent; }
 .sys-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 5%, var(--p-panel)); }
 .sys-table tbody tr[data-selected='true'] td { background: var(--accent-wash); }
 
-.ws-card:hover,
-.ws-card:focus-within {
-  border-color: var(--accent-line);
-}
-
 /* ── the terminal shell ────────────────────────────────────────────────── */
 
 .shell { background: transparent; }
@@ -118,18 +111,6 @@ html { scrollbar-color: var(--rule-strong) transparent; }
 .rail-link:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .rail-link[aria-current='page'] { background: var(--accent-wash); }
 .rail-link[aria-current='page'] .rail-link__icon { color: var(--accent); }
-
-.shell-status .dot[data-tone='pos'] { animation: od-ping 2.4s var(--ease) infinite; }
-@keyframes od-ping {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--e-pos) 55%, transparent); }
-  70% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--e-pos) 0%, transparent); }
-  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--e-pos) 0%, transparent); }
-}
-
-/* ── page headers in the terminal ──────────────────────────────────────── */
-
-.page-head__eyebrow { color: var(--accent); }
-.page-head__title { font-weight: 700; letter-spacing: var(--tracking-figure); }
 
 /* ── overlays: palette, drawers, dialogs ───────────────────────────────── */
 
@@ -172,9 +153,6 @@ html { scrollbar-color: var(--rule-strong) transparent; }
 
 a.panel { transition: border-color var(--t-med) var(--ease), background-color var(--t-med) var(--ease); }
 a.panel:hover { border-color: var(--accent-line); background-color: var(--p-raised); }
-
-.seg { background: var(--p-sunken); }
-.seg__btn[aria-pressed='true'], .seg__btn[aria-selected='true'] { box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--ink); }
 
 /* ── sign-in ────────────────────────────────────────────────────────────── */
 

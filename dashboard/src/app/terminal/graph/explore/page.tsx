@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Workbench title="Path explorer" subtitle="walk outward from one thing"
+    <Workbench title="Path explorer" subtitle="Start from one company, person or product and step through its links"
       context={
         <>
           <Panel title="What this answers">

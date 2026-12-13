@@ -217,7 +217,7 @@ export function Trace({ label = 'fwd_rank_21', model = 'gradient_boosting' }: {
               <li className="sys-trace__step" data-outcome="unreached">
                 <div className="sys-trace__head">
                   <span className="sys-trace__name">promotion</span>
-                  <Status state="blocked" label="NOT REACHED" />
+                  <Status state="blocked" label="Not reached" />
                 </div>
                 <p className="sys-trace__detail">
                   The chain stopped above. This is not a decision still pending —

@@ -13,8 +13,7 @@ export default function ProvidersPage() {
   return (
     <Workbench
       title="Providers"
-      subtitle="who supplies what"
-      rail={[{ label: 'Registry', state: 'live', detail: 'introspected' }]}
+      subtitle="Which data vendors are answering, and what each one supplies"
       context={
         <>
           <Panel title="What this answers">

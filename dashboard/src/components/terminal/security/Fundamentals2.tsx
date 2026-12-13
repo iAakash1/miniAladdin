@@ -31,6 +31,7 @@ import { readerError } from '@/lib/failure'
 import type { Kind } from '@/lib/quantity'
 import { fetchResearch } from '@/lib/research-cache'
 import { ownershipConflict } from '@/lib/security'
+import { sourceName } from '@/lib/sources'
 
 interface Ratios {
   pe_ratio?: number | null
@@ -236,15 +237,15 @@ export default function Fundamentals2({ symbol }: { symbol: string }) {
   return (
     <Panel
       title="Fundamentals"
-      subtitle={r.source ? `via ${r.source}` : undefined}
+      subtitle={r.source ? `From ${sourceName(r.source)}` : undefined}
       state="live"
       source={[r.source, o.source].filter(Boolean).join(', ') || undefined}
     >
       <div className="fund-groups">
         {present.map((g) => (
           <section key={`${g.title}-${g.rows[0]?.label}`} className="fund-group">
-            <h3 className="sys-label fund-group__title">{g.title}</h3>
-            <table className="sys-table sys-table--compact fund">
+            <p className="sys-label fund-group__title">{g.title}</p>
+            <table className="sys-table fund">
               <tbody>
                 {g.rows.map((row) => (
                   <tr key={`${row.label}-${row.period ?? ''}`}>

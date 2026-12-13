@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import EntityMark from './EntityMark'
 import { providerDomain } from '@/lib/identity'
+import { sourceName } from '@/lib/sources'
 
 export type EvidenceState =
   | 'AGREED' | 'SINGLE_SOURCE' | 'CONFLICTED' | 'STALE' | 'UNAVAILABLE'
@@ -54,8 +55,8 @@ export default function ClaimTree({ claims }: { claims: Claim[] }) {
             <ul className="ctree-obs">
               {c.observations.map((o) => (
                 <li key={o.provider} className="ctree-ob">
-                  <EntityMark domain={providerDomain(o.provider)} label={o.provider} size={16} />
-                  <span className="ctree-provider">{o.provider}</span>
+                  <EntityMark domain={providerDomain(o.provider)} label={sourceName(o.provider)} size={16} />
+                  <span className="ctree-provider">{sourceName(o.provider)}</span>
                   <span className="ctree-obval sys-num">{o.value}</span>
                   {o.state ? <State value={o.state} /> : <span />}
                   {o.note ? <span className="ctree-note">{o.note}</span> : null}

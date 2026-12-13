@@ -14,7 +14,7 @@ export default async function AgentRunPage({ params }: { params: Promise<{ ticke
   const { ticker } = await params
   const symbol = safeDecode(ticker).toUpperCase()
   return (
-    <Workbench title={`${symbol} agent run`} subtitle="specialists, evidence and validation">
+    <Workbench title={`${symbol} agent run`} subtitle="Specialists, evidence and validation">
       <AgentObservatory initialSymbol={symbol} />
       <EvidenceAudit initialSymbol={symbol} />
     </Workbench>

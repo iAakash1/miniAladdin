@@ -14,7 +14,7 @@ export default async function IntermediateComparePage({
   const a = (params.a ?? '').toUpperCase()
   const b = (params.b ?? '').toUpperCase()
   return (
-    <IntermediateShell title="Compare" subtitle={a && b ? `${a} against ${b}` : 'company against company'}>
+    <IntermediateShell title="Compare" subtitle={a && b ? `${a} against ${b}, measure by measure` : 'Two companies, side by side'}>
       <ExperienceCompare a={a} b={b} mode="intermediate" />
     </IntermediateShell>
   )

@@ -17,6 +17,7 @@ import Link from 'next/link'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useSearchParams } from 'next/navigation'
 
+import { Panel } from '@/components/system'
 import OrderTicket from '@/components/terminal/paper/OrderTicket'
 import { fetchPaperStatus, type PaperStatus } from '@/lib/paper'
 import {
@@ -51,44 +52,50 @@ export default function StockActions({
 
   return (
     <>
-      <div className="bg__actions">
-        <button
-          type="button"
-          className="bg__switch"
-          aria-pressed={watched}
-          onClick={() => toggleWatch(symbol)}
-        >
-          {watched ? '★ On your watchlist' : '☆ Add to watchlist'}
-        </button>
-
-        {against ? (
-          <Link
-            href={`/${mode}/compare?a=${encodeURIComponent(symbol)}&b=${encodeURIComponent(against)}`}
-            className="bg__switch"
-          >
-            Compare with {against}
-          </Link>
-        ) : (
-          <Link href={`/${mode}/compare?a=${encodeURIComponent(symbol)}`} className="bg__switch">
-            Compare
-          </Link>
-        )}
-
-        {paper?.configured ? (
+      <Panel
+        title="Next steps"
+        actions={(
+          // A single on/off, so the small pressed button, in the panel head.
           <button
             type="button"
-            className="bg__switch"
-            aria-expanded={ticketOpen}
-            onClick={() => setTicketOpen((open) => !open)}
+            className="sys-btn sys-btn--xs"
+            aria-pressed={watched}
+            onClick={() => toggleWatch(symbol)}
           >
-            {ticketOpen ? 'Close paper ticket' : 'Paper trade'}
+            {watched ? 'On your watchlist' : 'Add to watchlist'}
           </button>
-        ) : null}
+        )}
+      >
+        <div className="bg__actions">
+          {against ? (
+            <Link
+              href={`/${mode}/compare?a=${encodeURIComponent(symbol)}&b=${encodeURIComponent(against)}`}
+              className="sys-btn"
+            >
+              Compare with {against}
+            </Link>
+          ) : (
+            <Link href={`/${mode}/compare?a=${encodeURIComponent(symbol)}`} className="sys-btn">
+              Compare
+            </Link>
+          )}
 
-        <Link href={`/company/${encodeURIComponent(symbol)}`} className="bg__switch">
-          Open Advanced mode →
-        </Link>
-      </div>
+          {paper?.configured ? (
+            <button
+              type="button"
+              className="sys-btn"
+              aria-expanded={ticketOpen}
+              onClick={() => setTicketOpen((open) => !open)}
+            >
+              {ticketOpen ? 'Close paper ticket' : 'Paper trade'}
+            </button>
+          ) : null}
+
+          <Link href={`/company/${encodeURIComponent(symbol)}`} className="sys-btn sys-btn--ghost">
+            Open in Advanced mode →
+          </Link>
+        </div>
+      </Panel>
 
       {ticketOpen && paper?.configured ? (
         <OrderTicket symbol={symbol} onClose={() => setTicketOpen(false)} />

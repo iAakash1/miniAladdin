@@ -22,7 +22,7 @@
  */
 
 import { SIGNAL_CUT_ACTION, SIGNAL_CUT_STRONG } from './signalCuts'
-import { FACTOR_GLOSSARY, type FactorKey } from '@/lib/factorGlossary'
+import { FACTOR_GLOSSARY, FACTOR_NAMES, type FactorKey } from '@/lib/factorGlossary'
 import type { QuantFactor } from '@/lib/types'
 
 export interface Reason {
@@ -38,8 +38,10 @@ export interface Reason {
  *  would silently drop a reason that moved the score. */
 function describe(name: string): { label: string; detail: string } {
   const entry = FACTOR_GLOSSARY[name as FactorKey]
-  if (entry) return { label: entry.label, detail: entry.short }
-  return { label: name.replace(/_/g, ' '), detail: 'A factor in the scoring engine.' }
+  return {
+    label: FACTOR_NAMES[name] ?? name.replace(/_/g, ' '),
+    detail: entry?.short ?? 'A factor in the scoring engine.',
+  }
 }
 
 /**
@@ -153,10 +155,10 @@ export function explainCompleteness(completeness: number | null): string {
   return `${pct}% of the factors the model can compute had the data they needed. This is coverage, not accuracy.`
 }
 
-/** "OmniSignal model signal: BUY" — the model's statement, attributed. */
+/** "OmniSignal model signal: Buy" — the model's statement, attributed. */
 export function signalSentence(verdict: string | null): string {
   return verdict
-    ? `OmniSignal model signal: ${verdict.toUpperCase()}.`
+    ? `OmniSignal model signal: ${verdict}.`
     : 'OmniSignal could not produce a signal for this security.'
 }
 
@@ -234,14 +236,17 @@ export function signalBoundary(
  *  which the existing "Why the model likes it" panel already covers). */
 export function whyNotStronger(boundary: SignalBoundary | null): string | null {
   if (!boundary || !boundary.supporting.length || !boundary.subtracting.length) return null
-  const support = boundary.supporting.map((r) => r.label)
+  // A name keeps its own capitals (SPY, RSI, P/E) and loses only the one that
+  // starts a sentence, which the first name in the list still needs.
+  const inline = (label: string) => (/^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label)
+  const support = boundary.supporting.map((r, i) => (i ? inline(r.label) : r.label))
   const supportPhrase = support.length > 1
     ? `${support.slice(0, -1).join(', ')} and ${support[support.length - 1]}`
     : support[0]
   const top = boundary.subtracting[0]
   const points = Math.abs(top.contribution).toFixed(2)
   const rest = boundary.subtracting.slice(1, 2)
-  const restPhrase = rest.length ? `, and ${rest[0].label} weighs on it further` : ''
+  const restPhrase = rest.length ? `, and ${inline(rest[0].label)} weighs on it further` : ''
   return `${supportPhrase} ${support.length > 1 ? 'are' : 'is'} supportive, but `
-    + `${top.label.toLowerCase()} subtracts ${points} points${restPhrase}.`
+    + `${inline(top.label)} subtracts ${points} points${restPhrase}.`
 }

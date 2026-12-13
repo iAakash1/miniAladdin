@@ -219,3 +219,34 @@ test('every spelling of one venue resolves to the same label', () => {
   const nyse = ['NEW YORK STOCK EXCHANGE', 'NEW YORK STOCK EXCHANGE, INC.', 'XNYS', 'NYQ']
   assert.equal(new Set(nyse.map((v) => venueLabel(v))).size, 1)
 })
+
+test('a signed amount of money says which way it went', () => {
+  assert.equal(format(816, 'currency', { signed: true }).text, '+816.00')
+  assert.equal(format(-180, 'currency', { signed: true }).text, '-180.00')
+  assert.equal(format(2_500_000, 'currency', { signed: true }).text, '+2.50M')
+  // Zero has no direction, and neither does a change that rounds to it.
+  assert.equal(format(0, 'currency', { signed: true }).text, '0.00')
+  assert.equal(format(-0.001, 'currency', { signed: true }).text, '0.00')
+  assert.equal(format(816, 'currency').text, '816.00')
+})
+
+test('part of a share is never rounded to a whole one, or to none', () => {
+  assert.equal(format(2.5, 'count', { digits: 9 }).text, '2.5')
+  assert.equal(format(0.3333, 'count', { digits: 9 }).text, '0.3333')
+  assert.equal(format(120, 'count', { digits: 9 }).text, '120')
+  // Everything else that counts things still counts whole ones.
+  assert.equal(format(1234.6, 'count').text, '1,235')
+})
+
+test('engine scores are decimals and are never shown as whole numbers', () => {
+  // The scorecard's scores run from about -1 to 1. Formatted as a count, a
+  // momentum score of 0.29 and a news score of -0.09 both read "0".
+  const src = readFileSync(
+    new URL('../src/components/intermediate/IntermediateAnalysis.tsx', import.meta.url), 'utf8',
+  )
+  for (const key of ['rawScore', 'momentumScore', 'fundamentalScore', 'qualityScore', 'newsScore', 'reversalScore']) {
+    assert.match(src, new RegExp(`value: q\\?\\.${key} \\?\\? null, kind: 'score', digits: 3`), `${key} loses its decimals`)
+  }
+  assert.equal(format(0.1679, 'score', { digits: 3 }).text, '+0.168')
+  assert.equal(format(-0.0893, 'score', { digits: 3 }).text, '-0.089')
+})

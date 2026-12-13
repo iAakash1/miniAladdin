@@ -165,7 +165,10 @@ export function format(
   }
 
   if (kind === 'count' || kind === 'rank' || kind === 'sessions') {
-    return { text: Math.round(value).toLocaleString('en-US'), unit, tone, absent: false }
+    /* Whole unless the caller asks for decimals: 0.3333 of a share rounded to
+       "0" reads as no position at all. No padding, so 2.5 is "2.5". */
+    const text = value.toLocaleString('en-US', { maximumFractionDigits: digits })
+    return { text: withSign(text, value, signed), unit, tone, absent: false }
   }
 
   if (kind === 'currency') {
@@ -181,14 +184,12 @@ export function format(
         size >= 1e9 ? [1e9, 'B'] :
         [1e6, 'M']
       return {
-        text: `${(value / scale).toFixed(2)}${suffix}`,
+        text: withSign(`${(value / scale).toFixed(2)}${suffix}`, value, signed),
         unit, tone, absent: false,
       }
     }
-    return {
-      text: value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }),
-      unit, tone, absent: false,
-    }
+    const text = value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    return { text: withSign(text, value, signed), unit, tone, absent: false }
   }
 
   const magnitude = Math.abs(value)
@@ -211,8 +212,8 @@ export function format(
  * would be the only thing on screen suggesting which side of nothing it fell.
  */
 function withSign(text: string, value: number, signed: boolean): string {
-  if (!signed || value < 0) return text
   if (value === 0 || /^-?0(\.0*)?$/.test(text)) return text.replace(/^-/, '')
+  if (!signed || value < 0) return text
   return `+${text}`
 }
 

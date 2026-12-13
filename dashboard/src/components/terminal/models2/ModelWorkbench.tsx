@@ -17,9 +17,10 @@ import Link from 'next/link'
 import RegimePerformance, { type RegimeRow } from './RegimePerformance'
 import { useEffect, useState } from 'react'
 
-import { Grid, Panel, Prose, Section, StateBlock, Status, Strip, Table, Value, type Column } from '@/components/system'
-import { ObjectHeader, StripSkeleton, TableSkeleton } from '@/components/system/composition'
+import { Grid, Panel, Prose, Section, StateBlock, Status, Table, Value, type Column } from '@/components/system'
+import { TableSkeleton } from '@/components/system/composition'
 import { readerError } from '@/lib/failure'
+import { yesNo } from '@/lib/format'
 import { readResource } from '@/lib/resource'
 
 interface LabelRow {
@@ -56,6 +57,9 @@ interface Overview {
 function n(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
 }
+
+/** A long guard detail stays on one line; the full text is its title. */
+const CLIP = { display: 'block', maxWidth: '48ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 
 export default function ModelWorkbench() {
   const [data, setData] = useState<Overview | null>(null)
@@ -100,15 +104,10 @@ export default function ModelWorkbench() {
   ]
 
   if (error) {
-    return <Panel title="Models" state="unavailable"><StateBlock state="unavailable" title="The study could not be read" detail={`${readerError(error)}.`} /></Panel>
+    return <Panel title="Best model by target" state="unavailable"><StateBlock state="unavailable" title="The study could not be read" detail={`${readerError(error)}.`} /></Panel>
   }
   if (!data) {
-    return (
-      <>
-        <StripSkeleton items={7} />
-        <Panel title="Model / target selection" state="waking" flush><TableSkeleton rows={4} columns={8} /></Panel>
-      </>
-    )
+    return <Panel title="Best model by target" state="waking" flush><TableSkeleton rows={4} columns={8} /></Panel>
   }
 
   const labels = data.labels ?? []
@@ -123,34 +122,13 @@ export default function ModelWorkbench() {
 
   return (
     <>
-      <ObjectHeader
-        glyph="µ"
-        name="Models"
-        kind="what was learned, and what survived"
-        state="experimental"
-        detail={data.experiment_id}
-        facts={[
-          { label: 'Rows', value: n(ds.rows), digits: 0 , kind: 'count'},
-          { label: 'Symbols', value: n(ds.symbols), digits: 0 , kind: 'count'},
-          { label: 'Dates', value: n(ds.dates), digits: 0 , kind: 'count'},
-          { label: 'Features', value: n(data.feature_count), digits: 0 , kind: 'count'},
-          { label: 'Labels', value: labels.length, digits: 0, kind: 'count' },
-          { label: 'Guards', value: guards?.passed ? 'pass' : 'fail', digits: 0, kind: 'count' },
-        ]}
-      />
-
-      <Strip metrics={[
-        { label: 'From', value: ds.start ?? null, digits: 0, kind: 'count' },
-        { label: 'To', value: ds.end ?? null, digits: 0, kind: 'count' },
-      ]} />
-
       <Panel
-        title="Model / target selection"
-        subtitle={data.experiment_id}
+        title="Best model by target"
+        subtitle={`${data.experiment_id ?? 'Study'} · ${labels.length} ${labels.length === 1 ? 'label' : 'labels'} · ${n(data.feature_count) ?? '—'} features`}
         flush
-        actions={<Link href="/terminal/evidence" className="sys-meta sys-meta--strong">Evidence →</Link>}
+        actions={<Link href="/terminal/evidence" className="sys-meta sys-meta--strong">Open governance →</Link>}
       >
-        <Table columns={columns} rows={labels} rowKey={(r) => r.label} density="compact" selectedKey={selected ?? undefined} onSelect={(r) => setSelected(r.label)} />
+        <Table columns={columns} rows={labels} rowKey={(r) => r.label} selectedKey={selected ?? undefined} onSelect={(r) => setSelected(r.label)} />
       </Panel>
 
       {row ? (
@@ -159,9 +137,9 @@ export default function ModelWorkbench() {
           subtitle={`${row.label} · ${row.best_model ?? ''}`}
           state={retained !== null && retained < 0.25 ? 'blocked' : 'experimental'}
         >
-          <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.2fr)' }}>
+          <Grid variant="halves">
             <Section title="Train against validation">
-              <table className="sys-table sys-table--compact">
+              <table className="sys-table">
                 <tbody>
                   <tr><td>Training IC</td><td className="num"><Value value={n(row.train_mean_ic)} digits={4} signed /></td></tr>
                   <tr><td>Validation IC</td><td className="num"><Value value={n(row.mean_ic)} digits={4} signed tone /></td></tr>
@@ -180,54 +158,62 @@ export default function ModelWorkbench() {
                     ? `Roughly ${(retained * 100).toFixed(0)}% of the training fit survived out of sample. That is mostly memorisation, and the validation figure should be read as the model's real signal — not as a good result with a caveat.`
                     : `Roughly ${(retained * 100).toFixed(0)}% of the training fit survived out of sample.`}
               </Prose>
-              <table className="sys-table sys-table--compact">
+              <table className="sys-table">
                 <tbody>
                   <tr><td>Deflated Sharpe probability</td><td className="num"><Value value={n(row.deflated_sharpe_probability)} digits={4} /></td></tr>
-                  <tr><td>Alpha significant</td><td className="num">{row.alpha_significant === undefined || row.alpha_significant === null ? '—' : String(row.alpha_significant)}</td></tr>
+                  <tr><td>Alpha significant</td><td className="num">{yesNo(row.alpha_significant)}</td></tr>
                   <tr><td>Experiments on this label</td><td className="num"><Value value={n(row.experiments)} kind="count" /></td></tr>
                 </tbody>
               </table>
             </Section>
-          </div>
+          </Grid>
         </Panel>
       ) : null}
 
       <RegimePerformance byModel={regimes} preferredModel={row?.best_model} />
 
       <Grid>
-        <Panel title="Guards" state={guards ? (guards.passed ? 'recorded' : 'blocked') : 'unavailable'} flush>
+        <Panel title="Guards" state={guards ? (guards.passed ? 'recorded' : 'blocked') : 'unavailable'} flush={Boolean(guards?.checks?.length)}>
           {guards?.checks?.length ? (
-            <table className="sys-table sys-table--compact">
-              <thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Detail</th></tr></thead>
-              <tbody>
-                {guards.checks.map((c) => (
-                  <tr key={c.check}>
-                    <td style={{ fontFamily: 'var(--font-mono)' }}>{c.check}</td>
-                    <td><Status state={c.passed ? 'recorded' : 'blocked'} label={c.passed ? 'pass' : 'fail'} /></td>
-                    <td><span className="sys-meta sys-meta--strong">{c.detail ?? '—'}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : <StateBlock
-              state="unavailable"
-              title="No guard results recorded"
-              detail="The study artifact stored no guard block. The guards may not have run, and their absence is not a pass."
-            />}
+            <div className="sys-scroll-x">
+              <table className="sys-table">
+                <thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Detail</th></tr></thead>
+                <tbody>
+                  {guards.checks.map((c) => (
+                    <tr key={c.check}>
+                      <td style={{ fontFamily: 'var(--font-mono)' }}>{c.check}</td>
+                      <td><Status state={c.passed ? 'recorded' : 'blocked'} label={c.passed ? 'Pass' : 'Fail'} /></td>
+                      <td><span className="sys-meta sys-meta--strong" style={CLIP} title={c.detail ?? undefined}>{c.detail ?? '—'}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="sys-empty">
+              The study stored no guard results. The guards may not have run, and their absence is not a pass.
+            </p>
+          )}
         </Panel>
 
-        <Panel title="Dataset">
-          <table className="sys-table sys-table--compact">
+        <Panel
+          title="Dataset"
+          subtitle={data.experiment_id}
+          actions={<Link href="/terminal/data" className="sys-meta sys-meta--strong">Open datasets →</Link>}
+        >
+          <table className="sys-table">
             <tbody>
+              <tr><td>Rows</td><td className="num"><Value value={n(ds.rows)} kind="count" /></td></tr>
+              <tr><td>Symbols</td><td className="num"><Value value={n(ds.symbols)} kind="count" /></td></tr>
+              <tr><td>Dates</td><td className="num"><Value value={n(ds.dates)} kind="count" /></td></tr>
+              <tr><td>Period</td><td className="num">{ds.start ?? '—'} → {ds.end ?? '—'}</td></tr>
+              <tr><td>Features</td><td className="num"><Value value={n(data.feature_count)} kind="count" /></td></tr>
               <tr><td>Version</td><td className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-micro)' }}>{ds.dataset_version ?? '—'}</td></tr>
               <tr><td>Content hash</td><td className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-micro)' }}>{ds.content_hash ?? '—'}</td></tr>
               <tr><td>Generated</td><td className="num">{data.generated_at ?? '—'}</td></tr>
               <tr><td>Commit</td><td className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-micro)' }}>{data.git_commit ?? '—'}</td></tr>
             </tbody>
           </table>
-          <p style={{ margin: 'var(--d-2) 0 0' }}>
-            <Link href="/terminal/data" className="sys-meta sys-meta--strong">Dataset and feature contracts →</Link>
-          </p>
         </Panel>
       </Grid>
     </>

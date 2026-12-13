@@ -4,8 +4,10 @@ import { Activity, Profile } from '../Activity'
 import ChartPanel from '../ChartPanel'
 import { Card, Drivers, EvidenceCondition, Pending } from '../Panels'
 import Synthesis from '../Synthesis'
+import { Grid } from '@/components/system'
 import { companyHref } from '@/lib/context-commands'
 import type { Analysis } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 function pct(v: number | undefined | null, digits = 1): string {
   return v === undefined || v === null || !Number.isFinite(v) ? '—' : `${v.toFixed(digits)}%`
@@ -27,7 +29,7 @@ function Fundamentals({ a }: { a: Analysis }) {
     ['Debt / equity', mult(r?.debt_to_equity, 2)],
   ]
   return (
-    <Card title="Fundamentals" sub={r?.source ? `ratios · ${r.source}` : undefined} more={{ href: companyHref(a.ticker, 'financials'), label: 'Financials' }}>
+    <Card title="Fundamentals" sub={r?.source ? `Ratios · ${sourceName(r.source)}` : undefined} more={{ href: companyHref(a.ticker, 'financials'), label: 'Financials' }}>
       <dl className="cw-kv cw-kv--tight">
         {rows.map(([k, v]) => (
           <div key={k}><dt>{k}</dt><dd className="sys-num">{v === '—' ? <span className="sys-null">—</span> : v}</dd></div>
@@ -42,7 +44,7 @@ function Technical({ a }: { a: Analysis }) {
   if (!t) {
     return (
       <Card title="Technical state" more={{ href: companyHref(a.ticker, 'technicals'), label: 'Technicals' }}>
-        <p className="cw-muted">Not enough history was returned to read technical structure.</p>
+        <p className="sys-empty">Not enough history was returned to read technical structure.</p>
       </Card>
     )
   }
@@ -76,7 +78,7 @@ function Macro({ a }: { a: Analysis }) {
   const m = a.macro
   const q = a.quant
   return (
-    <Card title="Macro context" sub={m.source ? `${m.source.toUpperCase()}${m.stale ? ' · stale' : ''}` : undefined} more={{ href: companyHref(a.ticker, 'macro'), label: 'Macro' }}>
+    <Card title="Macro context" sub={m.source ? `${sourceName(m.source)}${m.stale ? ' · stale' : ''}` : undefined} more={{ href: companyHref(a.ticker, 'macro'), label: 'Macro' }}>
       <dl className="cw-kv cw-kv--tight">
         <div><dt>Regime</dt><dd>{m.status === 'UNAVAILABLE' ? <span className="sys-null">unavailable</span> : m.status.toLowerCase()}</dd></div>
         <div><dt>Risk multiplier</dt><dd className="sys-num">{m.srm === null ? '—' : m.srm.toFixed(2)}</dd></div>
@@ -96,26 +98,26 @@ export default function Overview({ symbol, analysis, isPro, requestUpgrade }: {
   requestUpgrade: (reason?: 'limit' | 'feature') => void
 }) {
   return (
-    <div className="cw-overview">
-      <div className="cw-grid cw-grid--main">
+    <>
+      <Grid variant="wide">
         <ChartPanel symbol={symbol} isPro={isPro} requestUpgrade={requestUpgrade} />
         {analysis ? <Drivers a={analysis} /> : <Pending title="Signal decomposition" rows={4} />}
-      </div>
-      <div className="cw-grid cw-grid--main">
+      </Grid>
+      <Grid variant="wide">
         {analysis ? <Synthesis analysis={analysis} /> : <Pending title="Grounded synthesis" rows={4} />}
         {analysis ? <EvidenceCondition a={analysis} /> : <Pending title="Evidence condition" rows={4} />}
-      </div>
-      <div className="cw-grid cw-grid--3">
+      </Grid>
+      <Grid>
         {analysis ? <Fundamentals a={analysis} /> : <Pending title="Fundamentals" />}
         {analysis ? <Technical a={analysis} /> : <Pending title="Technical state" />}
         {analysis ? <Macro a={analysis} /> : <Pending title="Macro context" />}
-      </div>
+      </Grid>
       {analysis ? (
-        <div className="cw-grid cw-grid--side">
+        <Grid variant="wide">
           <Activity a={analysis} linked={isPro} />
           <Profile profile={analysis.profile} />
-        </div>
+        </Grid>
       ) : null}
-    </div>
+    </>
   )
 }

@@ -1,20 +1,18 @@
 'use client'
 
-import { verdictBadgeTone } from '@/lib/use-research-history'
-import { Badge } from '@/components/system'
+import { Badge, Panel, StateBlock } from '@/components/system'
+import { TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { SignalWord } from '@/components/ui/DataMarks'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import AiPanel from '@/components/terminal/AiPanel'
 import CompanyBand from '@/components/terminal/CompanyBand'
 import QuantPanel from '@/components/terminal/QuantPanel'
-import EmptyState from '@/components/ui/EmptyState'
-import PageHeader from '@/components/ui/PageHeader'
-import Skeleton from '@/components/ui/Skeleton'
 import { normalizeAnalysis } from '@/lib/api'
 import ConfirmButton from '@/components/ui/ConfirmButton'
 import CompanyMark from '@/components/ui/CompanyMark'
-import { Segmented, Switch } from '@/components/ui/Controls'
+import { Segmented } from '@/components/ui/Controls'
 import { fmtDate, timeAgo, fmtSigned } from '@/lib/format'
 import {
   type CompareResult,
@@ -41,7 +39,7 @@ const PAGE_SIZE = 20
 function describeFilters(filters: HistoryFilters): string {
   const parts: string[] = []
   if (filters.q) parts.push(`matching “${filters.q}”`)
-  if (filters.verdict) parts.push(`with a ${filters.verdict} verdict`)
+  if (filters.verdict) parts.push(`with a ${filters.verdict} signal`)
   if (filters.from && filters.to) parts.push(`between ${filters.from} and ${filters.to}`)
   else if (filters.from) parts.push(`on or after ${filters.from}`)
   else if (filters.to) parts.push(`on or before ${filters.to}`)
@@ -121,23 +119,12 @@ export default function VaultView() {
     [router, pathname],
   )
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div>
-        <PageHeader
-          nested
-          eyebrow="Workspace"
-          title="Research log"
-          lede="Every analysis you run is recorded to your account automatically. Reopen any past report exactly as it was, or compare two runs to see which factors moved the verdict."
-        />
-      </div>
-
+    <>
       {(mode.view === 'history' || mode.view === 'saved') && (
         <>
-          {/* Two mutually exclusive views of the same archive, so the
-              indicator slides between them rather than each button lighting
-              up on its own — see ui/Controls `Segmented`. */}
-          <span style={{ alignSelf: 'flex-start' }}>
-            <Segmented
+          {/* Two views of the same archive: every run, or the ones kept. */}
+          <Toolbar>
+            <Segmented<'history' | 'saved'>
               label="Research log section"
               value={mode.view}
               onChange={(view) => setMode({ view })}
@@ -146,7 +133,7 @@ export default function VaultView() {
                 { value: 'saved', label: 'Saved reports' },
               ]}
             />
-          </span>
+          </Toolbar>
           {mode.view === 'history' ? <HistoryBrowser onOpen={setMode} /> : <SavedBrowser onOpen={setMode} />}
         </>
       )}
@@ -157,7 +144,7 @@ export default function VaultView() {
       {mode.view === 'compare' && (
         <CompareView a={mode.a} b={mode.b} onBack={() => setMode({ view: 'history' })} />
       )}
-    </div>
+    </>
   )
 }
 
@@ -212,149 +199,172 @@ function HistoryBrowser({ onOpen }: { onOpen: (mode: Mode) => void }) {
   }, [])
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {/* Filter bar */}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <label htmlFor="vault-q" className="visually-hidden">Search ticker or company</label>
-        <span className="input-wrap srch" style={{ maxWidth: 240, flex: '0 1 240px' }}>
+    <>
+      <Toolbar>
+        <ToolbarGroup>
+          <label htmlFor="vault-q" className="visually-hidden">Search ticker or company</label>
           <input
             id="vault-q"
             type="search"
             placeholder="Search ticker or company…"
-            className="sys-input sys-input--block srch__field"
+            className="sys-input"
+            style={{ width: 220 }}
             value={filters.q ?? ''}
             onChange={(e) => patchFilters({ q: e.target.value.trim() || undefined })}
           />
           {filters.q && (
             <button
               type="button"
-              className="srch__clear"
+              className="sys-btn sys-btn--ghost sys-btn--xs"
               aria-label="Clear search"
               onClick={() => patchFilters({ q: undefined })}
             >
-              ✕
+              Clear
             </button>
           )}
-        </span>
-        <label htmlFor="vault-verdict" className="visually-hidden">Filter by verdict</label>
-        <select
-          id="vault-verdict"
-          className="sys-input sys-input--block"
-          style={{ maxWidth: 150 }}
-          value={filters.verdict ?? ''}
-          onChange={(e) => patchFilters({ verdict: e.target.value || undefined })}
-        >
-          <option value="">All verdicts</option>
-          {VERDICTS.map((v) => (
-            <option key={v} value={v}>{v}</option>
-          ))}
-        </select>
-        <label htmlFor="vault-from" className="visually-hidden">From date</label>
-        <input
-          id="vault-from"
-          className="sys-input sys-input--block num"
-          type="date"
-          style={{ maxWidth: 150 }}
-          value={filters.from ?? ''}
-          onChange={(e) => patchFilters({ from: e.target.value || undefined })}
-        />
-        <label htmlFor="vault-to" className="visually-hidden">To date</label>
-        <input
-          id="vault-to"
-          className="sys-input sys-input--block num"
-          type="date"
-          style={{ maxWidth: 150 }}
-          value={filters.to ?? ''}
-          onChange={(e) => patchFilters({ to: e.target.value || undefined })}
-        />
-        {/* A boolean rendered as a boolean. As a ghost button with `.is-on`
-            it was indistinguishable at rest from the actions beside it, so
-            whether grouping was active could only be learned by reading the
-            table. See ui/Controls `Switch`. */}
-        <Switch
-          checked={grouped}
-          onChange={setGrouped}
-          label="Group by ticker"
-        />
-        <label htmlFor="vault-sort" className="visually-hidden">Sort</label>
-        <select
-          id="vault-sort"
-          className="sys-input sys-input--block"
-          style={{ maxWidth: 140 }}
-          value={filters.sort}
-          onChange={(e) => patchFilters({ sort: e.target.value as HistoryFilters['sort'] })}
-        >
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-          <option value="confidence">By confidence</option>
-        </select>
-        {selected.length === 2 && (
+        </ToolbarGroup>
+        <ToolbarGroup>
+          <label htmlFor="vault-verdict" className="visually-hidden">Filter by signal</label>
+          <select
+            id="vault-verdict"
+            className="sys-input"
+            value={filters.verdict ?? ''}
+            onChange={(e) => patchFilters({ verdict: e.target.value || undefined })}
+          >
+            <option value="">All signals</option>
+            {VERDICTS.map((v) => (
+              <option key={v} value={v}>{v}</option>
+            ))}
+          </select>
+        </ToolbarGroup>
+        <ToolbarGroup>
+          <label htmlFor="vault-from" className="sys-label">From</label>
+          <input
+            id="vault-from"
+            className="sys-input num"
+            type="date"
+            value={filters.from ?? ''}
+            onChange={(e) => patchFilters({ from: e.target.value || undefined })}
+          />
+          <label htmlFor="vault-to" className="sys-label">To</label>
+          <input
+            id="vault-to"
+            className="sys-input num"
+            type="date"
+            value={filters.to ?? ''}
+            onChange={(e) => patchFilters({ to: e.target.value || undefined })}
+          />
+        </ToolbarGroup>
+        <ToolbarGroup>
+          <label htmlFor="vault-sort" className="visually-hidden">Sort</label>
+          <select
+            id="vault-sort"
+            className="sys-input"
+            value={filters.sort}
+            onChange={(e) => patchFilters({ sort: e.target.value as HistoryFilters['sort'] })}
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="confidence">By confidence</option>
+          </select>
+          {/* Runs listed one by one, or gathered under their company. */}
+          <Segmented<'list' | 'ticker'>
+            label="Arrange runs"
+            value={grouped ? 'ticker' : 'list'}
+            onChange={(next) => setGrouped(next === 'ticker')}
+            options={[
+              { value: 'list', label: 'One list' },
+              { value: 'ticker', label: 'By ticker' },
+            ]}
+          />
+        </ToolbarGroup>
+        <ToolbarSpacer />
+        {selected.length === 2 ? (
           <button
             type="button"
-            className="sys-btn sys-btn--accent"
-            style={{ marginLeft: 'auto' }}
+            className="sys-btn sys-btn--primary"
             onClick={() => onOpen({ view: 'compare', a: selected[0], b: selected[1] })}
           >
             Compare selected
           </button>
-        )}
-      </div>
+        ) : page !== null && page.items.length > 1 ? (
+          <span className="sys-meta">Tick two runs to compare which factors moved</span>
+        ) : null}
+      </Toolbar>
 
-      {failed && (
-        <EmptyState
-          title="Your research log couldn't be loaded"
-          description="The persistence service didn't respond — nothing is lost. Try again in a moment."
-          action={
+      {failed ? (
+        <StateBlock
+          state="unavailable"
+          title="Your research log could not be loaded"
+          detail="Nothing is lost: your runs are saved on the server. Try again in a moment."
+        >
+          <div>
             <button type="button" className="sys-btn" onClick={() => setReloadKey((k) => k + 1)}>
               Try again
             </button>
-          }
-        />
-      )}
-
-      {!failed && page === null && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-busy="true">
-          <Skeleton height={44} />
-          <Skeleton height={44} />
-          <Skeleton height={44} />
-        </div>
-      )}
-
-      {/* Two different nothings. A vault that is genuinely empty needs a
-          pointer to Research; a vault whose filters happen to exclude
-          everything needs the filters cleared — telling someone with 43
-          stored runs that they have none is both wrong and a dead end. */}
-      {!failed && page !== null && page.items.length === 0 && (
-        filtersActive ? (
-          <EmptyState
-            title="No analyses match these filters"
-            description={`Nothing recorded ${describeFilters(filters)}. Widen the range or clear the filters to see your full history.`}
-            action={
-              <button type="button" className="sys-btn" onClick={clearFilters}>
-                Clear filters
+          </div>
+        </StateBlock>
+      ) : page === null ? (
+        <Panel title="Analyses">
+          <TableSkeleton rows={3} columns={6} />
+        </Panel>
+      ) : page.items.length === 0 ? (
+        /* Two different nothings. A vault that is genuinely empty needs a
+           pointer to Research; a vault whose filters happen to exclude
+           everything needs the filters cleared — telling someone with 43
+           stored runs that they have none is both wrong and a dead end. */
+        <Panel title="Analyses">
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--d-2)' }}>
+            {filtersActive ? (
+              <>
+                <p className="sys-empty">
+                  No analyses match these filters. Nothing recorded {describeFilters(filters)}. Widen the
+                  range or clear the filters to see your full history.
+                </p>
+                <button type="button" className="sys-btn" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="sys-empty">
+                  No analyses yet. Open a company to run an analysis. Every finished run is saved here,
+                  with its full report and scorecard.
+                </p>
+                <Link href="/terminal/command" className="sys-btn">
+                  Find a company
+                </Link>
+              </>
+            )}
+          </div>
+        </Panel>
+      ) : (
+        <Panel
+          title="Analyses"
+          subtitle={`${page.total} analyses · page ${page.page} of ${totalPages}`}
+          flush
+          actions={
+            <>
+              <button
+                type="button"
+                className="sys-btn sys-btn--ghost sys-btn--xs"
+                disabled={page.page <= 1}
+                onClick={() => patchFilters({ page: page.page - 1 })}
+              >
+                Previous
               </button>
-            }
-          />
-        ) : (
-          <EmptyState
-            title="No analyses recorded yet"
-            description="Run an analysis on the Research tab — every completed run is stored here automatically, with its full report and scorecard."
-            action={
-              <Link href="/terminal/analyze" className="sys-btn sys-btn--go">
-                Go to Research
-                <span className="go-arrow" aria-hidden />
-              </Link>
-            }
-          />
-        )
-      )}
-
-      {!failed && page !== null && page.items.length > 0 && (
-        <>
-          <p className="u-meta">
-            Select two runs to compare which factors moved. Reports open exactly as generated.
-          </p>
-          <div className="panel" style={{ overflowX: 'auto' }}>
+              <button
+                type="button"
+                className="sys-btn sys-btn--ghost sys-btn--xs"
+                disabled={page.page >= totalPages}
+                onClick={() => patchFilters({ page: page.page + 1 })}
+              >
+                Next
+              </button>
+            </>
+          }
+        >
+          <div className="sys-scroll-x">
             <table className="sys-table" style={{ minWidth: 760 }}>
               <caption className="visually-hidden">Recorded analyses</caption>
               <thead>
@@ -363,9 +373,9 @@ function HistoryBrowser({ onOpen }: { onOpen: (mode: Mode) => void }) {
                   <th scope="col">When</th>
                   <th scope="col">Ticker</th>
                   <th scope="col">Company</th>
-                  <th scope="col">Verdict</th>
+                  <th scope="col">Signal</th>
                   <th scope="col" className="num">Confidence</th>
-                  <th scope="col" className="num">Composite</th>
+                  <th scope="col" className="num">Score</th>
                   <th scope="col"><span className="visually-hidden">Actions</span></th>
                 </tr>
               </thead>
@@ -377,19 +387,20 @@ function HistoryBrowser({ onOpen }: { onOpen: (mode: Mode) => void }) {
                           <th scope="rowgroup" colSpan={8}>
                             {/* The group header is the one row in the archive
                                 that names a company rather than a run, so it
-                                carries the company's mark at the size a
-                                heading warrants. */}
-                            <CompanyMark ticker={group.ticker} size={20} />
-                            <span className="mono">{group.ticker}</span>
-                            <span className="u-note">
-                              {group.runs.length} run{group.runs.length === 1 ? '' : 's'}
-                              {group.runs.length > 1 && (() => {
-                                // Only worth saying when it actually moved.
-                                const verdicts = new Set(group.runs.map((r) => r.verdict))
-                                return verdicts.size > 1
-                                  ? ` · verdict changed (${[...verdicts].join(' → ')})`
-                                  : ` · ${[...verdicts][0]} throughout`
-                              })()}
+                                carries the company's mark. */}
+                            <span className="vault-group__line">
+                              <CompanyMark ticker={group.ticker} size={20} />
+                              <span className="mono">{group.ticker}</span>
+                              <span className="u-note">
+                                {group.runs.length} run{group.runs.length === 1 ? '' : 's'}
+                                {group.runs.length > 1 && (() => {
+                                  // Only worth saying when it actually moved.
+                                  const verdicts = new Set(group.runs.map((r) => r.verdict))
+                                  return verdicts.size > 1
+                                    ? ` · signal changed (${[...verdicts].join(' → ')})`
+                                    : ` · ${[...verdicts][0]} throughout`
+                                })()}
+                              </span>
                             </span>
                           </th>
                         </tr>
@@ -418,32 +429,9 @@ function HistoryBrowser({ onOpen }: { onOpen: (mode: Mode) => void }) {
               </tbody>
             </table>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span className="num" style={{ fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>
-              {page.total} analyses · page {page.page} of {totalPages}
-            </span>
-            <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-              <button
-                type="button"
-                className="sys-btn sys-btn--ghost"
-                disabled={page.page <= 1}
-                onClick={() => patchFilters({ page: page.page - 1 })}
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                className="sys-btn sys-btn--ghost"
-                disabled={page.page >= totalPages}
-                onClick={() => patchFilters({ page: page.page + 1 })}
-              >
-                Next
-              </button>
-            </span>
-          </div>
-        </>
+        </Panel>
       )}
-    </div>
+    </>
   )
 }
 
@@ -475,7 +463,7 @@ function HistoryRow({
       <td className="mono" style={{ fontWeight: 600 }}><span className="u-row" style={{ gap: 8, flexWrap: 'nowrap' }}><CompanyMark ticker={item.ticker} size={20} />{item.ticker}</span></td>
       <td style={{ fontSize: 'var(--t-body)', color: 'var(--ink-muted)' }}>{item.company_name ?? '—'}</td>
       <td>
-        <Badge tone={verdictBadgeTone(item.verdict)}>{item.verdict}</Badge>
+        <SignalWord signal={item.verdict} />
       </td>
       <td className="num">
         {item.confidence !== null ? item.confidence : '—'}
@@ -505,18 +493,17 @@ function HistoryRow({
               window.setTimeout(() => setConfirming(false), 500)
             })
           }}
-          style={{ color: bookmarked ? 'var(--accent)' : undefined }}
         >
-          {bookmarked ? '★' : '☆'}
+          {bookmarked ? 'Saved' : 'Save'}
         </button>
         <ConfirmButton
-          className="sys-btn sys-btn--ghost sys-btn--xs reveal"
+          className="sys-btn sys-btn--ghost sys-btn--xs"
           description={`Delete ${item.ticker} run from ${fmtDate(item.created_at)}`}
           confirmLabel="Delete?"
           onConfirm={() => deleteHistory(item.id)}
           onDone={onDeleted}
         >
-          ✕
+          Delete
         </ConfirmButton>
       </td>
     </tr>
@@ -550,137 +537,149 @@ function SavedBrowser({ onOpen }: { onOpen: (mode: Mode) => void }) {
 
   if (failed) {
     return (
-      <EmptyState
-        title="Saved reports couldn't be loaded"
-        description="The persistence service didn't respond — your bookmarks are safe on the server."
-        action={
+      <StateBlock
+        state="unavailable"
+        title="Saved reports could not be loaded"
+        detail="Your bookmarks are safe on the server. Try again in a moment."
+      >
+        <div>
           <button type="button" className="sys-btn" onClick={() => setReloadKey((k) => k + 1)}>
             Try again
           </button>
-        }
-      />
+        </div>
+      </StateBlock>
     )
   }
-  if (saved === null) return <Skeleton height={160} />
+  if (saved === null) {
+    return (
+      <Panel title="Saved reports">
+        <TableSkeleton rows={3} columns={4} />
+      </Panel>
+    )
+  }
   if (saved.length === 0) {
     return (
-      <EmptyState
-        title="No saved reports yet"
-        description="Bookmark an analysis with the ☆ button — on a fresh run, or on any row under All analyses — and it will be pinned here with room for your own notes."
-        action={
+      <Panel title="Saved reports">
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--d-2)' }}>
+          <p className="sys-empty">
+            No saved reports yet. Press Save on any row under All analyses to keep a run here, with
+            room for your own notes.
+          </p>
           <button type="button" className="sys-btn" onClick={() => onOpen({ view: 'history' })}>
             Browse all analyses
           </button>
-        }
-      />
+        </div>
+      </Panel>
     )
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {saved.map((report) => {
-        const isEditing = editing?.id === report.id
-        return (
-          <article key={report.id} className="panel panel--pad">
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-              {report.analysis && (
-                <>
-                  <span className="mono" style={{ fontWeight: 600 }}>{report.analysis.ticker}</span>
-                  <Badge tone={verdictBadgeTone(report.analysis.verdict)}>{report.analysis.verdict}</Badge>
-                </>
-              )}
-              <span style={{ fontSize: 'var(--t-body-lg)', fontWeight: 600 }}>
-                {report.custom_title ?? report.analysis?.company_name ?? 'Saved analysis'}
-              </span>
-              <span className="num" style={{ marginLeft: 'auto', fontSize: 'var(--t-meta)', color: 'var(--ink-faint)' }}>
-                saved {timeAgo(report.saved_at)}
-              </span>
-            </div>
-
-            {isEditing ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-                <label htmlFor={`title-${report.id}`} className="visually-hidden">Custom title</label>
-                <input
-                  id={`title-${report.id}`}
-                  className="sys-input sys-input--block"
-                  style={{ maxWidth: 420 }}
-                  placeholder="Custom title…"
-                  value={editing.title}
-                  onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                />
-                <label htmlFor={`notes-${report.id}`} className="visually-hidden">Notes</label>
-                <textarea
-                  id={`notes-${report.id}`}
-                  className="sys-input sys-input--block"
-                  style={{ height: 88, fontSize: 'var(--t-body)', padding: '8px 12px', resize: 'vertical' }}
-                  placeholder="Your notes on this analysis…"
-                  value={editing.notes}
-                  onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
-                />
-                <span style={{ display: 'flex', gap: 6 }}>
-                  <button
-                    type="button"
-                    className="sys-btn sys-btn--accent"
-                    onClick={() => {
-                      void updateSavedReport(report.id, {
-                        custom_title: editing.title,
-                        notes: editing.notes,
-                      }).then((updated) => {
-                        if (updated) {
-                          setSaved((rows) => rows?.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)) ?? null)
-                        }
-                        setEditing(null)
-                      })
-                    }}
-                  >
-                    Save notes
-                  </button>
-                  <button type="button" className="sys-btn sys-btn--ghost" onClick={() => setEditing(null)}>
-                    Cancel
-                  </button>
+    <Panel title="Saved reports" subtitle={`${saved.length} kept`}>
+      <ul className="vault-saved">
+        {saved.map((report) => {
+          const isEditing = editing?.id === report.id
+          return (
+            <li key={report.id} className="vault-saved__item">
+              <div className="vault-saved__head">
+                {report.analysis && (
+                  <>
+                    <span className="mono" style={{ fontWeight: 600 }}>{report.analysis.ticker}</span>
+                    <SignalWord signal={report.analysis.verdict} />
+                  </>
+                )}
+                <span style={{ fontWeight: 600 }}>
+                  {report.custom_title ?? report.analysis?.company_name ?? 'Saved analysis'}
+                </span>
+                <span className="sys-meta num" style={{ marginLeft: 'auto' }}>
+                  Saved {timeAgo(report.saved_at)}
                 </span>
               </div>
-            ) : (
-              report.notes && (
-                <p style={{ fontSize: 'var(--t-body)', color: 'var(--ink-muted)', lineHeight: 1.6, marginTop: 10, maxWidth: '78ch', whiteSpace: 'pre-wrap' }}>
-                  {report.notes}
-                </p>
-              )
-            )}
 
-            {!isEditing && (
-              <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
-                <button
-                  type="button"
-                  className="sys-btn"
-                  onClick={() => onOpen({ view: 'detail', id: report.analysis_history_id })}
-                >
-                  Open report
-                </button>
-                <button
-                  type="button"
-                  className="sys-btn sys-btn--ghost"
-                  onClick={() =>
-                    setEditing({ id: report.id, title: report.custom_title ?? '', notes: report.notes ?? '' })
-                  }
-                >
-                  Edit notes
-                </button>
-                <ConfirmButton
-                  className="sys-btn sys-btn--ghost"
-                  description={`Remove saved report ${report.custom_title ?? report.analysis?.ticker ?? ''}`.trim()}
-                  confirmLabel="Remove?"
-                  onConfirm={() => deleteSavedReport(report.id)}
-                  onDone={() => setSaved((rows) => rows?.filter((r) => r.id !== report.id) ?? null)}
-                >
-                  Remove
-                </ConfirmButton>
-              </div>
-            )}
-          </article>
-        )
-      })}
-    </div>
+              {isEditing ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-2)' }}>
+                  <label htmlFor={`title-${report.id}`} className="visually-hidden">Custom title</label>
+                  <input
+                    id={`title-${report.id}`}
+                    className="sys-input sys-input--block"
+                    style={{ maxWidth: 420 }}
+                    placeholder="Custom title…"
+                    value={editing.title}
+                    onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+                  />
+                  <label htmlFor={`notes-${report.id}`} className="visually-hidden">Notes</label>
+                  <textarea
+                    id={`notes-${report.id}`}
+                    className="sys-input sys-input--block"
+                    style={{ height: 88, padding: '6px 8px', resize: 'vertical' }}
+                    placeholder="Your notes on this analysis…"
+                    value={editing.notes}
+                    onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
+                  />
+                  <span style={{ display: 'flex', gap: 'var(--d-1)' }}>
+                    <button
+                      type="button"
+                      className="sys-btn sys-btn--primary"
+                      onClick={() => {
+                        void updateSavedReport(report.id, {
+                          custom_title: editing.title,
+                          notes: editing.notes,
+                        }).then((updated) => {
+                          if (updated) {
+                            setSaved((rows) => rows?.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)) ?? null)
+                          }
+                          setEditing(null)
+                        })
+                      }}
+                    >
+                      Save notes
+                    </button>
+                    <button type="button" className="sys-btn sys-btn--ghost" onClick={() => setEditing(null)}>
+                      Cancel
+                    </button>
+                  </span>
+                </div>
+              ) : (
+                report.notes && (
+                  <p className="sys-empty" style={{ whiteSpace: 'pre-wrap' }}>
+                    {report.notes}
+                  </p>
+                )
+              )}
+
+              {!isEditing && (
+                <div style={{ display: 'flex', gap: 'var(--d-1)' }}>
+                  <button
+                    type="button"
+                    className="sys-btn sys-btn--xs"
+                    onClick={() => onOpen({ view: 'detail', id: report.analysis_history_id })}
+                  >
+                    Open report
+                  </button>
+                  <button
+                    type="button"
+                    className="sys-btn sys-btn--ghost sys-btn--xs"
+                    onClick={() =>
+                      setEditing({ id: report.id, title: report.custom_title ?? '', notes: report.notes ?? '' })
+                    }
+                  >
+                    Edit notes
+                  </button>
+                  <ConfirmButton
+                    className="sys-btn sys-btn--ghost sys-btn--xs"
+                    description={`Remove saved report ${report.custom_title ?? report.analysis?.ticker ?? ''}`.trim()}
+                    confirmLabel="Remove?"
+                    onConfirm={() => deleteSavedReport(report.id)}
+                    onDone={() => setSaved((rows) => rows?.filter((r) => r.id !== report.id) ?? null)}
+                  >
+                    Remove
+                  </ConfirmButton>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </Panel>
   )
 }
 
@@ -708,43 +707,42 @@ function DetailView({ id, onBack }: { id: string; onBack: () => void }) {
   }, [id])
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button type="button" className="sys-btn" onClick={onBack}>
+    <>
+      <Toolbar>
+        <button type="button" className="sys-btn sys-btn--ghost" onClick={onBack}>
           ← Back to Research log
         </button>
         {meta && (
-          <span className="num" style={{ fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>
-            as generated {fmtDate(meta.created_at)} · {timeAgo(meta.created_at)}
+          <span className="sys-meta num">
+            As generated {fmtDate(meta.created_at)} · {timeAgo(meta.created_at)}
           </span>
         )}
-      </div>
+      </Toolbar>
 
       {failed && (
-        <EmptyState
-          title="This analysis couldn't be opened"
-          description="The stored report didn't load — it may have been deleted, or the service is briefly unavailable."
-          action={
+        <StateBlock
+          state="unavailable"
+          title="This analysis could not be opened"
+          detail="It may have been deleted, or the server did not answer. Try again in a moment."
+        >
+          <div>
             <button type="button" className="sys-btn" onClick={onBack}>
               Back to Research log
             </button>
-          }
-        />
+          </div>
+        </StateBlock>
       )}
       {!failed && analysis === null && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-busy="true">
-          <Skeleton height={148} />
-          <Skeleton height={330} />
-        </div>
+        <StateBlock state="waking" title="Opening the saved report" />
       )}
       {analysis !== null && (
-        <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <>
           <CompanyBand analysis={{ ...analysis, historyId: null }} />
           <AiPanel analysis={analysis} />
           <QuantPanel analysis={analysis} />
-        </div>
+        </>
       )}
-    </div>
+    </>
   )
 }
 
@@ -794,62 +792,54 @@ function CompareView({ a, b, onBack }: { a: string; b: string; onBack: () => voi
     : 1
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button type="button" className="sys-btn" onClick={onBack}>
+    <>
+      <Toolbar>
+        <button type="button" className="sys-btn sys-btn--ghost" onClick={onBack}>
           ← Back to Research log
         </button>
-        <h3 className="h-panel">Run comparison</h3>
-      </div>
+        <span className="sys-meta sys-meta--strong">Run comparison</span>
+        {result !== null && !result.same_ticker && <Badge tone="warn">Two different companies</Badge>}
+      </Toolbar>
 
       {failed && (
-        <EmptyState
-          title="These runs couldn't be compared"
-          description="One of the analyses may have been deleted, or the service is briefly unavailable."
-          action={
+        <StateBlock
+          state="unavailable"
+          title="These runs could not be compared"
+          detail="One of them may have been deleted, or the server did not answer. Try again in a moment."
+        >
+          <div>
             <button type="button" className="sys-btn" onClick={onBack}>
               Back to Research log
             </button>
-          }
-        />
+          </div>
+        </StateBlock>
       )}
-      {!failed && result === null && <Skeleton height={320} />}
+      {!failed && result === null && <StateBlock state="waking" title="Comparing the two runs" />}
 
       {result !== null && (
-        <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {!result.same_ticker && (
-            <div style={{ alignSelf: 'flex-start' }}>
-              <Badge tone="warn">Different tickers — deltas compare two separate names</Badge>
-            </div>
-          )}
-
-          {/* Verdict + confidence movement */}
-          <section aria-label="Verdict change" className="panel panel--pad">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'clamp(20px, 5vw, 64px)' }}>
+        <>
+          <Panel title="Signal change">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--d-3) var(--d-6)' }}>
               {[result.before, result.after].map((run, index) => (
                 <div key={run.id}>
-                  <p className="sys-label" style={{ marginBottom: 8 }}>
+                  <p className="sys-label" style={{ margin: '0 0 var(--d-1)' }}>
                     {index === 0 ? 'Before' : 'After'} · {fmtDate(run.created_at)}
                   </p>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--d-2)', flexWrap: 'wrap' }}>
                     <span className="mono" style={{ fontWeight: 600 }}>{run.ticker}</span>
-                    <Badge tone={verdictBadgeTone(run.verdict)}>{run.verdict}</Badge>
-                    <span className="num" style={{ fontSize: 'var(--t-body-lg)', fontWeight: 600 }}>
-                      {run.confidence !== null ? run.confidence : '—'}
-                    </span>
- <span className="num u-note">
-                      {run.composite_score !== null
-                        ? `composite ${fmtSigned(run.composite_score, 3)}`
-                        : ''}
+                    <SignalWord signal={run.verdict} />
+                    <span className="sys-meta num">
+                      confidence {run.confidence !== null ? run.confidence : '—'}
+                      {run.composite_score !== null ? ` · score ${fmtSigned(run.composite_score, 3)}` : ''}
                     </span>
                   </div>
                 </div>
               ))}
             </div>
-            <p style={{ fontSize: 'var(--t-body)', color: 'var(--ink-muted)', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--rule)' }}>
+            <p className="sys-empty hairline-top" style={{ marginTop: 'var(--d-3)', paddingTop: 'var(--d-3)' }}>
               {result.before.verdict === result.after.verdict
-                ? `The verdict held at ${result.after.verdict}`
-                : `The verdict moved ${result.before.verdict} → ${result.after.verdict}`}
+                ? `The signal held at ${result.after.verdict}`
+                : `The signal moved from ${result.before.verdict} to ${result.after.verdict}`}
               {result.before.confidence !== null && result.after.confidence !== null && (
                 <> · confidence {result.before.confidence} → {result.after.confidence} of 100</>
               )}
@@ -857,17 +847,15 @@ function CompareView({ a, b, onBack }: { a: string; b: string; onBack: () => voi
                 <> · risk {result.risk.level_before.toLowerCase()} → {result.risk.level_after.toLowerCase()}</>
               )}
             </p>
-          </section>
+          </Panel>
 
-          {/* Family deltas */}
-          <section aria-label="Factor family deltas" className="panel panel--pad">
-            <h4 className="h-panel" style={{ marginBottom: 4 }}>What moved</h4>
-            <p style={{ fontSize: 'var(--t-small)', color: 'var(--ink-faint)', marginBottom: 14 }}>
-              Contribution change per signal family, computed by the engine from both stored scorecards.
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <Panel
+            title="What moved"
+            subtitle="How much each family's part of the score changed, from both saved scorecards"
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-2)' }}>
               {result.families.map((family) => (
-                <div key={family.family} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <div key={family.family} style={{ display: 'flex', alignItems: 'center', gap: 'var(--d-3)', flexWrap: 'wrap' }}>
                   <span style={{ width: 96, flexShrink: 0, fontSize: 'var(--t-small)', fontWeight: family.changed ? 600 : 400, color: family.changed ? 'var(--ink)' : 'var(--ink-muted)' }}>
                     {family.label}
                   </span>
@@ -881,9 +869,9 @@ function CompareView({ a, b, onBack }: { a: string; b: string; onBack: () => voi
                 </div>
               ))}
               {/* Macro + risk rows use the same layout */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', paddingTop: 8, borderTop: '1px solid var(--rule)' }}>
+              <div className="hairline-top" style={{ display: 'flex', alignItems: 'center', gap: 'var(--d-3)', flexWrap: 'wrap', paddingTop: 'var(--d-2)' }}>
                 <span style={{ width: 96, flexShrink: 0, fontSize: 'var(--t-small)', color: 'var(--ink-muted)' }}>Macro (SRM)</span>
- <span className="num u-note">
+                <span className="num u-note">
                   {result.macro.srm_before ?? '—'} → {result.macro.srm_after ?? '—'}
                   {result.macro.srm_delta !== null && (
                     <span style={{ color: result.macro.srm_delta > 0 ? 'var(--e-warn)' : 'var(--ink-muted)' }}>
@@ -891,18 +879,16 @@ function CompareView({ a, b, onBack }: { a: string; b: string; onBack: () => voi
                     </span>
                   )}
                 </span>
-                <span style={{ width: 96, flexShrink: 0, fontSize: 'var(--t-small)', color: 'var(--ink-muted)', marginLeft: 24 }}>Risk score</span>
- <span className="num u-note">
+                <span style={{ width: 96, flexShrink: 0, fontSize: 'var(--t-small)', color: 'var(--ink-muted)', marginLeft: 'var(--d-4)' }}>Risk score</span>
+                <span className="num u-note">
                   {result.risk.score_before ?? '—'} → {result.risk.score_after ?? '—'}
                 </span>
               </div>
             </div>
-          </section>
+          </Panel>
 
-          {/* Per-factor table */}
-          <section aria-label="Per-factor deltas" className="panel panel--pad">
-            <h4 className="h-panel" style={{ marginBottom: 12 }}>Factor detail</h4>
-            <div style={{ overflowX: 'auto' }}>
+          <Panel title="Factor detail" flush>
+            <div className="sys-scroll-x">
               <table className="sys-table" style={{ minWidth: 520 }}>
                 <thead>
                   <tr>
@@ -910,7 +896,7 @@ function CompareView({ a, b, onBack }: { a: string; b: string; onBack: () => voi
                     <th scope="col">Family</th>
                     <th scope="col" className="num">Before</th>
                     <th scope="col" className="num">After</th>
-                    <th scope="col" className="num">Δ</th>
+                    <th scope="col" className="num">Change</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -924,7 +910,7 @@ function CompareView({ a, b, onBack }: { a: string; b: string; onBack: () => voi
                       <td className="num">
                         {factor.after !== null ? factor.after.toFixed(3) : '—'}
                       </td>
-                      <td className="num" style={{ textAlign: 'right', fontWeight: 600, color: !factor.changed ? 'var(--ink-faint)' : factor.delta >= 0 ? 'var(--e-pos)' : 'var(--e-neg)' }}>
+                      <td className="num" style={{ fontWeight: 600, color: !factor.changed ? 'var(--ink-faint)' : factor.delta >= 0 ? 'var(--e-pos)' : 'var(--e-neg)' }}>
                         {fmtSigned(factor.delta, 3)}
                       </td>
                     </tr>
@@ -932,9 +918,9 @@ function CompareView({ a, b, onBack }: { a: string; b: string; onBack: () => voi
                 </tbody>
               </table>
             </div>
-          </section>
-        </div>
+          </Panel>
+        </>
       )}
-    </div>
+    </>
   )
 }

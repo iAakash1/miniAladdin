@@ -1,14 +1,14 @@
 'use client'
 
 /**
- * Top Ranked Ideas.
+ * Top ranked ideas.
  *
  * Nothing here is a list of favourites. The component asks the backend for the
  * current overall ranking and renders whatever comes back; if the ranking
- * changes, these cards change, and if nothing clears the eligibility policy
+ * changes, these rows change, and if nothing clears the eligibility policy
  * this renders an empty state rather than relaxing anything to fill the slots.
  *
- * Every card carries the qualifiers beside the signal — risk, confidence, data
+ * Every row carries the qualifiers beside the signal — risk, confidence, data
  * coverage — because a signal shown on its own is the one presentation of this
  * data that reads as a recommendation.
  */
@@ -20,10 +20,12 @@ import { readerError } from '@/lib/failure'
 import { factorReason } from '@/lib/history'
 import { emptySnapshot, subscribeSymbols, toggleWatch, watchSnapshot } from '@/lib/symbols'
 
-import { EmptyLine, Panel, Prose, StateBlock } from '@/components/system'
+import { Panel, Prose, StateBlock } from '@/components/system'
+import { SignalWord } from '@/components/ui/DataMarks'
+import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import { DISCLAIMER } from '@/lib/beginner'
 import {
-  type ExploreRow, type RecommendationsResponse, fetchRecommendations, freshness, signalTone,
+  type ExploreRow, type RecommendationsResponse, fetchRecommendations, freshness,
 } from '@/lib/explore'
 
 const dash = '—'
@@ -39,12 +41,12 @@ function WatchToggle({ symbol }: { symbol: string }) {
   return (
     <button
       type="button"
-      className="bg__watch"
+      className="sys-btn sys-btn--xs"
       aria-pressed={watched}
       aria-label={watched ? `Remove ${symbol} from watchlist` : `Add ${symbol} to watchlist`}
       onClick={() => toggleWatch(symbol)}
     >
-      {watched ? '★ Watching' : '☆ Watch'}
+      {watched ? 'Watching' : 'Watch'}
     </button>
   )
 }
@@ -65,56 +67,34 @@ function compareHref(mode: Experience, symbol: string): string {
     : `/${mode}/compare?a=${encodeURIComponent(symbol)}`
 }
 
-function Card({ row, rank, mode }: { row: ExploreRow; rank: number; mode: Experience }) {
+/** One idea: who, the figures that qualify the signal, the signal, then why and what to do. */
+function IdeaRow({ row, mode }: { row: ExploreRow; mode: Experience }) {
+  const figures = [
+    `Rank score ${row.overall_rank?.toFixed(1) ?? dash}`,
+    `Confidence ${row.confidence ?? dash}/100`,
+    `Risk ${row.risk_level ? row.risk_level.toLowerCase() : dash}`,
+    `Data ${row.data_completeness === null ? dash : `${Math.round(row.data_completeness * 100)}%`}`,
+    `Performance ${row.performance_grade ?? dash}`,
+    `Price ${row.price === null ? dash : `$${row.price.toFixed(2)}`}`,
+  ]
   return (
-    <article className="bg__card">
-      <header className="bg__card-head">
-        <span className="bg__rank" role="img" aria-label={`Rank ${rank}`}>#{rank}</span>
-        <div>
-          <Link href={companyHref(mode, row.symbol)} className="bg__sym">
-            {row.symbol}
-          </Link>
-          <span className="bg__co">{row.company_name}</span>
-        </div>
-        <span className="bg__price">
-          {row.price === null ? dash : `$${row.price.toFixed(2)}`}
+    <li className="bg__row">
+      <CompanyIdentity symbol={row.symbol} name={row.company_name} size="sm" href={companyHref(mode, row.symbol)} />
+      <span className="bg__figs">{figures.join(' · ')}</span>
+      {/* Label plus tone, never tone alone — the verdict has to survive for
+          a reader who cannot distinguish the colours. */}
+      <span className="bg__sig">Signal <SignalWord signal={row.model_signal} /></span>
+      <span className="bg__sub">
+        <span>Strongest support: {factorReason(row.top_positive) ?? dash}</span>
+        <span>Main caution: {factorReason(row.top_caution) ?? dash}</span>
+        <span className="bg__acts">
+          <Link href={compareHref(mode, row.symbol)} className="sys-btn sys-btn--ghost sys-btn--xs">Compare</Link>
+          <WatchToggle symbol={row.symbol} />
+          <Link href={companyHref(mode, row.symbol, true)} className="sys-btn sys-btn--ghost sys-btn--xs">Paper trade</Link>
+          {row.price_as_of ? <span className="sys-meta">Priced {row.price_as_of}</span> : null}
         </span>
-      </header>
-
-      <div className="bg__signal-row">
-        {/* Label plus tone, never tone alone — the verdict has to survive for
-            a reader who cannot distinguish the colours. */}
-        <span className="xp__signal" data-tone={signalTone(row.model_signal)}>
-          {row.model_signal ?? dash}
-        </span>
-        <span className="bg__qual">Risk {row.risk_level ?? dash}</span>
-        <span className="bg__qual">Confidence {row.confidence ?? dash}/100</span>
-        <span className="bg__qual">
-          Data {row.data_completeness === null ? dash : `${Math.round(row.data_completeness * 100)}%`}
-        </span>
-        <span className="bg__qual">Overall {row.overall_rank?.toFixed(1) ?? dash}</span>
-        <span className="bg__qual">
-          Performance {row.performance_grade ?? dash}
-        </span>
-      </div>
-
-      <dl className="bg__why">
-        <dt>Strongest support</dt>
-        <dd>{factorReason(row.top_positive) ?? dash}</dd>
-        <dt>Main caution</dt>
-        <dd>{factorReason(row.top_caution) ?? dash}</dd>
-      </dl>
-
-      <footer className="bg__card-foot">
-        <Link href={companyHref(mode, row.symbol)} className="bg__action">
-          Analyze
-        </Link>
-        <Link href={compareHref(mode, row.symbol)} className="bg__action">Compare</Link>
-        <WatchToggle symbol={row.symbol} />
-        <Link href={companyHref(mode, row.symbol, true)} className="bg__action">Paper trade</Link>
-        {row.price_as_of ? <span className="bg__asof">Priced {row.price_as_of}</span> : null}
-      </footer>
-    </article>
+      </span>
+    </li>
   )
 }
 
@@ -146,34 +126,34 @@ export default function TopIdeas({
 
   return (
     <Panel
-      title="Top Ranked Ideas"
-      subtitle="highest scoring under the quantitative model"
+      title="Top ranked ideas"
+      subtitle="Highest scoring under the quantitative model"
     >
       <Prose>{DISCLAIMER}</Prose>
 
       {loading ? (
-        <StateBlock state="waking" title="Ranking the universe" detail="cached snapshot" />
+        <StateBlock state="waking" title="Ranking the universe" detail="From the latest saved ranking" />
       ) : error ? (
         <StateBlock state="unavailable" title="Rankings unavailable" detail={`${readerError(error)}.`} />
       ) : !data || data.results.length === 0 ? (
-        <EmptyLine label="No ideas today">
-          No security in the universe met the eligibility policy. That is the
-          honest answer — the list is not padded out when nothing qualifies.
-        </EmptyLine>
+        <p className="sys-empty">
+          No security in the universe met the eligibility policy today. The list
+          is not padded out when nothing qualifies.
+        </p>
       ) : (
         <>
           {data.stale ? (
             <StateBlock
               state="stale"
               title="These rankings are not current"
-              detail={data.stale_reason ?? 'the last refresh did not complete'}
+              detail={data.stale_reason ?? 'The last refresh did not complete'}
             />
           ) : null}
-          <div className="bg__cards">
-            {data.results.map((row, i) => (
-              <Card key={row.symbol} row={row} rank={i + 1} mode={mode} />
+          <ol className="bg__rows">
+            {data.results.map((row) => (
+              <IdeaRow key={row.symbol} row={row} mode={mode} />
             ))}
-          </div>
+          </ol>
           <Prose>
             Ranked {data.eligible_count} of {data.evaluated_count} securities
             {freshness(data.generated_at) ? ` · updated ${freshness(data.generated_at)}` : ''}

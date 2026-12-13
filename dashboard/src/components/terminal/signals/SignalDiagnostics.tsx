@@ -25,6 +25,7 @@ import { Grid, Panel, Prose, Section, StateBlock, Status, Strip, Value } from '@
 import { ChartSkeleton, StripSkeleton } from '@/components/system/composition'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
+import { yesNo } from '@/lib/format'
 import { readResource } from '@/lib/resource'
 
 interface Fold {
@@ -74,7 +75,9 @@ interface Payload {
   label_geometry?: Geometry
   ic_by_date?: { date: string; ic: number }[]
   note?: string
-  detail?: string
+  /** A refusal carries its reason here; its detail can be a record, not text. */
+  message?: string
+  detail?: string | Record<string, unknown>
 }
 
 export default function SignalDiagnostics({ experiment, model }: { experiment: string; model: string }) {
@@ -125,7 +128,11 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
     )
   }
   if (data.status !== 'ok' || !data.folds?.length) {
-    return <Panel title="Diagnostics" state="unavailable"><StateBlock state="unavailable" title="No fold results are recorded" detail={data.detail ?? data.note} /></Panel>
+    // Only text is shown as the reason. A refusal's detail can be a record
+    // (the experiment and target it was asked for), which is not a sentence.
+    const why = [data.message, typeof data.detail === 'string' ? data.detail : undefined, data.note]
+      .find((v): v is string => typeof v === 'string' && v.length > 0)
+    return <Panel title="Diagnostics" state="unavailable"><StateBlock state="unavailable" title="No fold results are recorded" detail={why} /></Panel>
   }
 
   const g: Geometry = data.label_geometry ?? {}
@@ -159,7 +166,7 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
       >
         <div style={{ display: 'grid', gap: 'var(--d-4)', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.2fr)' }}>
           <Section title="Interval">
-            <table className="sys-table sys-table--compact">
+            <table className="sys-table">
               <tbody>
                 <tr><td>Point estimate</td><td className="num"><Value value={p.point ?? null} digits={5} signed tone /></td></tr>
                 <tr><td>Lower</td><td className="num"><Value value={p.lower ?? null} digits={5} signed /></td></tr>
@@ -172,7 +179,7 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
                   <td className="num">
                     {p.excludes_zero === null || p.excludes_zero === undefined
                       ? <span className="sys-null">—</span>
-                      : <Status state={p.excludes_zero ? 'candidate' : 'blocked'} label={String(p.excludes_zero)} />}
+                      : <Status state={p.excludes_zero ? 'candidate' : 'blocked'} label={yesNo(p.excludes_zero)} />}
                   </td>
                 </tr>
               </tbody>
@@ -197,7 +204,7 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
         title="Information coefficient through time"
         subtitle={`${ic.length} dated observations`}
         actions={
-          <button className="sys-btn" aria-pressed={smooth} onClick={() => setSmooth((v) => !v)}>
+          <button type="button" className="sys-btn sys-btn--xs" aria-pressed={smooth} onClick={() => setSmooth((v) => !v)}>
             Block mean
           </button>
         }
@@ -231,11 +238,11 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
           />
         </Panel>
 
-        <Panel title="Fold by fold" subtitle={signFlips ? `${signFlips} sign changes between adjacent folds` : 'no sign changes'}>
+        <Panel title="Fold by fold" subtitle={signFlips ? `${signFlips} sign changes between adjacent folds` : 'No sign changes'}>
           <BarRows
             unit="mean IC per fold"
             rows={folds.map((f) => ({
-              label: `fold ${f.fold}`,
+              label: `Fold ${f.fold}`,
               value: f.mean_ic,
               note: `${f.start} → ${f.end}, ${f.dates} dates`,
             }))}
@@ -250,7 +257,7 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
       <Panel title="Folds" subtitle={`${folds.length} expanding windows`} flush>
         <DataTable
           columns={foldColumns} rows={folds} rowKey={(f) => String(f.fold)}
-          density="compact" filterPlaceholder="Filter folds"
+          density="normal" filterPlaceholder="Filter folds"
           initialSort={{ key: 'fold', direction: 'asc' }}
         />
       </Panel>

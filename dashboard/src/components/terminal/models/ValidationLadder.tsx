@@ -18,6 +18,7 @@ import { Panel, Prose, StateBlock, Status, type ResearchState } from '@/componen
 import { TableSkeleton } from '@/components/system/composition'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
+import { researchLabel } from '@/lib/researchLabels'
 
 interface Entry {
   key: string
@@ -65,7 +66,7 @@ export default function ValidationLadder() {
   const retired = entries.filter((e) => e.status === 'retired').length
   const highest = [...rungs].reverse().find((r) => r.at.length)
 
-  if (error) return <Panel title="Ladder" state="unavailable"><StateBlock state="unavailable" title="The registry could not be read" detail={`${readerError(error)}.`} /></Panel>
+  if (error) return <Panel title="Validation ladder" state="unavailable"><StateBlock state="unavailable" title="The registry could not be read" detail={`${readerError(error)}.`} /></Panel>
   if (!registry) {
     return <Panel title="Validation ladder" state="waking" flush><TableSkeleton rows={4} columns={3} /></Panel>
   }
@@ -74,7 +75,7 @@ export default function ValidationLadder() {
     <>
       <Panel
         title="Validation ladder"
-        subtitle={highest ? `nothing has climbed past ${highest.label.toLowerCase()}` : undefined}
+        subtitle={highest ? `Nothing has climbed past ${highest.label.toLowerCase()}` : undefined}
         state={rungs[3].at.length ? 'production' : 'blocked'}
         flush
       >
@@ -110,7 +111,7 @@ export default function ValidationLadder() {
 
                   {rung.requirements.length ? (
                     <ul style={{ margin: 'var(--d-2) 0 0', paddingLeft: 'var(--d-4)', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
-                      {rung.requirements.map((r) => <li key={r}>{r}</li>)}
+                      {rung.requirements.map((r) => <li key={r} title={r}>{researchLabel(r)}</li>)}
                     </ul>
                   ) : null}
 
@@ -119,9 +120,9 @@ export default function ValidationLadder() {
                       <div className="sys-label" style={{ marginBottom: 'var(--d-1)' }}>
                         Eligible but not there
                       </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--d-1)' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--d-1) var(--d-3)' }}>
                         {rung.eligible.slice(0, 12).map((e) => (
-                          <span key={e.key} className="sys-btn" style={{ cursor: 'default' }} title={`${e.model_id} · ${e.label}`}>
+                          <span key={e.key} className="sys-meta sys-meta--strong sys-mono" title={`${e.model_id} · ${e.label}`}>
                             {e.model_id.length > 22 ? `${e.model_id.slice(0, 21)}…` : e.model_id}
                           </span>
                         ))}

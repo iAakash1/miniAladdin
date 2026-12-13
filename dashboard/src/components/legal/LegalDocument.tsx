@@ -24,8 +24,8 @@ export default function LegalDocument({
   related: { href: string; label: string }
 }) {
   return (
-    <div className="container legal">
-      <header className="legal__head">
+    <div className="lp-container site-page">
+      <header className="site-page__head">
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="h-section">{title}</h1>
         <p className="legal__meta">

@@ -15,12 +15,7 @@ export default function AdminPage() {
   return (
     <Workbench
       title="Operations"
-      subtitle="deployment posture"
-      rail={[
-        { label: 'Diagnostics', state: 'live', detail: 'operator only' },
-        { label: 'Evidence', state: 'live', detail: 'claim-level audit' },
-        { label: 'Agent runs', state: 'live', detail: 'real graph traces' },
-      ]}
+      subtitle="Whether this deployment has what it needs to do its job"
       context={
         <>
           <Panel title="What this answers">

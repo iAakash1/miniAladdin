@@ -14,7 +14,7 @@ export default async function BeginnerComparePage({
   const a = (params.a ?? '').toUpperCase()
   const b = (params.b ?? '').toUpperCase()
   return (
-    <SimpleShell title="Compare" subtitle={a && b ? `${a} against ${b}` : 'company against company'}>
+    <SimpleShell title="Compare" subtitle={a && b ? `${a} against ${b}, measure by measure` : 'Two companies, side by side'}>
       <ExperienceCompare a={a} b={b} mode="beginner" />
     </SimpleShell>
   )

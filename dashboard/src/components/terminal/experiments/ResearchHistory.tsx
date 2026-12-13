@@ -33,6 +33,9 @@ export interface HistoryPayload {
   holdout: { window: string; state: string; note: string }
 }
 
+/** Long text in a table cell stays on one line; the full text is its title. */
+const CLIP = { display: 'block', maxWidth: '72ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+
 /** The label a reader sees for a row's run state. Not-run studies are never dressed as results. */
 export function runStateLabel(status: HistoryRow['status']): string {
   if (status === 'COMPLETE') return 'complete'
@@ -62,9 +65,16 @@ export default function ResearchHistory() {
       key: 'result', header: 'Recorded result', width: '20%', sort: (r) => r.result, text: (r) => r.result,
       render: (r) => (r.status === 'COMPLETE'
         ? <Status state={r.negative_or_inconclusive ? 'blocked' : 'recorded'} label={r.result} />
-        : <span className="sys-null" title="no result exists">—</span>),
+        : <span className="sys-null" title="No result exists">—</span>),
     },
-    { key: 'summary', header: 'What it found', text: (r) => `${r.title} ${r.summary} ${r.caveat ?? ''}`, render: (r) => <span className="sys-meta">{r.title}. {r.summary}{r.caveat ? ` Caveat: ${r.caveat}.` : ''}</span> },
+    {
+      key: 'summary', header: 'What it found', text: (r) => `${r.title} ${r.summary} ${r.caveat ?? ''}`,
+      // One line per study: the finding is clipped here and read in full on hover.
+      render: (r) => {
+        const found = `${r.title}. ${r.summary}${r.caveat ? ` Caveat: ${r.caveat}.` : ''}`
+        return <span className="sys-meta" style={CLIP} title={found}>{found}</span>
+      },
+    },
     { key: 'holdout', header: 'Holdout', width: '10%', text: (r) => (r.holdout_touched ? 'spent' : 'untouched'), render: (r) => <span className="sys-meta sys-meta--strong">{r.holdout_touched ? 'spent' : 'untouched'}</span> },
   ], [])
 

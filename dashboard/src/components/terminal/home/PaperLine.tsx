@@ -1,20 +1,21 @@
 'use client'
 
 /**
- * The paper account, on one line, on the way in.
+ * The paper account, in one row, on the way in.
  *
  * Home's job is to say what matters now. A simulated account with three
- * positions matters; a rectangle apologising that no broker is configured
- * does not. So this is a line either way — the figures when there is an
- * account, one sentence when there is not.
+ * positions matters; a section apologising that no broker is configured, or
+ * that this account is not approved, does not. So the panel is shown only
+ * when there is an account to show: its equity, today's change and how many
+ * positions it holds.
  */
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { EmptyLine, Value } from '@/components/system'
+import { Panel, Value } from '@/components/system'
+import { Fact } from '@/components/terminal/home/MarketBand'
 import { fetchPaperAccess, fetchPaperAccount, fetchPaperPositions, fetchPaperStatus, money } from '@/lib/paper'
-import { ResourceError } from '@/lib/resource'
 
 interface Loaded {
   equity: number | null
@@ -22,13 +23,7 @@ interface Loaded {
   positions: number | null
 }
 
-type State =
-  | { s: 'reading' }
-  | { s: 'unconfigured'; reason: string | null }
-  | { s: 'signed-out' }
-  | { s: 'forbidden' }
-  | { s: 'ready'; d: Loaded }
-  | { s: 'unavailable'; reason: string }
+type State = { s: 'reading' } | { s: 'none' } | { s: 'ready'; d: Loaded }
 
 export default function PaperLine() {
   const [state, setState] = useState<State>({ s: 'reading' })
@@ -38,24 +33,14 @@ export default function PaperLine() {
     fetchPaperStatus()
       .then(async (status) => {
         if (!alive) return
+        // No broker on this server: there is nothing to report.
         if (!status.configured) {
-          setState({ s: 'unconfigured', reason: status.reason })
+          setState({ s: 'none' })
           return
         }
-        try {
-          await fetchPaperAccess()
-        } catch (error) {
-          if (!alive) return
-          if (error instanceof ResourceError && error.status === 401) {
-            setState({ s: 'signed-out' })
-            return
-          }
-          if (error instanceof ResourceError && error.status === 403) {
-            setState({ s: 'forbidden' })
-            return
-          }
-          throw error
-        }
+        // Signed out or not approved: the account is not this reader's to see,
+        // and the account itself is not asked for.
+        await fetchPaperAccess()
         const [acct, pos] = await Promise.all([fetchPaperAccount(), fetchPaperPositions()])
         if (!alive) return
         const equity = money(acct.account.equity)
@@ -72,55 +57,25 @@ export default function PaperLine() {
           },
         })
       })
-      .catch((e: Error) => {
-        if (!alive) return
-        setState({
-          s: 'unavailable',
-          reason: e instanceof ResourceError && e.status === 503
-            ? 'the paper account status is temporarily unavailable'
-            : 'the paper account could not be reached',
-        })
-      })
+      // The paper trading page says what went wrong; home only shows an
+      // account it could read.
+      .catch(() => { if (alive) setState({ s: 'none' }) })
     return () => { alive = false }
   }, [])
 
-  if (state.s === 'reading') return null
-
-  // No broker on this server: the line has nothing to report, so it is not shown.
-  if (state.s === 'unconfigured') return null
-
-  if (state.s === 'signed-out') {
-    return <EmptyLine label="Paper">Sign in to access the paper account.</EmptyLine>
-  }
-
-  if (state.s === 'forbidden') {
-    return (
-      <EmptyLine label="Paper">
-        This account is not an operator of the demonstration paper account.
-      </EmptyLine>
-    )
-  }
-
-  if (state.s === 'unavailable') {
-    return (
-      <EmptyLine label="Paper">
-        The broker could not be reached — {state.reason}. Your watchlist and
-        research are unaffected.
-      </EmptyLine>
-    )
-  }
+  if (state.s !== 'ready') return null
 
   return (
-    <section className="pline" aria-label="Paper account">
-      <h2 className="pline__k">Paper</h2>
-      <div className="pline__v">
-        <span className="pline__eq"><Value value={state.d.equity} kind="currency" /></span>
-        <span className="pline__d"><Value value={state.d.dayChange} kind="currency" signed tone /></span>
-        <span className="pline__n">
-          {state.d.positions} {state.d.positions === 1 ? 'position' : 'positions'}
-        </span>
-      </div>
-      <Link href="/terminal/paper" className="band__more">Open paper account</Link>
-    </section>
+    <Panel
+      title="Paper account"
+      actions={<Link href="/terminal/paper" className="sys-meta sys-meta--strong">Open paper trading →</Link>}
+      flush
+    >
+      <dl className="band__facts">
+        <Fact k="Equity"><Value value={state.d.equity} kind="currency" /></Fact>
+        <Fact k="Today's change" title="Change since yesterday's close"><Value value={state.d.dayChange} kind="currency" signed tone /></Fact>
+        <Fact k="Positions"><Value value={state.d.positions} kind="count" /></Fact>
+      </dl>
+    </Panel>
   )
 }

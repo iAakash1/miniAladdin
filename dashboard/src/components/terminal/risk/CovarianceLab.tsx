@@ -20,6 +20,7 @@ import { AvailabilityPanel, isAvailable } from '@/components/system/Availability
 import { Panel, Prose, Status, Strip, Value } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { researchLabel } from '@/lib/researchLabels'
 
 interface Row {
   estimator: string
@@ -69,7 +70,7 @@ export default function CovarianceLab() {
     {
       key: 'est', header: 'Estimator', width: '20%',
       sort: (r) => r.estimator, text: (r) => r.estimator,
-      render: (r) => <span className="sys-mono">{r.estimator}</span>,
+      render: (r) => <span title={r.estimator}>{researchLabel(r.estimator)}</span>,
     },
     {
       key: 'psd', header: 'PSD', width: '10%', sort: (r) => (r.positive_semi_definite ? 1 : 0),
@@ -132,7 +133,7 @@ export default function CovarianceLab() {
       <>
         <StripSkeleton items={6} />
         <Toolbar>
-        <ToolbarGroup label="trace">
+        <ToolbarGroup label="Trace">
           <Link href="/terminal/risk" className="sys-btn">Risk</Link>
           <Link href="/terminal/book" className="sys-btn">Book</Link>
           <Link href="/terminal/handbook" className="sys-btn">Handbook</Link>
@@ -141,7 +142,7 @@ export default function CovarianceLab() {
         <span className="sys-meta">the estimator is a choice, not a property of the book</span>
       </Toolbar>
 
-      <Panel title="Estimators" subtitle="estimating on the book's panel" state="waking" flush>
+      <Panel title="Estimators" subtitle="Estimating on the book's panel" state="waking" flush>
           <TableSkeleton rows={4} columns={8} />
         </Panel>
       </>
@@ -207,7 +208,7 @@ export default function CovarianceLab() {
             <tbody>
               {impossible.map((r) => (
                 <tr key={r.estimator}>
-                  <td style={{ fontFamily: 'var(--font-mono)' }}>{r.estimator}</td>
+                  <td title={r.estimator}>{researchLabel(r.estimator)}</td>
                   <td className="num sys-neg"><Value value={r.diversification_ratio} digits={4} /></td>
                   <td><span className="sys-meta sys-meta--strong">{r.impossible_reason}</span></td>
                 </tr>
@@ -217,7 +218,7 @@ export default function CovarianceLab() {
         </Panel>
       ) : null}
 
-      <Panel title="Estimators" subtitle="same panel, same weights" flush>
+      <Panel title="Estimators" subtitle="Same panel, same weights" flush>
         <DataTable
           columns={columns} rows={rows} rowKey={(r) => r.estimator}
           density="normal" selectedKey={selected ?? undefined}
@@ -228,7 +229,7 @@ export default function CovarianceLab() {
       </Panel>
 
       {chosen ? (
-        <Panel title="Estimator" subtitle={chosen.estimator} state={chosen.positive_semi_definite ? 'recorded' : 'blocked'}>
+        <Panel title="Estimator" subtitle={researchLabel(chosen.estimator)} state={chosen.positive_semi_definite ? 'recorded' : 'blocked'}>
           <table className="sys-table sys-table--compact">
             <tbody>
               <tr><td>Note</td><td style={{ whiteSpace: 'normal', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)' }}>{chosen.note ?? '—'}</td></tr>
@@ -245,7 +246,7 @@ export default function CovarianceLab() {
       {data.correlation ? (
         <Panel
           title="Correlation"
-          subtitle={`${data.correlation.estimator} · ${data.correlation.complete_rows} complete rows`}
+          subtitle={`${researchLabel(data.correlation.estimator)} · ${data.correlation.complete_rows} complete rows`}
         >
           <Matrix
             labels={data.correlation.labels}

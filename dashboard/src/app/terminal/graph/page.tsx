@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Workbench title="Knowledge graph" subtitle="how things connect"
+    <Workbench title="Knowledge graph" subtitle="How companies, people and products are linked, and who says so"
       context={
         <>
           <Panel title="What this answers">

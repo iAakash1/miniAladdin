@@ -1,4 +1,5 @@
 import type { OwnershipBlock } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 function pct(fraction: number | null, digits = 1): string | null {
   return fraction === null || !Number.isFinite(fraction) ? null : `${(fraction * 100).toFixed(digits)}%`
@@ -44,7 +45,7 @@ export default function Ownership({ ownership: o }: { ownership: OwnershipBlock 
       <header className="sys-panel-head">
         <div className="sys-panel-head__title">
           <h2 className="sys-panel-title">Ownership and short interest</h2>
-          <span className="sys-panel-sub">{o.source} · context, not a scoring input</span>
+          <span className="sys-panel-sub">{sourceName(o.source)} · context, not a scoring input</span>
         </div>
       </header>
       <div className="sys-panel-body own2">

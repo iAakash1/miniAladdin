@@ -21,7 +21,9 @@ import { useEffect, useState } from 'react'
 
 import { BarRows } from '@/components/system/charts'
 import { Grid, Panel, Section, StateBlock, Status, Value } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
 import { readerError } from '@/lib/failure'
+import { yesNo } from '@/lib/format'
 import { readResource } from '@/lib/resource'
 
 interface Regimes {
@@ -78,13 +80,15 @@ export default function ResearchContext({ experiment = 'EXP-006' }: { experiment
     <Grid>
       <Panel
         title="Regimes in the sample"
-        subtitle={regimes?.method}
+        subtitle={regimes?.method ? plainWords(regimes.method) : undefined}
         state="recorded"
       >
         {Object.keys(dist).length ? (
           <>
             <BarRows
               unit="observations"
+              kind="count"
+              plain
               rows={Object.entries(dist)
                 .sort((a, b) => b[1] - a[1])
                 .map(([state, n]) => ({
@@ -116,7 +120,7 @@ export default function ResearchContext({ experiment = 'EXP-006' }: { experiment
         subtitle={universe?.name}
         state={universe?.point_in_time === undefined ? 'unavailable' : universe.point_in_time ? 'recorded' : 'blocked'}
       >
-        <table className="sys-table sys-table--compact">
+        <table className="sys-table">
           <tbody>
             <tr><td>Members per snapshot</td><td className="num"><Value value={universe?.size ?? null} kind="count" /></td></tr>
             <tr><td>Snapshots</td><td className="num"><Value value={universe?.snapshots ?? null} kind="count" /></td></tr>
@@ -126,7 +130,7 @@ export default function ResearchContext({ experiment = 'EXP-006' }: { experiment
             <tr>
               <td>Point in time</td>
               <td className="num">
-                <Status state={universe?.point_in_time === undefined ? 'unavailable' : universe.point_in_time ? 'recorded' : 'blocked'} label={String(universe?.point_in_time ?? 'unknown')} />
+                <Status state={universe?.point_in_time === undefined ? 'unavailable' : universe.point_in_time ? 'recorded' : 'blocked'} label={universe?.point_in_time === undefined ? 'Unknown' : yesNo(universe.point_in_time)} />
               </td>
             </tr>
           </tbody>

@@ -1,7 +1,8 @@
 'use client'
 
-import { Badge } from '@/components/system'
+import { Badge, Panel } from '@/components/system'
 import type { SeriesIntegrity } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 /**
  * Cross-vendor agreement on the price history.
@@ -36,91 +37,79 @@ export default function SeriesIntegrityPanel({ integrity }: { integrity: SeriesI
   const gaps = Object.entries(integrity.session_gaps ?? {})
 
   return (
-    <section aria-label="Price history agreement" className="panel panel--pad">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 10 }}>
-        <h3 className="h-panel">History agreement</h3>
-        <span className="u-note">
-          {providers.length} vendors · {shared_sessions} shared sessions
-        </span>
-      </div>
-
-      <div className="sint">
-        <span className="sint__stat">
-          <strong
-            className="num"
-            style={{ color: clean ? 'var(--e-pos)' : agreement_pct >= 95 ? 'var(--ink)' : 'var(--e-warn)' }}
-          >
-            {agreement_pct.toFixed(1)}%
-          </strong>
-          <span className="u-note"> of closes agree within {integrity.tolerance_pct}%</span>
-        </span>
-        {integrity.conflict_count > 0 && (
+    <Panel title="History agreement" subtitle={`${providers.length} vendors · ${shared_sessions} shared sessions`} flush>
+      <div className="sys-panel-body">
+        <div className="sint">
           <span className="sint__stat">
-            <strong className="num">{integrity.conflict_count}</strong>
-            <span className="u-note"> sessions diverge · worst {integrity.max_divergence_pct.toFixed(2)}%</span>
+            <strong className={`num${clean ? ' sys-pos' : agreement_pct >= 95 ? '' : ' sys-warn'}`}>
+              {agreement_pct.toFixed(1)}%
+            </strong>
+            {' '}of closes agree within {integrity.tolerance_pct}%
           </span>
-        )}
-        {gaps.length > 0 && (
-          <span className="sint__stat" title="Sessions missing relative to the union of all vendors">
-            <span className="u-note">gaps: </span>
-            {gaps.map(([p, n]) => `${p} −${n}`).join(', ')}
-          </span>
+          {integrity.conflict_count > 0 && (
+            <span className="sint__stat">
+              <strong className="num">{integrity.conflict_count}</strong>
+              {' '}sessions diverge · worst {integrity.max_divergence_pct.toFixed(2)}%
+            </span>
+          )}
+          {gaps.length > 0 && (
+            <span className="sint__stat" title="Sessions missing relative to the union of all vendors">
+              gaps: {gaps.map(([p, n]) => `${p} −${n}`).join(', ')}
+            </span>
+          )}
+        </div>
+
+        {/* The finding that matters, with a plain-language consequence,
+            because "ratio 4.0012" means nothing to a reader who does not
+            already know what it implies. */}
+        {adjustment_mismatch.map((m) => (
+          <div key={m.provider} className="sint__mismatch">
+            <div className="sint__mismatch-head">
+              <Badge tone="fail">adjustment mismatch</Badge>
+              <strong>{sourceName(m.provider)}</strong>
+              <span className="num">×{m.ratio}</span>
+              {m.likely_split && <span className="sys-meta">consistent with a {m.likely_split} split</span>}
+            </div>
+            <p className="sint__mismatch-body">
+              {sourceName(m.provider)}&rsquo;s closes sit at a stable {m.ratio}× the other vendors&rsquo; across{' '}
+              <span className="num">{m.sessions}</span> sessions
+              {' '}({(m.stability * 100).toFixed(1)}% stable) — the signature of an unadjusted series
+              rather than a bad print. Its history is <strong>not</strong> used for the chart or any
+              technical reading; this vendor is reported, not corrected.
+            </p>
+          </div>
+        ))}
+
+        {clean && (
+          <p className="sys-empty">Every vendor that holds this history reports the same adjusted closes.</p>
         )}
       </div>
-
-      {/* The finding that matters. Given its own block, its own colour and a
-          plain-language consequence, because "ratio 4.0012" means nothing to
-          a reader who does not already know what it implies. */}
-      {adjustment_mismatch.map((m) => (
-        <div key={m.provider} className="sint__mismatch">
-          <div className="sint__mismatch-head">
-            <Badge tone="fail">adjustment mismatch</Badge>
-            <strong>{m.provider}</strong>
-            <span className="num">×{m.ratio}</span>
-            {m.likely_split && <span className="u-note">consistent with a {m.likely_split} split</span>}
-          </div>
-          <p className="sint__mismatch-body">
-            {m.provider}&rsquo;s closes sit at a stable {m.ratio}× the other vendors&rsquo; across{' '}
-            <span className="num">{m.sessions}</span> sessions
-            {' '}({(m.stability * 100).toFixed(1)}% stable) — the signature of an unadjusted series
-            rather than a bad print. Its history is <strong>not</strong> used for the chart or any
-            technical reading; this vendor is reported, not corrected.
-          </p>
-        </div>
-      ))}
 
       {integrity.conflicts.length > 0 && (
-        <div style={{ overflowX: 'auto', marginTop: 12 }}>
-          <table className="sint__table">
+        <div className="sys-scroll-x">
+          <table className="sys-table">
             <thead>
               <tr>
-                <th scope="col">Session</th>
-                <th scope="col" style={{ textAlign: 'right' }}>Spread</th>
+                <th scope="col" className="num">Session</th>
+                <th scope="col" className="num">Spread</th>
                 <th scope="col">Readings</th>
               </tr>
             </thead>
             <tbody>
-              {integrity.conflicts.map((c) => (
-                <tr key={c.date}>
-                  <td className="num">{c.date}</td>
-                  <td className="num" style={{ textAlign: 'right', color: 'var(--e-warn)' }}>
-                    {c.divergence_pct.toFixed(2)}%
-                  </td>
-                  <td className="num u-note">
-                    {Object.entries(c.readings).map(([p, v]) => `${p} ${v}`).join(' · ')}
-                  </td>
-                </tr>
-              ))}
+              {integrity.conflicts.map((c) => {
+                const readings = Object.entries(c.readings).map(([p, v]) => `${p} ${v}`).join(' · ')
+                return (
+                  <tr key={c.date}>
+                    <td className="num">{c.date}</td>
+                    <td className="num sys-warn">{c.divergence_pct.toFixed(2)}%</td>
+                    <td className="sint__readings" title={readings}>{readings}</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
       )}
-
-      {clean && (
-        <p className="u-note" style={{ marginTop: 8 }}>
-          Every vendor that holds this history reports the same adjusted closes.
-        </p>
-      )}
-    </section>
+    </Panel>
   )
 }

@@ -20,10 +20,11 @@
 
 import { useEffect, useId, useState, type ReactNode } from 'react'
 
-import { StateBlock, Status, Value } from '@/components/system'
+import { Panel, StateBlock, Status, Value } from '@/components/system'
+import { SignalWord } from '@/components/ui/DataMarks'
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import {
-  fetchExplore, signalTone,
+  fetchExplore,
   type CategoryKey, type ExploreResponse, type ExploreRow,
 } from '@/lib/explore'
 import { readerError } from '@/lib/failure'
@@ -147,9 +148,13 @@ export default function MarketBoard({
 
   return (
     <section className="mb" aria-label="Market board">
-      <div className="mb__bar">
-        <h2 className="mb__title">Market</h2>
-        <div className="sys-tabs mb__tabs" role="tablist" aria-label="Rank stocks by">
+      <Panel
+        title="Market"
+        subtitle={response ? `Prices as of ${formatDay(response.data_as_of)}` : undefined}
+        actions={response?.stale ? <Status state="stale" label="STALE" title={response.stale_reason ?? undefined} /> : undefined}
+        flush
+      >
+        <div className="sys-tabs" role="tablist" aria-label="Rank stocks by">
           {LENSES.map((l) => (
             <button
               key={l.key}
@@ -167,92 +172,81 @@ export default function MarketBoard({
             </button>
           ))}
         </div>
-        <div className="mb__asof">
-          {response ? (
-            <>
-              <span>Prices as of {formatDay(response.data_as_of)}</span>
-              {response.stale ? <Status state="stale" label="STALE" title={response.stale_reason ?? undefined} /> : null}
-            </>
-          ) : null}
+
+        <p className="mb__about">{lens.about}</p>
+
+        <div id={`${ids}-panel`} role="tabpanel" aria-labelledby={`${ids}-${lensKey}`} className="mb__body desk__panel">
+          {!current ? (
+            <StateBlock state="waking" title="Reading the rankings" detail="From the latest saved ranking" />
+          ) : 'error' in current ? (
+            <StateBlock state="unavailable" title="Rankings unavailable" detail={`${current.error}. Searching and trading from the ticket still work.`}>
+              <div>
+                <button type="button" className="sys-btn sys-btn--xs" onClick={() => setAttempt((a) => a + 1)}>Try again</button>
+              </div>
+            </StateBlock>
+          ) : current.response.results.length === 0 ? (
+            <p className="sys-empty desk__empty">No stock met the rules for this list.</p>
+          ) : (
+            <div className="sys-scroll-x">
+              <table className="sys-table" aria-label={`${lens.label} stocks`}>
+                <thead>
+                  <tr>
+                    <th scope="col">Company</th>
+                    <th scope="col" className="num">Price</th>
+                    <th scope="col" className="num">{lens.measure}</th>
+                    <th scope="col">{lens.context.head}</th>
+                    <th scope="col">Model signal</th>
+                    <th scope="col" className="desk__act-col"><span className="sys-sr-only">Buy</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {current.response.results.map((row) => {
+                    const score = lens.score(row)
+                    return (
+                      <tr key={row.symbol}>
+                        <td>
+                          <CompanyIdentity
+                            symbol={row.symbol} name={row.company_name} size="sm"
+                            href={`/company/${encodeURIComponent(row.symbol)}`}
+                          />
+                        </td>
+                        <td className="num"><Value value={row.price} kind="currency" /></td>
+                        <td className="num">
+                          <span className="mb__score">
+                            {score !== null ? (
+                              <span className="mb__meter" aria-hidden>
+                                <span className="mb__meter-fill" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
+                              </span>
+                            ) : null}
+                            <Value value={score} kind="score" digits={0} signed={false} />
+                          </span>
+                        </td>
+                        <td>{lens.context.cell(row)}</td>
+                        <td>
+                          {/* Adjacent on every lens, never substituted for the ordering. */}
+                          <SignalWord
+                            signal={row.model_signal}
+                            title="The model’s own view, shown beside the ranking and never replaced by it."
+                          />
+                        </td>
+                        <td className="desk__acts">
+                          <button
+                            type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
+                            aria-label={`Buy ${row.symbol}`}
+                            onClick={() => onBuy(row.symbol)}
+                          >
+                            Buy
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-      </div>
-
-      <p className="mb__about">{lens.about}</p>
-
-      <div id={`${ids}-panel`} role="tabpanel" aria-labelledby={`${ids}-${lensKey}`} className="mb__body desk__panel">
-        {!current ? (
-          <StateBlock state="waking" title="Reading the rankings" detail="cached snapshot" />
-        ) : 'error' in current ? (
-          <div className="mb__state">
-            <StateBlock state="unavailable" title="Rankings unavailable" detail={`${current.error}. Searching and trading from the ticket still work.`} />
-            <button type="button" className="sys-btn sys-btn--xs" onClick={() => setAttempt((a) => a + 1)}>Try again</button>
-          </div>
-        ) : current.response.results.length === 0 ? (
-          <div className="mb__state">
-            <StateBlock state="recorded" title="Nothing to show" detail="No security cleared the eligibility policy for this ordering." />
-          </div>
-        ) : (
-          <div className="sys-scroll-x">
-            <table className="sys-table sys-table--compact mb__table" aria-label={`${lens.label} stocks`}>
-              <thead>
-                <tr>
-                  <th scope="col">Company</th>
-                  <th scope="col" className="num">Price</th>
-                  <th scope="col" className="num">{lens.measure}</th>
-                  <th scope="col">{lens.context.head}</th>
-                  <th scope="col">Model signal</th>
-                  <th scope="col" className="desk__act-col"><span className="sys-sr-only">Buy</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {current.response.results.map((row) => {
-                  const score = lens.score(row)
-                  return (
-                    <tr key={row.symbol}>
-                      <td>
-                        <CompanyIdentity
-                          symbol={row.symbol} name={row.company_name} size="sm"
-                          href={`/company/${encodeURIComponent(row.symbol)}`}
-                        />
-                      </td>
-                      <td className="num"><Value value={row.price} kind="currency" /></td>
-                      <td className="num">
-                        <span className="mb__score">
-                          {score !== null ? (
-                            <span className="mb__meter" aria-hidden>
-                              <span className="mb__meter-fill" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
-                            </span>
-                          ) : null}
-                          <Value value={score} kind="score" digits={0} signed={false} />
-                        </span>
-                      </td>
-                      <td>{lens.context.cell(row)}</td>
-                      <td>
-                        {/* Adjacent on every lens, never substituted for the ordering. */}
-                        <span
-                          className="xp__signal" data-tone={signalTone(row.model_signal)}
-                          title="The model’s own view, shown beside the ranking and never replaced by it."
-                        >
-                          {row.model_signal ?? '—'}
-                        </span>
-                      </td>
-                      <td className="desk__acts">
-                        <button
-                          type="button" className="sys-btn sys-btn--xs"
-                          aria-label={`Buy ${row.symbol}`}
-                          onClick={() => onBuy(row.symbol)}
-                        >
-                          Buy
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      </Panel>
     </section>
   )
 }

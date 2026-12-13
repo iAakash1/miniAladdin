@@ -40,13 +40,16 @@ export default async function LearnTopicPage({ params }: { params: Promise<{ slu
   const related = relatedTopics(slug)
 
   return (
-    <article className="container" style={{ padding: 'clamp(48px, 7vw, 80px) 0 96px', maxWidth: 820 }}>
-      <p className="eyebrow" style={{ marginBottom: 12 }}>
-        <Link href="/learn" style={{ textDecoration: 'none', color: 'inherit' }}>Knowledge center</Link>
-        {' · '}{SOURCE_LABELS[topic.source]}
-      </p>
-      <h1 className="h-section" style={{ marginBottom: 14 }}>{entry.label}</h1>
-      <p className="lede" style={{ marginBottom: 36 }}>{entry.short}</p>
+    <article className="lp-container site-page">
+      <div className="site-page__column">
+      <header className="site-page__head">
+        <p className="eyebrow">
+          <Link href="/learn" style={{ textDecoration: 'none', color: 'inherit' }}>Knowledge center</Link>
+          {' · '}{SOURCE_LABELS[topic.source]}
+        </p>
+        <h1 className="h-section">{entry.label}</h1>
+        <p className="lede">{entry.short}</p>
+      </header>
 
       <Row label="Formula" text={entry.formula} />
       <Row label="Interpretation" text={entry.interpretation} />
@@ -70,6 +73,7 @@ export default async function LearnTopicPage({ params }: { params: Promise<{ slu
           </div>
         </section>
       )}
+      </div>
     </article>
   )
 }

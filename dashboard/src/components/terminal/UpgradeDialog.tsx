@@ -183,7 +183,7 @@ export default function UpgradeDialog({ open, onClose, reason }: UpgradeDialogPr
 
         <button
           type="button"
-          className="sys-btn sys-btn--accent sys-btn--lg"
+          className="sys-btn sys-btn--primary sys-btn--lg"
           onClick={startCheckout}
           disabled={busy}
           style={{ width: '100%' }}

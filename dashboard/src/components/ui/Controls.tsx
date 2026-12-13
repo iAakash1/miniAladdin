@@ -69,58 +69,9 @@ export function Switch({
 }
 
 /* ── Segmented control ────────────────────────────────────────────────────
-   Adapted from Uiverse `zanina-yassine/curly-shrimp-52` and
-   `ssweb_8300/sour-lionfish-41`. Both replace per-option backgrounds with a
-   *single* indicator element that slides between positions, so the control
-   reads as one selection moving rather than as several buttons independently
-   lighting up — the state has continuity. The Uiverse versions hard-code the
-   indicator offset per option in CSS (`left: calc(130px * 2 + 2px)`), which
-   only works for a fixed option count; here the transform is computed from
-   the index, so the same component serves a 2-option and a 5-option control.
-
-   The existing `.seg` remains for controls whose options are not equal
-   width; this is for the equal-width case where the slide is possible. */
-export function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-}: {
-  options: ReadonlyArray<{ value: T; label: string; title?: string }>
-  value: T
-  onChange: (next: T) => void
-  /** Accessible group name — "Rank by", "Time window". */
-  label: string
-}) {
-  const index = Math.max(0, options.findIndex((option) => option.value === value))
-  return (
-    <span
-      className="useg"
-      role="radiogroup"
-      aria-label={label}
-      style={{ '--useg-count': options.length } as React.CSSProperties}
-    >
-      <span
-        className="useg__indicator"
-        aria-hidden
-        style={{ transform: `translateX(${index * 100}%)` }}
-      />
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
-          title={option.title}
-          className="useg__opt"
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </span>
-  )
-}
+   The system's one segmented control, re-exported so older imports draw the
+   same row of buttons as every other choice in the product. */
+export { Segmented } from '@/components/system/composition'
 
 /* ── Threshold slider ─────────────────────────────────────────────────────
    Adapted from Uiverse `Galahhad/happy-dodo-17`. A native range input paints

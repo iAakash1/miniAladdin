@@ -20,13 +20,13 @@ export default function EvidenceHealth({
   return (
     <Panel
       title="Evidence health"
-      subtitle="what this analysis could actually support"
+      subtitle="What this analysis could actually support"
       actions={
         <Link
           href={`/evidence/${encodeURIComponent(ticker)}?mode=${mode}`}
           className="sys-meta sys-meta--strong"
         >
-          Evidence Inspector →
+          Evidence inspector →
         </Link>
       }
     >
@@ -36,7 +36,7 @@ export default function EvidenceHealth({
           value: completeness === null ? null : `${Math.round(completeness * 100)}%`,
         },
         { label: 'Sources', value: sources, kind: 'count' },
-        { label: 'Freshness', value: fresh === null ? 'not reported' : fresh ? 'fresh' : 'degraded' },
+        { label: 'Freshness', value: fresh === null ? 'Not reported' : fresh ? 'Fresh' : 'Degraded' },
         { label: 'Critical conflicts', value: conflicts, kind: 'count' },
       ]} />
       <Prose size="fine">

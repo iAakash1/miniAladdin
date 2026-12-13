@@ -14,6 +14,7 @@ import Link from 'next/link'
 import { Status, type ResearchState } from './index'
 import { useDrawerFocus } from './useDrawerFocus'
 import { useMetrics } from './MetricContext'
+import { sourceName } from '@/lib/sources'
 
 const STATUS_MAP: Record<string, ResearchState> = {
   live: 'live', recorded: 'recorded', stale: 'stale', waking: 'waking',
@@ -115,7 +116,7 @@ export default function MetricInspector() {
               <tbody>
                 {current.conflict.observations.map((o) => (
                   <tr key={o.provider}>
-                    <td>{o.provider}</td>
+                    <td>{sourceName(o.provider)}</td>
                     <td className="num">
                       {typeof o.value === 'number' ? o.value.toLocaleString('en-US') : (o.value ?? '—')}
                     </td>
@@ -169,7 +170,7 @@ export default function MetricInspector() {
               {current.source ? (
                 <tr>
                   <td style={{ color: 'var(--ink-muted)' }}>Source</td>
-                  <td style={{ whiteSpace: 'normal', wordBreak: 'break-all', fontSize: 'var(--t-micro)' }}>{current.source}</td>
+                  <td style={{ whiteSpace: 'normal', wordBreak: 'break-all', fontSize: 'var(--t-micro)' }}>{sourceName(current.source)}</td>
                 </tr>
               ) : null}
               {current.asOf ? (

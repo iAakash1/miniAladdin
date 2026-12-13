@@ -16,7 +16,6 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ViewTransition, useEffect, useState, type ReactNode } from 'react'
 
-import { type ResearchState } from './index'
 import Palette, { applyStoredDensity, openPalette } from './Palette'
 import Shortcuts from './Shortcuts'
 import { ChartCursorProvider } from './ChartCursor'
@@ -31,18 +30,11 @@ import { GOTO, destinationAt, viewAt } from '@/lib/destinations'
 import { NAVIGATION, type NavigationSet } from '@/lib/navigation'
 import { recentSnapshot } from '@/lib/symbols'
 
-export interface RailState {
-  label: string
-  state: ResearchState
-  detail?: string
-}
-
 export default function Workbench({
   title,
   subtitle,
   actions,
   context,
-  rail,
   children,
   navigation = 'terminal',
   header = true,
@@ -54,8 +46,6 @@ export default function Workbench({
   actions?: ReactNode
   /** Explanatory content for this view, shown in the About drawer. */
   context?: ReactNode
-  /** Page-specific facts for the status bar. */
-  rail?: RailState[]
   children: ReactNode
   navigation?: NavigationSet
   /** False when the page renders its own header (the company workspace). */
@@ -200,7 +190,7 @@ export default function Workbench({
             </ViewTransition>
           </div>
 
-          <StatusBar pageFacts={rail} />
+          <StatusBar />
 
           {context ? (
             <Drawer id="about-drawer" open={aboutOpen} onClose={() => setAboutOpen(false)} title={`About ${view?.label ?? heading}`}>

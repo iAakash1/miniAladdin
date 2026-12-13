@@ -187,7 +187,7 @@ export default function Ablation({ experimentId = 'EXP-005' }: { experimentId?: 
                   <td className="num">
                     {/* A skipped arm never renders a number. An arm that could
                         not be run is not an arm that found nothing. */}
-                    {a.skipped ? <Status state="unavailable" label="SKIPPED" /> : <Value value={a.best_ic} kind="ic" />}
+                    {a.skipped ? <Status state="unavailable" label="Skipped" /> : <Value value={a.best_ic} kind="ic" />}
                   </td>
                   <td className="num">
                     {a.skipped ? <span className="sys-meta">—</span> : <Value value={a.best_t} kind="tstat" />}

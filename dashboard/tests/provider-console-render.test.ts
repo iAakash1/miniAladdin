@@ -115,9 +115,9 @@ test('providers are grouped by domain in catalog order, uncatalogued last', () =
 
 test('the summary names capabilities nothing can answer', () => {
   const html = renderToStaticMarkup(createElement(Summary, { reg: registry([record('a', 'HEALTHY'), record('b', 'NOT_CONFIGURED')]) }))
-  assert.match(html, /1 capability has no eligible source:<\/strong> SEC filings/)
-  assert.match(html, /Answered recently<\/dt><dd class="sys-num">1</)
-  assert.match(html, /Configured<\/dt><dd class="sys-num">1</, 'a key that is not set is not counted as configured')
+  assert.match(html, /1 capability has no eligible source<\/span>[\s\S]*?>SEC filings\. Requests for it return/)
+  assert.match(html, />Answered recently<\/span><span class="v"><span class="sys-num[^"]*"[^>]*>1</)
+  assert.match(html, />Configured<\/span><span class="v"><span class="sys-num[^"]*"[^>]*>1</, 'a key that is not set is not counted as configured')
 })
 
 test('the detail panel names the credential variable, never a value, and explains each call', () => {

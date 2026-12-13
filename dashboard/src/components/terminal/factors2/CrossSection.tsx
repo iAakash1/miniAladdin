@@ -165,7 +165,7 @@ export default function CrossSection({
           <Panel title="Score distribution" subtitle={active ?? undefined}>
             <Histogram values={ranks.map((r) => r.score)} unit="factor score" title="" marks={[{ at: 0, label: '0', color: 'var(--rule-focus)' }]} />
           </Panel>
-          <Panel title="Score against realized return" subtitle="one date, not evidence">
+          <Panel title="Score against realized return" subtitle="One date, not evidence">
             {ranks.some((r) => r.forward_return !== null) ? (
               <>
                 <Scatter

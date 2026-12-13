@@ -5,24 +5,29 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { FAMILY_LABEL, FAMILY_ORDER, factorName, familyScore } from './derive'
+import { Panel } from '@/components/system'
 import { companyHref } from '@/lib/context-commands'
 import type { Analysis } from '@/lib/types'
 
+/** A section whose research has not arrived yet: its name over the shape of what is coming. */
 export function Pending({ title, rows = 3 }: { title: string; rows?: number }) {
   return (
-    <section className="sys-panel" aria-busy="true">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title"><h2 className="sys-panel-title">{title}</h2></div>
-      </header>
-      <div className="sys-loading">
+    <Panel title={title} flush>
+      <div className="sys-loading" aria-busy="true">
         {Array.from({ length: rows }, (_, i) => (
           <span key={i} className="sys-skeleton" style={{ height: 8, width: `${[72, 54, 63, 40][i % 4]}%` }} />
         ))}
       </div>
-    </section>
+    </Panel>
   )
 }
 
+/** The link at the right of a panel's head to the fuller section. */
+export function More({ href, label }: { href: string; label: string }) {
+  return <Link className="sys-meta sys-meta--strong" href={href}>{label} →</Link>
+}
+
+/** A company panel: the system Panel, with an optional link to the fuller section. */
 export function Card({ title, sub, more, children, flush }: {
   title: string
   sub?: ReactNode
@@ -31,16 +36,9 @@ export function Card({ title, sub, more, children, flush }: {
   flush?: boolean
 }) {
   return (
-    <section className="sys-panel">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">{title}</h2>
-          {sub ? <span className="sys-panel-sub">{sub}</span> : null}
-        </div>
-        {more ? <Link className="cw-more" href={more.href}>{more.label}</Link> : null}
-      </header>
-      <div className={flush ? 'sys-panel-body sys-panel-body--flush' : 'sys-panel-body'}>{children}</div>
-    </section>
+    <Panel title={title} subtitle={sub} actions={more ? <More href={more.href} label={more.label} /> : undefined} flush={flush}>
+      {children}
+    </Panel>
   )
 }
 
@@ -65,7 +63,7 @@ export function Drivers({ a, links = true }: { a: Analysis; links?: boolean }) {
   if (!q) {
     return (
       <Card title="Signal decomposition">
-        <p className="cw-muted">The scorecard was not returned for this run, so no decomposition is shown.</p>
+        <p className="sys-empty">The scorecard was not returned for this run, so no decomposition is shown.</p>
       </Card>
     )
   }
@@ -75,44 +73,49 @@ export function Drivers({ a, links = true }: { a: Analysis; links?: boolean }) {
       title="Signal decomposition"
       sub={<>composite <span className="sys-num">{fmtSigned(q.rawScore, 2)}</span></>}
       more={links ? { href: `${companyHref(a.ticker, 'report')}#drivers`, label: `All ${q.factors.length} factors` } : undefined}
+      flush
     >
-      <table className="cw-fam">
-        <thead>
-          <tr>
-            <th scope="col">Family</th>
-            <th scope="col" className="num">Weight</th>
-            <th scope="col" className="num">Score</th>
-            <th scope="col"><span className="visually-hidden">Direction</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {FAMILY_ORDER.map((f) => {
-            const s = familyScore(a, f)
-            return (
-              <tr key={f}>
-                <td>{FAMILY_LABEL[f]}</td>
-                <td className="num">{q.weightsUsed[f] !== undefined ? `${Math.round(q.weightsUsed[f] * 100)}%` : '—'}</td>
-                <td className="num">{s === null ? <span className="sys-null">—</span> : `${fmtSigned(s, 2)}`}</td>
-                <td className="cw-fam__bar"><Diverging value={s} /></td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      <p className="cw-note">
-        Macro gate <span className="sys-num">×{q.macroGate.toFixed(2)}</span> applies to the momentum sleeve only
-        {q.stressProbability !== null ? <> · stress probability <span className="sys-num">{(q.stressProbability * 100).toFixed(1)}%</span></> : null}
-      </p>
-      <h3 className="cw-sub">Largest contributions</h3>
-      <ul className="cw-contrib">
-        {factors.map((f) => (
-          <li key={f.name}>
-            <span className={`sys-num ${f.contribution >= 0 ? 'sys-pos' : 'sys-neg'}`}>{fmtSigned(f.contribution, 3)}</span>
-            <span className="cw-contrib__name">{factorName(f.name)}</span>
-            <span className="cw-contrib__fam">{f.family}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="sys-scroll-x">
+        <table className="sys-table">
+          <thead>
+            <tr>
+              <th scope="col">Family</th>
+              <th scope="col" className="num">Weight</th>
+              <th scope="col" className="num">Score</th>
+              <th scope="col" className="cw-fam__bar"><span className="visually-hidden">Direction</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {FAMILY_ORDER.map((f) => {
+              const s = familyScore(a, f)
+              return (
+                <tr key={f}>
+                  <td>{FAMILY_LABEL[f]}</td>
+                  <td className="num">{q.weightsUsed[f] !== undefined ? `${Math.round(q.weightsUsed[f] * 100)}%` : '—'}</td>
+                  <td className="num">{s === null ? <span className="sys-null">—</span> : `${fmtSigned(s, 2)}`}</td>
+                  <td><Diverging value={s} /></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="sys-panel-body">
+        <p className="cw-note">
+          Macro gate <span className="sys-num">×{q.macroGate.toFixed(2)}</span> applies to the momentum sleeve only
+          {q.stressProbability !== null ? <> · stress probability <span className="sys-num">{(q.stressProbability * 100).toFixed(1)}%</span></> : null}
+        </p>
+        <p className="sys-label cw-sub">Largest contributions</p>
+        <ul className="cw-contrib">
+          {factors.map((f) => (
+            <li key={f.name}>
+              <span className={`sys-num ${f.contribution >= 0 ? 'sys-pos' : 'sys-neg'}`}>{fmtSigned(f.contribution, 3)}</span>
+              <span className="cw-contrib__name">{factorName(f.name)}</span>
+              <span className="cw-contrib__fam">{f.family}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Card>
   )
 }
@@ -154,9 +157,9 @@ export function EvidenceCondition({ a, links = true }: { a: Analysis; links?: bo
                 </li>
               ))}
             </ul>
-          ) : <p className="cw-muted">Every input answered from a live source.</p>}
+          ) : <p className="sys-empty">Every input answered from a live source.</p>}
         </>
-      ) : <p className="cw-muted">This run carries no provenance record.</p>}
+      ) : <p className="sys-empty">This run carries no provenance record.</p>}
 
       <dl className="cw-kv">
         <div>

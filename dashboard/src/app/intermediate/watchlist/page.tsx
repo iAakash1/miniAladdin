@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Watchlist' }
 
 export default function IntermediateWatchlistPage() {
   return (
-    <IntermediateShell title="Watchlist" subtitle="what you are following">
+    <IntermediateShell title="Watchlist" subtitle="Companies you follow">
       <PortfolioView />
     </IntermediateShell>
   )

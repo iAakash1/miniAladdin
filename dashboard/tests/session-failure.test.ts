@@ -31,7 +31,7 @@ test('the view has a failure state for the list and a different one for search',
   const view = read('components', 'terminal', 'SessionsView.tsx')
   assert.match(view, /\.catch\(\(\) => setFailed\(true\)\)/)
   assert.match(view, /const \[searchFailed, setSearchFailed\] = useState\(false\)/)
-  assert.match(view, /searchFailed \? 'search unavailable'/)
+  assert.match(view, /searchFailed \? 'Search unavailable'/)
 })
 
 test('a search reply is applied only while its query is still the one in the box', () => {
@@ -49,7 +49,7 @@ test('an investigation whose contents were not read is never described as empty'
   assert.match(view, /full \? readSubstance\(full\) : null/)
   assert.doesNotMatch(view, /readSubstance\(full\) : EMPTY/)
   assert.match(view, /if \(s === null\) return \{ tone: 'muted', label: 'Not loaded' \}/)
-  assert.match(view, /read === null\s*\?\s*<span className="ws-card__blank">Contents not loaded/)
+  assert.match(view, /read === null\s*\?\s*'Contents not loaded/)
   // The "Empty" claim is reachable only for contents that were read.
   assert.doesNotMatch(view, /\? EMPTY : EMPTY|detail\[s\.id\] \?\? EMPTY/)
 })

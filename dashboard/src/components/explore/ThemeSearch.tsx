@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-import { StateBlock } from '@/components/system'
+import { Panel, StateBlock } from '@/components/system'
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import EntityMark from '@/components/visual/EntityMark'
 import { sourceDomain } from '@/lib/identity'
@@ -41,7 +41,7 @@ export default function ThemeSearch({ companyHref }: { companyHref: (symbol: str
   const current = answer?.for === q ? answer : null
 
   return (
-    <section className="sys-panel xs" aria-label="Search by company or theme">
+    <Panel title="Search by company or theme">
       <form
         className="xs-form"
         role="search"
@@ -58,7 +58,7 @@ export default function ThemeSearch({ companyHref }: { companyHref: (symbol: str
         <label htmlFor="xs-q" className="visually-hidden">Company, ticker or theme</label>
         <input
           id="xs-q"
-          className="sys-input sys-input--lg xs-input"
+          className="sys-input xs-input"
           placeholder="A company, a ticker, or a theme such as “grid-scale batteries”"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -67,13 +67,12 @@ export default function ThemeSearch({ companyHref }: { companyHref: (symbol: str
       </form>
 
       {!q ? null : !current ? (
-        <StateBlock state="waking" title={`Reading “${q}”`} detail="resolving symbols, or searching sources for a theme" />
+        <StateBlock state="waking" title={`Reading “${q}”`} detail="Resolving symbols, or searching sources for a theme" />
       ) : current.error ? (
         <StateBlock state="unavailable" title="The search did not complete" detail="The screen service did not answer. The rankings below are unaffected." />
       ) : current.data ? (
         <div className="xs-answer">
           <p className="xs-read">
-            <span className="ev-tag" data-tone="info">{current.data.mode === 'lookup' ? 'company lookup' : 'theme'}</span>
             {current.data.mode === 'lookup'
               ? `Read as a company or ticker lookup — ${current.data.results.length} match${current.data.results.length === 1 ? '' : 'es'}.`
               : `Read as a theme — ${current.data.results.length} listed compan${current.data.results.length === 1 ? 'y' : 'ies'} named in ranked sources, each validated against symbol databases.`}
@@ -93,14 +92,14 @@ export default function ThemeSearch({ companyHref }: { companyHref: (symbol: str
                           <EntityMark domain={sourceDomain(h, r.url)} label={h} size={14} />{h}
                         </a>
                       ) : null}
-                      <Link className="sys-btn sys-btn--ghost" href={companyHref(r.symbol)}>Research</Link>
+                      <Link className="sys-btn sys-btn--ghost sys-btn--xs" href={companyHref(r.symbol)}>Research</Link>
                     </span>
                   </li>
                 )
               })}
             </ul>
           ) : (
-            <p className="cw-muted">No listed company matched this query.</p>
+            <p className="sys-empty">No listed company matched this query.</p>
           )}
           {current.data.suggestions.length ? (
             <p className="xs-suggest">
@@ -116,6 +115,6 @@ export default function ThemeSearch({ companyHref }: { companyHref: (symbol: str
           ) : null}
         </div>
       ) : null}
-    </section>
+    </Panel>
   )
 }

@@ -34,24 +34,23 @@
  * that line silently excludes them.
  */
 
-import { Status } from '@/components/system'
+import { Grid, Panel, Prose, StateBlock, Status, type Tone } from '@/components/system'
+import { Segmented } from '@/components/system/composition'
 import { useCallback, useEffect, useState } from 'react'
 
+import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import CompanyMark from '@/components/ui/CompanyMark'
-import EmptyState from '@/components/ui/EmptyState'
 import PortfolioPerformanceChart from '@/components/terminal/PortfolioPerformanceChart'
 import { POSITIONS_CHANGED } from '@/components/terminal/PositionsPanel'
-import { Segmented } from '@/components/ui/Controls'
-import Skeleton from '@/components/ui/Skeleton'
+import { Fact } from '@/components/terminal/home/MarketBand'
 import SectorMark from '@/components/visual/SectorMark'
-import { StatusPill, TrendMark, type StatusTone } from '@/components/ui/DataMarks'
 import {
   fetchPortfolioIntel,
   type HoldingValuation,
   type PortfolioIntel,
 } from '@/lib/persistence'
 
-type Status = 'loading' | 'ready' | 'error'
+type LoadState = 'loading' | 'ready' | 'error'
 
 /* ── money ─────────────────────────────────────────────────────────────────
    The currency code comes from the server, so nothing here hardcodes a
@@ -94,30 +93,30 @@ function signedPct(value: number | null | undefined): string {
   return `${sign}${Math.abs(value).toFixed(2)}%`
 }
 
-/** One of the four headline figures.
- *
- *  Zero is deliberately neutral rather than green: a book exactly at cost has
- *  not gained, and tinting it positive would be a small lie repeated on every
- *  render. */
-function SummaryCard({
-  label, value, sub, tone = 'neutral',
-}: {
-  label: string
-  value: string
-  sub?: string | null
-  tone?: 'pos' | 'neg' | 'neutral'
-}) {
-  return (
-    <div className={`pf-sum pf-sum--${tone}`}>
-      <span className="pf-sum__label">{label}</span>
-      <span className="num pf-sum__value">{value}</span>
-      {sub && <span className="num pf-sum__sub">{sub}</span>}
-    </div>
-  )
-}
-
 const toneOf = (n: number | null | undefined): 'pos' | 'neg' | 'neutral' =>
   n === null || n === undefined || !Number.isFinite(n) || n === 0 ? 'neutral' : n > 0 ? 'pos' : 'neg'
+
+/** The class that colours a figure by its sign. Zero stays neutral on
+ *  purpose: a book exactly at cost has not gained, and tinting it positive
+ *  would be a small lie repeated on every render. */
+const signClass = (n: number | null | undefined): string =>
+  toneOf(n) === 'pos' ? 'sys-num sys-pos' : toneOf(n) === 'neg' ? 'sys-num sys-neg' : 'sys-num'
+
+/** One figure on the facts line, with its context after it. */
+function Figure({ k, value, sub, sign }: {
+  k: string
+  value: string
+  sub?: string | null
+  /** The number whose sign colours the figure, when the sign is the point. */
+  sign?: number | null
+}) {
+  return (
+    <Fact k={k}>
+      <span className={sign === undefined ? 'sys-num' : signClass(sign)}>{value}</span>
+      {sub ? <span className="pf-fig__sub">{sub}</span> : null}
+    </Fact>
+  )
+}
 
 /** The holdings table, valued.
  *
@@ -126,16 +125,16 @@ const toneOf = (n: number | null | undefined): 'pos' | 'neg' | 'neutral' =>
  *  reader needs to see which name is missing. */
 function HoldingsTable({ rows, currency }: { rows: HoldingValuation[]; currency: string }) {
   return (
-    <div className="pf-table-wrap">
+    <div className="sys-scroll-x">
       <table className="sys-table pf-table">
         <caption className="visually-hidden">
           Holdings valued against current market prices
         </caption>
         <thead>
           <tr>
-            <th scope="col">Ticker</th>
+            <th scope="col">Company</th>
             <th scope="col" className="num">Shares</th>
-            <th scope="col" className="num">Avg price</th>
+            <th scope="col" className="num">Average price</th>
             <th scope="col" className="num">Current</th>
             <th scope="col" className="num">Invested</th>
             <th scope="col" className="num">Value</th>
@@ -147,11 +146,11 @@ function HoldingsTable({ rows, currency }: { rows: HoldingValuation[]; currency:
           {rows.map((row) => (
             <tr key={row.ticker} className={row.priced ? undefined : 'pf-table__row--unpriced'}>
               <td>
-                <span className="u-row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                  <CompanyMark ticker={row.ticker} size={18} />
-                  <span className="mono" style={{ fontWeight: 600 }}>{row.ticker}</span>
-                  {row.stale && <Status state="stale" />}
-                </span>
+                <CompanyIdentity
+                  symbol={row.ticker}
+                  size="sm"
+                  trailing={row.stale ? <Status state="stale" /> : undefined}
+                />
               </td>
               <td className="num">{row.shares}</td>
               <td className="num">{money(row.avg_price, currency)}</td>
@@ -159,22 +158,13 @@ function HoldingsTable({ rows, currency }: { rows: HoldingValuation[]; currency:
                 {row.priced ? (
                   money(row.current_price, currency)
                 ) : (
-                  <span className="u-note" title={row.price_note ?? undefined}>unavailable</span>
+                  <span className="wl-dim" title={row.price_note ?? undefined}>unavailable</span>
                 )}
               </td>
               <td className="num">{money(row.invested, currency)}</td>
               <td className="num">{row.priced ? money(row.current_value, currency) : '—'}</td>
-              <td className="num" style={{ color: `var(--${toneOf(row.pnl) === 'neutral' ? 'muted' : toneOf(row.pnl)})` }}>
-                {signedMoney(row.pnl, currency)}
-              </td>
-              <td className="num">
-                <span className="u-row" style={{ gap: 6, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-                  <TrendMark value={row.pnl_pct} />
-                  <span style={{ color: `var(--${toneOf(row.pnl_pct) === 'neutral' ? 'muted' : toneOf(row.pnl_pct)})` }}>
-                    {signedPct(row.pnl_pct)}
-                  </span>
-                </span>
-              </td>
+              <td className="num"><span className={signClass(row.pnl)}>{signedMoney(row.pnl, currency)}</span></td>
+              <td className="num"><span className={signClass(row.pnl_pct)}>{signedPct(row.pnl_pct)}</span></td>
             </tr>
           ))}
         </tbody>
@@ -183,18 +173,11 @@ function HoldingsTable({ rows, currency }: { rows: HoldingValuation[]; currency:
   )
 }
 
-const BAND_TONE: Record<string, StatusTone> = {
-  diversified: 'pos',
+/** How spread the book is, as a short verdict beside the panel title. */
+const BAND_TONE: Record<string, Tone> = {
+  diversified: 'pass',
   moderate: 'warn',
-  concentrated: 'neg',
-}
-
-const TONE_MAP: Record<string, StatusTone> = {
-  warn: 'warn',
-  accent: 'accent',
-  muted: 'muted',
-  pos: 'pos',
-  neg: 'neg',
+  concentrated: 'fail',
 }
 
 /** A weight, as a bar the width of its share of the book.
@@ -240,7 +223,7 @@ function WeightBar({ pct, max, tone = 'accent' }: {
 
 export default function PortfolioIntelligence() {
   const [data, setData] = useState<PortfolioIntel | null>(null)
-  const [status, setStatus] = useState<Status>('loading')
+  const [status, setStatus] = useState<LoadState>('loading')
   // A refresh keeps the figures on screen while it runs. Blanking the panel
   // back to skeletons on every refresh would make the one action a holder
   // takes repeatedly feel like a page reload.
@@ -279,37 +262,50 @@ export default function PortfolioIntelligence() {
     return () => window.removeEventListener(POSITIONS_CHANGED, onChange)
   }, [load])
 
+  /* The figures are about the whole book, so they are named for it. The
+     refresh reads the same provider path the watchlist uses: one quote
+     system, not two. */
+  const refresh = (
+    <button
+      type="button"
+      className="sys-btn sys-btn--ghost sys-btn--xs"
+      onClick={() => load(true)}
+      disabled={refreshing}
+      data-loading={refreshing || undefined}
+    >
+      {refreshing ? 'Refreshing…' : 'Refresh prices'}
+    </button>
+  )
+
   if (status === 'loading') {
     return (
-      <section className="panel panel--pad" aria-busy="true" aria-label="Portfolio intelligence">
-        <Skeleton height={18} width={210} style={{ marginBottom: 14 }} />
-        <Skeleton height={96} />
-      </section>
+      <Panel title="Holdings value">
+        <StateBlock state="waking" title="Valuing your positions" />
+      </Panel>
     )
   }
 
   if (status === 'error') {
     return (
-      <section className="panel panel--pad" aria-labelledby="pf-intel-h">
-        <h2 id="pf-intel-h" className="h-panel" style={{ marginBottom: 12 }}>
-          Portfolio intelligence
-        </h2>
-        <EmptyState
-          title="Book-level figures couldn't be computed"
-          description="The persistence service didn't respond. Your positions are safe on the server — the table above is unaffected."
-          action={
+      <Panel title="Holdings value">
+        <StateBlock
+          state="unavailable"
+          title="The book figures could not be worked out"
+          detail="The server did not answer. Your positions are saved there and are safe, and the table above is not affected."
+        >
+          <span>
             <button type="button" className="sys-btn" onClick={() => load()}>
               Try again
             </button>
-          }
-        />
-      </section>
+          </span>
+        </StateBlock>
+      </Panel>
     )
   }
 
-  // No positions is not an error and not an empty state worth a dashed box —
-  // the positions panel directly above already says the book is empty, and
-  // repeating it here would be two empty states stacked.
+  // No positions is not an error and not an empty state worth a panel of its
+  // own: the positions panel directly above already says the book is empty,
+  // and repeating it here would be two empty states stacked.
   if (!data || !data.covered || !data.concentration) return null
 
   const { concentration: conc, coverage, risk, sectors, verdict_mix: mix } = data
@@ -320,90 +316,75 @@ export default function PortfolioIntelligence() {
   const totals = val?.totals
 
   return (
-    <section className="panel panel--pad pf" aria-labelledby="pf-intel-h">
-      <header className="pf__head">
-        <div>
-          <h2 id="pf-intel-h" className="h-panel">Portfolio intelligence</h2>
-          <p className="pf__lede">
-            Book-level figures across {data.positions} position{data.positions === 1 ? '' : 's'}.
-            Weights are {data.weight_basis} — not mark-to-market.
-          </p>
-        </div>
-        <div className="pf__head-actions">
-          <StatusPill tone={BAND_TONE[conc.band] ?? 'muted'} label={conc.band} />
-          {/* The same provider path the watchlist refresh uses — one quote
-              system, not two. */}
-          <button
-            type="button"
-            className="sys-btn sys-btn--ghost"
-            onClick={() => load(true)}
-            disabled={refreshing}
-            data-loading={refreshing || undefined}
-          >
-            {refreshing ? 'Refreshing…' : 'Refresh quotes'}
-          </button>
-        </div>
-      </header>
-
+    <>
       {/* ── valuation ─────────────────────────────────────────────────────
-          Cost against today's market value. Every figure below the first
-          card covers only the holdings that could actually be priced, which
-          is why the coverage line exists rather than being implied. */}
-      {totals && (
-        <>
-          <div className="pf__summary">
-            <SummaryCard
-              label="Total invested"
+          Cost against today's market value. Every figure after the first
+          covers only the holdings that could actually be priced, which is
+          why the coverage line exists rather than being implied. */}
+      <Panel
+        title="Holdings value"
+        subtitle={`${data.positions} position${data.positions === 1 ? '' : 's'}, weights by ${data.weight_basis}, not market value`}
+        badge={conc.band.charAt(0).toUpperCase() + conc.band.slice(1)}
+        badgeTone={BAND_TONE[conc.band] ?? 'muted'}
+        actions={refresh}
+        flush
+      >
+        {totals ? (
+          <dl className="band__facts">
+            <Figure
+              k="Invested"
               value={money(totals.invested, currency)}
               sub={`${data.positions} position${data.positions === 1 ? '' : 's'}`}
             />
-            <SummaryCard
-              label="Current value"
+            <Figure
+              k="Current value"
               value={money(totals.current_value, currency)}
-              sub={
-                val && val.coverage.unpriced > 0
-                  ? `${val.coverage.priced} of ${val.coverage.priced + val.coverage.unpriced} priced`
-                  : 'marked to market'
-              }
+              sub={val && val.coverage.unpriced > 0
+                ? `${val.coverage.priced} of ${val.coverage.priced + val.coverage.unpriced} priced`
+                : 'at market prices'}
             />
-            <SummaryCard
-              label="Today"
-              value={signedMoney(totals.day_pnl, currency)}
-              sub={signedPct(totals.day_pnl_pct)}
-              tone={toneOf(totals.day_pnl)}
-            />
-            <SummaryCard
-              label="Total P&L"
-              value={signedMoney(totals.pnl, currency)}
-              sub={signedPct(totals.pnl_pct)}
-              tone={toneOf(totals.pnl)}
-            />
-          </div>
+            <Figure k="Today" value={signedMoney(totals.day_pnl, currency)} sub={signedPct(totals.day_pnl_pct)} sign={totals.day_pnl} />
+            <Figure k="Total P&L" value={signedMoney(totals.pnl, currency)} sub={signedPct(totals.pnl_pct)} sign={totals.pnl} />
+          </dl>
+        ) : null}
 
-          {val && val.coverage.unpriced > 0 && (
-            <p className="pf__coverage">
-              No current price for {val.coverage.unpriced_tickers.join(', ')} — those holdings are
-              excluded from every valuation figure above, which therefore covers{' '}
-              {val.coverage.priced_pct.toFixed(1)}% of the book&rsquo;s cost. They are not valued at
-              their purchase price, which would report them as exactly break-even.
-            </p>
-          )}
-        </>
-      )}
+        {val && val.coverage.unpriced > 0 ? (
+          <p className="wl-warn">
+            No current price for {val.coverage.unpriced_tickers.join(', ')}. Those holdings are
+            left out of every value above, which therefore covers{' '}
+            {val.coverage.priced_pct.toFixed(1)}% of the book&rsquo;s cost. They are not valued at
+            what was paid, which would show them as exactly break-even.
+          </p>
+        ) : null}
+
+        {val && val.rows.length > 0 ? <HoldingsTable rows={val.rows} currency={currency} /> : null}
+      </Panel>
+
+      {/* Prose first: each line fires on its own threshold, so a balanced
+          book produces none of them rather than three sentences straining
+          to find something alarming to say. */}
+      {data.headlines && data.headlines.length > 0 ? (
+        <Panel title="What stands out">
+          {data.headlines.map((note) => (
+            <Prose key={note.text} caution={note.tone === 'warn' || note.tone === 'neg'}>
+              {note.text}
+            </Prose>
+          ))}
+        </Panel>
+      ) : null}
 
       {/* ── performance ───────────────────────────────────────────────────
           Real closes, today's share counts. Absent rather than faked when
           the holdings do not share enough price history to plot. */}
       {data.curve && data.curve.points.length > 1 ? (
-        <div className="pf__block pf__block--chart">
-          <div className="pf__chart-head">
-            <h3 className="pf__block-title">
-              {data.benchmark ? `Portfolio vs ${data.benchmark.label}` : 'Value vs cost'}
-            </h3>
-            <div className="pf__chart-controls">
+        <Panel
+          title="Performance"
+          subtitle={data.benchmark && benchmark !== 'none' ? `Your holdings against ${data.benchmark.label}` : 'Value against what you paid'}
+          actions={
+            <>
               {data.benchmarks && data.benchmarks.length > 0 && (
                 <Segmented
-                  label="Benchmark"
+                  label="Compare with"
                   value={benchmark}
                   onChange={(next) => { setBenchmark(next); load(true, { benchmark: next }) }}
                   options={[
@@ -422,8 +403,9 @@ export default function PortfolioIntelligence() {
                   options={data.ranges.map((r) => ({ value: r, label: r }))}
                 />
               )}
-            </div>
-          </div>
+            </>
+          }
+        >
           {/* Benchmark mode rebases both series to 100; cost mode plots money
               against the cost line. Two different questions, two axes. */}
           <PortfolioPerformanceChart
@@ -431,100 +413,72 @@ export default function PortfolioIntelligence() {
             currency={currency}
             benchmark={benchmark === 'none' ? null : data.benchmark}
           />
-          {data.benchmark && benchmark !== 'none' && (
-            <div className="pf__bench">
-              <span className="pf__bench-cell">
-                <span className="pf__bench-label">Portfolio</span>
-                <span className={`num pf__bench-val pf__bench-val--${toneOf(data.benchmark.portfolio_return_pct)}`}>
-                  {signedPct(data.benchmark.portfolio_return_pct)}
-                </span>
-              </span>
-              <span className="pf__bench-cell">
-                <span className="pf__bench-label">{data.benchmark.label}</span>
-                <span className={`num pf__bench-val pf__bench-val--${toneOf(data.benchmark.benchmark_return_pct)}`}>
-                  {signedPct(data.benchmark.benchmark_return_pct)}
-                </span>
-              </span>
-              <span className="pf__bench-cell">
-                <span className="pf__bench-label">Difference</span>
-                <span className={`num pf__bench-val pf__bench-val--${toneOf(data.benchmark.outperformance_pct)}`}>
-                  {signedPct(data.benchmark.outperformance_pct)}
-                </span>
-              </span>
-            </div>
-          )}
-        </div>
+          {data.benchmark && benchmark !== 'none' ? (
+            <dl className="band__facts pf-bench">
+              <Figure k="Your holdings" value={signedPct(data.benchmark.portfolio_return_pct)} sign={data.benchmark.portfolio_return_pct} />
+              <Figure k={data.benchmark.label} value={signedPct(data.benchmark.benchmark_return_pct)} sign={data.benchmark.benchmark_return_pct} />
+              <Figure k="Difference" value={signedPct(data.benchmark.outperformance_pct)} sign={data.benchmark.outperformance_pct} />
+            </dl>
+          ) : null}
+        </Panel>
       ) : val && val.rows.length > 0 ? (
-        <p className="pf__block-note">
-          Not enough overlapping price history across these holdings to plot a value
-          curve. The valuation above is current and unaffected.
-        </p>
+        <Panel title="Performance">
+          <p className="sys-empty">
+            These holdings do not share enough price history to draw a value curve. The
+            values above are current and not affected.
+          </p>
+        </Panel>
       ) : null}
 
-      {val && val.rows.length > 0 && <HoldingsTable rows={val.rows} currency={currency} />}
-
-      {/* Prose first: each line fires on its own threshold, so a balanced
-          book produces none of them rather than three sentences straining
-          to find something alarming to say. */}
-      {data.headlines && data.headlines.length > 0 && (
-        <ul className="pf__notes">
-          {data.headlines.map((note) => (
-            <li key={note.text} className={`pf__note pf__note--${TONE_MAP[note.tone] ?? 'muted'}`}>
-              {note.text}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="pf__grid">
+      <Grid variant="halves">
         {/* ── concentration ───────────────────────────────────────────── */}
-        <div className="pf__block">
-          <h3 className="pf__block-title">Capital concentration</h3>
-          <p className="pf__metric">
-            <span className="num pf__metric-value">{conc.hhi.toFixed(0)}</span>
-            <span className="pf__metric-unit">
-              Herfindahl · {conc.band}
-            </span>
-          </p>
-          <p className="pf__block-note">
-            Sum of squared weights on a 0–10,000 scale. Below 1,500 is diversified,
-            above 2,500 concentrated — the published competition-policy thresholds.
-          </p>
-          <ul className="pf__rows">
-            {conc.top_three.map((row) => (
-              <li key={row.ticker} className="pf__row">
-                <CompanyMark ticker={row.ticker} size={18} />
-                <span className="mono pf__row-name">{row.ticker}</span>
-                <WeightBar pct={row.weight_pct} max={maxWeight} />
-                <span className="num pf__row-val">{row.weight_pct.toFixed(1)}%</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* ── risk concentration ──────────────────────────────────────── */}
-        {risk && risk.top_contributors.length > 0 && (
-          <div className="pf__block">
-            <h3 className="pf__block-title">Risk concentration</h3>
+        <Panel title="Capital concentration">
+          <div className="pf__body">
             <p className="pf__metric">
-              <span className="num pf__metric-value">
-                {risk.weighted_score !== null ? risk.weighted_score.toFixed(0) : '—'}
-              </span>
-              <span className="pf__metric-unit">weighted risk score</span>
+              <span className="num pf__metric-value">{conc.hhi.toFixed(0)}</span>
+              <span className="pf__metric-unit">Herfindahl index, {conc.band}</span>
             </p>
-            {/* The disclaimer is part of the figure, not a footnote under it. */}
-            <p className="pf__block-note">{risk.basis}.</p>
+            <p className="pf__block-note">
+              The sum of squared weights on a 0 to 10,000 scale. Below 1,500 is diversified,
+              above 2,500 concentrated: the thresholds competition regulators publish.
+            </p>
             <ul className="pf__rows">
-              {risk.top_contributors.map((row) => (
+              {conc.top_three.map((row) => (
                 <li key={row.ticker} className="pf__row">
                   <CompanyMark ticker={row.ticker} size={18} />
                   <span className="mono pf__row-name">{row.ticker}</span>
-                  <WeightBar pct={row.risk_share_pct} max={maxRiskShare} tone="neg" />
-                  <span className="num pf__row-val">{row.risk_share_pct.toFixed(0)}%</span>
+                  <WeightBar pct={row.weight_pct} max={maxWeight} />
+                  <span className="num pf__row-val">{row.weight_pct.toFixed(1)}%</span>
                 </li>
               ))}
             </ul>
           </div>
+        </Panel>
+
+        {/* ── risk concentration ──────────────────────────────────────── */}
+        {risk && risk.top_contributors.length > 0 && (
+          <Panel title="Risk concentration">
+            <div className="pf__body">
+              <p className="pf__metric">
+                <span className="num pf__metric-value">
+                  {risk.weighted_score !== null ? risk.weighted_score.toFixed(0) : '—'}
+                </span>
+                <span className="pf__metric-unit">weighted risk score</span>
+              </p>
+              {/* The disclaimer is part of the figure, not a footnote under it. */}
+              <p className="pf__block-note">{risk.basis}.</p>
+              <ul className="pf__rows">
+                {risk.top_contributors.map((row) => (
+                  <li key={row.ticker} className="pf__row">
+                    <CompanyMark ticker={row.ticker} size={18} />
+                    <span className="mono pf__row-name">{row.ticker}</span>
+                    <WeightBar pct={row.risk_share_pct} max={maxRiskShare} tone="neg" />
+                    <span className="num pf__row-val">{row.risk_share_pct.toFixed(0)}%</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Panel>
         )}
 
         {/* ── measured risk ────────────────────────────────────────────
@@ -533,51 +487,52 @@ export default function PortfolioIntelligence() {
             not "risk", and there is no Sharpe because there is no defensible
             risk-free series here to subtract. */}
         {risk && (risk.volatility_pct != null || risk.max_drawdown) && (
-          <div className="pf__block">
-            <h3 className="pf__block-title">Measured risk</h3>
-            <div className="pf__stat-row">
-              <span className="pf__stat">
-                <span className="pf__stat-label">Volatility</span>
-                <span className="num pf__stat-value">
-                  {risk.volatility_pct != null ? `${risk.volatility_pct.toFixed(1)}%` : '—'}
-                </span>
-                <span className="pf__stat-sub">annualised</span>
-              </span>
-              <span className="pf__stat">
-                <span className="pf__stat-label">Max drawdown</span>
-                <span className="num pf__stat-value pf__stat-value--neg">
-                  {risk.max_drawdown ? `${risk.max_drawdown.pct.toFixed(1)}%` : '—'}
-                </span>
-                {risk.max_drawdown && risk.max_drawdown.pct !== 0 && (
-                  <span className="pf__stat-sub num">
-                    {money(risk.max_drawdown.peak, currency, 0)} → {money(risk.max_drawdown.trough, currency, 0)}
+          <Panel title="Measured risk">
+            <div className="pf__body">
+              <div className="pf__stat-row">
+                <span className="pf__stat">
+                  <span className="pf__stat-label">Volatility</span>
+                  <span className="num pf__stat-value">
+                    {risk.volatility_pct != null ? `${risk.volatility_pct.toFixed(1)}%` : '—'}
                   </span>
-                )}
-              </span>
+                  <span className="pf__stat-sub">a year</span>
+                </span>
+                <span className="pf__stat">
+                  <span className="pf__stat-label">Largest fall</span>
+                  <span className="num pf__stat-value pf__stat-value--neg">
+                    {risk.max_drawdown ? `${risk.max_drawdown.pct.toFixed(1)}%` : '—'}
+                  </span>
+                  {risk.max_drawdown && risk.max_drawdown.pct !== 0 && (
+                    <span className="pf__stat-sub num">
+                      {money(risk.max_drawdown.peak, currency, 0)} → {money(risk.max_drawdown.trough, currency, 0)}
+                    </span>
+                  )}
+                </span>
+              </div>
+              {risk.volatility_pct == null && (
+                <p className="pf__block-note">
+                  Too few trading days in this range to give a yearly figure. Choose a longer
+                  range rather than reading a figure from a handful of days.
+                </p>
+              )}
+              {drawnHoldings(risk.holding_drawdowns).length > 0 && (
+                <ul className="pf__rows">
+                  {drawnHoldings(risk.holding_drawdowns).slice(0, 3).map((d) => (
+                    <li key={d.ticker} className="pf__row">
+                      <CompanyMark ticker={d.ticker} size={18} />
+                      <span className="mono pf__row-name">{d.ticker}</span>
+                      <WeightBar
+                        pct={Math.abs(d.pct)}
+                        max={Math.abs(drawnHoldings(risk.holding_drawdowns)[0]?.pct ?? 1)}
+                        tone="neg"
+                      />
+                      <span className="num pf__row-val">{d.pct.toFixed(1)}%</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            {risk.volatility_pct == null && (
-              <p className="pf__block-note">
-                Too few sessions in this range to annualise a standard deviation. Widen the
-                range rather than reading a figure from a handful of days.
-              </p>
-            )}
-            {drawnHoldings(risk.holding_drawdowns).length > 0 && (
-              <ul className="pf__rows">
-                {drawnHoldings(risk.holding_drawdowns).slice(0, 3).map((d) => (
-                  <li key={d.ticker} className="pf__row">
-                    <CompanyMark ticker={d.ticker} size={18} />
-                    <span className="mono pf__row-name">{d.ticker}</span>
-                    <WeightBar
-                      pct={Math.abs(d.pct)}
-                      max={Math.abs(drawnHoldings(risk.holding_drawdowns)[0]?.pct ?? 1)}
-                      tone="neg"
-                    />
-                    <span className="num pf__row-val">{d.pct.toFixed(1)}%</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          </Panel>
         )}
 
         {/* ── correlation ──────────────────────────────────────────────
@@ -586,28 +541,29 @@ export default function PortfolioIntelligence() {
             their daily moves are related, which is the classic way to make a
             concentrated book look diversified. */}
         {data.correlation && data.correlation.pairs.length > 0 && (
-          <div className="pf__block">
-            <h3 className="pf__block-title">Diversification</h3>
-            <p className="pf__metric">
-              <span className="num pf__metric-value">{data.correlation.mean_rho.toFixed(2)}</span>
-              <span className="pf__metric-unit">mean pairwise correlation</span>
-            </p>
-            <p className="pf__block-note">
-              {data.correlation.high_count > 0
-                ? `${data.correlation.high_count} pair${data.correlation.high_count === 1 ? '' : 's'} above 0.70 — those holdings move together, so they diversify each other less than their separate weights suggest.`
-                : 'No pair above 0.70 in this window.'}
-            </p>
-            <ul className="pf__rows">
-              {data.correlation.pairs.slice(0, 4).map((pair) => (
-                <li key={`${pair.a}-${pair.b}`} className="pf__row pf__row--pair">
-                  <span className="mono pf__row-name">{pair.a} ↔ {pair.b}</span>
-                  <WeightBar pct={Math.max(0, pair.rho) * 100} max={100}
-                             tone={pair.rho >= 0.7 ? 'neg' : 'accent'} />
-                  <span className="num pf__row-val">{pair.rho.toFixed(2)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <Panel title="Diversification">
+            <div className="pf__body">
+              <p className="pf__metric">
+                <span className="num pf__metric-value">{data.correlation.mean_rho.toFixed(2)}</span>
+                <span className="pf__metric-unit">average correlation between pairs</span>
+              </p>
+              <p className="pf__block-note">
+                {data.correlation.high_count > 0
+                  ? `${data.correlation.high_count} pair${data.correlation.high_count === 1 ? '' : 's'} above 0.70. Those holdings move together, so they spread risk less than their separate weights suggest.`
+                  : 'No pair above 0.70 in this range.'}
+              </p>
+              <ul className="pf__rows">
+                {data.correlation.pairs.slice(0, 4).map((pair) => (
+                  <li key={`${pair.a}-${pair.b}`} className="pf__row pf__row--pair">
+                    <span className="mono pf__row-name">{pair.a} ↔ {pair.b}</span>
+                    <WeightBar pct={Math.max(0, pair.rho) * 100} max={100}
+                               tone={pair.rho >= 0.7 ? 'neg' : 'accent'} />
+                    <span className="num pf__row-val">{pair.rho.toFixed(2)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Panel>
         )}
 
         {/* ── contribution ─────────────────────────────────────────────
@@ -615,90 +571,93 @@ export default function PortfolioIntelligence() {
             up once positions have moved and the weighted-return identity
             does not. */}
         {data.contributions && data.contributions.length > 0 && (
-          <div className="pf__block">
-            <h3 className="pf__block-title">P&amp;L contribution</h3>
-            <ul className="pf__rows">
-              {data.contributions.slice(0, 5).map((c) => (
-                <li key={c.ticker} className="pf__row">
-                  <CompanyMark ticker={c.ticker} size={18} />
-                  <span className="mono pf__row-name">{c.ticker}</span>
-                  <WeightBar
-                    pct={c.share_of_movement_pct}
-                    max={data.contributions?.[0]?.share_of_movement_pct}
-                    tone={c.pnl >= 0 ? 'accent' : 'neg'}
-                  />
-                  <span className={`num pf__row-val pf__bench-val--${toneOf(c.pnl)}`}>
-                    {signedMoney(c.pnl, currency)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="pf__block-note">
-              {data.contributions.some((c) => c.contribution_pct === null)
-                ? 'Winners and losers roughly cancel, so shares of the net P&L are undefined — bars show share of total movement instead.'
-                : `${data.contributions[0].ticker} accounts for ${Math.abs(data.contributions[0].contribution_pct ?? 0).toFixed(0)}% of the book's net P&L.`}
-            </p>
-          </div>
+          <Panel title="Profit and loss by holding">
+            <div className="pf__body">
+              <ul className="pf__rows">
+                {data.contributions.slice(0, 5).map((c) => (
+                  <li key={c.ticker} className="pf__row">
+                    <CompanyMark ticker={c.ticker} size={18} />
+                    <span className="mono pf__row-name">{c.ticker}</span>
+                    <WeightBar
+                      pct={c.share_of_movement_pct}
+                      max={data.contributions?.[0]?.share_of_movement_pct}
+                      tone={c.pnl >= 0 ? 'accent' : 'neg'}
+                    />
+                    <span className={`pf__row-val ${signClass(c.pnl)}`}>
+                      {signedMoney(c.pnl, currency)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="pf__block-note">
+                {data.contributions.some((c) => c.contribution_pct === null)
+                  ? 'Gains and losses roughly cancel, so shares of the net result are not meaningful. The bars show each holding’s share of all the movement instead.'
+                  : `${data.contributions[0].ticker} accounts for ${Math.abs(data.contributions[0].contribution_pct ?? 0).toFixed(0)}% of the book's net profit or loss.`}
+              </p>
+            </div>
+          </Panel>
         )}
 
         {/* ── sector exposure ─────────────────────────────────────────── */}
         {sectors && sectors.rows.length > 0 && (
-          <div className="pf__block">
-            <h3 className="pf__block-title">Sector exposure</h3>
-            <ul className="pf__rows pf__rows--tall">
-              {sectors.rows.slice(0, 6).map((row) => (
-                <li key={row.sector} className="pf__row">
-                  <span className="pf__row-name pf__row-name--wide pf__row-name--sector">
-                    <SectorMark sector={row.sector} size={16} />
-                    {row.sector}
-                  </span>
-                  <WeightBar pct={row.weight_pct} max={sectors.rows[0].weight_pct} />
-                  <span className="num pf__row-val">{row.weight_pct.toFixed(1)}%</span>
-                </li>
-              ))}
-            </ul>
-            {sectors.unknown_pct > 0 && (
-              <p className="pf__block-note">
-                {sectors.unknown_pct.toFixed(1)}% of the book has no sector recorded and is
-                excluded from this breakdown.
-              </p>
-            )}
-          </div>
+          <Panel title="Sector exposure">
+            <div className="pf__body">
+              <ul className="pf__rows">
+                {sectors.rows.slice(0, 6).map((row) => (
+                  <li key={row.sector} className="pf__row">
+                    <span className="pf__row-name pf__row-name--wide pf__row-name--sector">
+                      <SectorMark sector={row.sector} size={16} />
+                      {row.sector}
+                    </span>
+                    <WeightBar pct={row.weight_pct} max={sectors.rows[0].weight_pct} />
+                    <span className="num pf__row-val">{row.weight_pct.toFixed(1)}%</span>
+                  </li>
+                ))}
+              </ul>
+              {sectors.unknown_pct > 0 && (
+                <p className="pf__block-note">
+                  {sectors.unknown_pct.toFixed(1)}% of the book has no sector recorded and is
+                  left out of this breakdown.
+                </p>
+              )}
+            </div>
+          </Panel>
         )}
 
         {/* ── verdict mix ─────────────────────────────────────────────── */}
         {mix && (
-          <div className="pf__block">
-            <h3 className="pf__block-title">Verdict mix</h3>
-            <p className="pf__block-note">
-              Share of capital, not share of names — one large position outweighs two
-              small ones, and the money is what is at stake.
-            </p>
-            <span className="pf__mix" role="img"
-                  aria-label={`Bullish ${mix.bullish}%, neutral ${mix.neutral}%, bearish ${mix.bearish}%`}>
-              {(['bullish', 'neutral', 'bearish'] as const).map((k) =>
-                mix[k] > 0 ? (
-                  <span key={k} className={`pf__mix-seg pf__mix-seg--${k}`} style={{ flexGrow: mix[k] }} />
-                ) : null,
-              )}
-            </span>
-            <ul className="pf__legend">
-              {(['bullish', 'neutral', 'bearish'] as const).map((k) => (
-                <li key={k} className={`pf__legend-item pf__legend-item--${k}`}>
-                  <span className="pf__legend-dot" aria-hidden />
-                  {k} <span className="num">{mix[k].toFixed(1)}%</span>
-                </li>
-              ))}
-            </ul>
-            {coverage && coverage.unscored > 0 && (
+          <Panel title="Signal mix">
+            <div className="pf__body">
               <p className="pf__block-note">
-                Excludes {coverage.unscored} unanalysed position
-                {coverage.unscored === 1 ? '' : 's'}: {coverage.unscored_tickers.join(', ')}.
+                Share of money, not share of names: one large position outweighs two
+                small ones, and the money is what is at stake.
               </p>
-            )}
-          </div>
+              <span className="pf__mix" role="img"
+                    aria-label={`Bullish ${mix.bullish}%, neutral ${mix.neutral}%, bearish ${mix.bearish}%`}>
+                {(['bullish', 'neutral', 'bearish'] as const).map((k) =>
+                  mix[k] > 0 ? (
+                    <span key={k} className={`pf__mix-seg pf__mix-seg--${k}`} style={{ flexGrow: mix[k] }} />
+                  ) : null,
+                )}
+              </span>
+              <ul className="pf__legend">
+                {(['bullish', 'neutral', 'bearish'] as const).map((k) => (
+                  <li key={k} className={`pf__legend-item pf__legend-item--${k}`}>
+                    <span className="pf__legend-dot" aria-hidden />
+                    {k} <span className="num">{mix[k].toFixed(1)}%</span>
+                  </li>
+                ))}
+              </ul>
+              {coverage && coverage.unscored > 0 && (
+                <p className="pf__block-note">
+                  Leaves out {coverage.unscored} position
+                  {coverage.unscored === 1 ? '' : 's'} not yet researched: {coverage.unscored_tickers.join(', ')}.
+                </p>
+              )}
+            </div>
+          </Panel>
         )}
-      </div>
-    </section>
+      </Grid>
+    </>
   )
 }

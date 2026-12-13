@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { Panel, Prose, StateBlock, Status, Strip } from '@/components/system'
-import { TableSkeleton } from '@/components/system/composition'
+import { plainWords } from '@/components/system/state-meaning'
+import { StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
 
@@ -116,6 +117,9 @@ interface CampaignResults {
 const fmt = (value: number | null | undefined, digits = 4) =>
   value === null || value === undefined ? '—' : value.toFixed(digits)
 
+/** Long text in a registry cell stays on one line; the full text is its title. */
+const CLIP = { display: 'block', maxWidth: '60ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+
 export default function ModelLab() {
   const [data, setData] = useState<Payload | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -129,9 +133,9 @@ export default function ModelLab() {
   }, [])
 
   const familyColumns: DataColumn<FamilyRow>[] = useMemo(() => [
-    { key: 'family', header: 'Family', text: (row) => row.family, render: (row) => <span className="sys-mono">{row.family}</span> },
+    { key: 'family', header: 'Family', text: (row) => row.family, render: (row) => plainWords(row.family) },
     { key: 'model', header: 'Model', text: (row) => row.model_name, render: (row) => row.model_name },
-    { key: 'route', header: 'Compute', text: (row) => row.route, render: (row) => <span className="sys-meta">{row.route}</span> },
+    { key: 'route', header: 'Compute', text: (row) => row.route, render: (row) => <span className="sys-meta">{plainWords(row.route)}</span> },
     { key: 'space', header: 'Declared configs', sort: (row) => row.configurations.length, text: (row) => String(row.configurations.length), render: (row) => row.configurations.length },
     { key: 'state', header: 'State', text: (row) => row.status, render: (row) => <Status state={row.status === 'READY' ? 'experimental' : 'blocked'} label={row.status} /> },
     { key: 'reason', header: 'Reason', text: (row) => row.reason, render: (row) => <span className="sys-meta">{row.reason}</span> },
@@ -145,22 +149,26 @@ export default function ModelLab() {
     { key: 't', header: 'HAC t', sort: (row) => row.metrics.hac_t_stat ?? null, text: (row) => fmt(row.metrics.hac_t_stat, 2), render: (row) => <span className="sys-num">{fmt(row.metrics.hac_t_stat, 2)}</span> },
     { key: 'gap', header: 'Train − validation IC', sort: (row) => row.metrics.train_validation_ic_gap ?? null, text: (row) => fmt(row.metrics.train_validation_ic_gap), render: (row) => <span className="sys-num">{fmt(row.metrics.train_validation_ic_gap)}</span> },
     { key: 'runtime', header: 'Runtime', sort: (row) => row.runtime.wall_seconds ?? null, text: (row) => fmt(row.runtime.wall_seconds, 1), render: (row) => <span className="sys-meta">{fmt(row.runtime.wall_seconds, 1)} s</span> },
-    { key: 'status', header: 'Research state', text: () => 'EXPLORATORY', render: () => <Status state="experimental" label="EXPLORATORY" /> },
+    { key: 'status', header: 'Research state', text: () => 'Exploratory', render: () => <Status state="experimental" label="Exploratory" /> },
   ], [])
 
   const retainedColumns: DataColumn<RetainedTrialRow>[] = useMemo(() => [
     { key: 'model', header: 'Model', text: (row) => row.model_name, render: (row) => <span className="sys-mono">{row.model_name}</span> },
-    { key: 'phase', header: 'Phase', text: (row) => row.phase, render: (row) => <span className="sys-meta">{row.phase}</span> },
+    { key: 'phase', header: 'Phase', text: (row) => row.phase, render: (row) => <span className="sys-meta">{plainWords(row.phase)}</span> },
     { key: 'fold', header: 'Fold', sort: (row) => row.outer_fold, text: (row) => String(row.outer_fold), render: (row) => row.outer_fold },
     { key: 'state', header: 'State', text: (row) => row.status, render: (row) => <Status state={row.status === 'FAILED' ? 'blocked' : 'unknown'} label={row.status} /> },
-    { key: 'reason', header: 'Retained reason', text: (row) => row.error ?? '', render: (row) => <span className="sys-meta">{row.error || 'No reason recorded'}</span> },
+    {
+      key: 'reason', header: 'Retained reason', text: (row) => row.error ?? '',
+      // One line per trial: a long error is clipped here and read in full on hover.
+      render: (row) => <span className="sys-meta" style={CLIP} title={row.error || undefined}>{row.error || 'No reason recorded'}</span>,
+    },
     { key: 'commit', header: 'Method commit', text: (row) => row.git_commit, render: (row) => <span className="sys-mono">{row.git_commit.slice(0, 8)}</span> },
   ], [])
 
   const modelCards = Object.values(data?.campaign_results?.models ?? {})
   const cardColumns: DataColumn<ModelCard>[] = useMemo(() => [
     { key: 'model', header: 'Model', text: (row) => row.model, render: (row) => <span className="sys-mono">{row.model}</span> },
-    { key: 'ic', header: 'Mean Rank IC', sort: (row) => row.ordering.mean_rank_ic ?? null, text: (row) => fmt(row.ordering.mean_rank_ic), render: (row) => <span className="sys-num">{fmt(row.ordering.mean_rank_ic)}</span> },
+    { key: 'ic', header: 'Mean rank IC', sort: (row) => row.ordering.mean_rank_ic ?? null, text: (row) => fmt(row.ordering.mean_rank_ic), render: (row) => <span className="sys-num">{fmt(row.ordering.mean_rank_ic)}</span> },
     { key: 'hac', header: 'HAC t', sort: (row) => row.ordering.hac_t_stat ?? null, text: (row) => fmt(row.ordering.hac_t_stat, 2), render: (row) => <span className="sys-num">{fmt(row.ordering.hac_t_stat, 2)}</span> },
     { key: 'folds', header: '+ folds', sort: (row) => row.ordering.positive_fold_count, text: (row) => String(row.ordering.positive_fold_count), render: (row) => `${row.ordering.positive_fold_count}/8` },
     { key: 'worst', header: 'Worst fold', sort: (row) => row.ordering.worst_fold_rank_ic ?? null, text: (row) => fmt(row.ordering.worst_fold_rank_ic), render: (row) => <span className="sys-num">{fmt(row.ordering.worst_fold_rank_ic)}</span> },
@@ -181,20 +189,48 @@ export default function ModelLab() {
     })),
   ]
 
-  if (error) return <StateBlock state="unavailable" title="Model Lab unavailable" detail={`${readerError(error)}.`} />
-  if (!data) return <Panel title="Model Lab" state="waking" flush><TableSkeleton rows={8} columns={6} /></Panel>
-  if (data.status !== 'AVAILABLE') return <StateBlock state="unknown" title="Model Lab not configured" detail={data.message} />
+  if (error) {
+    return (
+      <Panel title="Model search" state="unavailable">
+        <StateBlock state="unavailable" title="The model search could not be read" detail={`${readerError(error)}.`} />
+      </Panel>
+    )
+  }
+  if (!data) {
+    return (
+      <>
+        <StripSkeleton items={5} />
+        <Panel title="Model search" state="waking" flush><TableSkeleton rows={8} columns={6} /></Panel>
+      </>
+    )
+  }
+  if (data.status !== 'AVAILABLE') {
+    return (
+      <Panel title="Model search" state="unknown">
+        <StateBlock state="unknown" title="No model search is configured" detail={data.message} />
+      </Panel>
+    )
+  }
 
   return (
     <>
-      <Panel title={data.campaign_id} subtitle={`declared universe · nested temporal CV · ${data.campaign_stage}`} state="experimental">
-        <Strip metrics={[
-          { label: 'Declared families', value: data.declared_families.length, kind: 'count' },
-          { label: 'Recorded trials', value: data.trials, kind: 'count' },
-          { label: 'Complete', value: data.statuses.COMPLETE ?? 0, kind: 'count' },
-          { label: 'Failed', value: data.statuses.FAILED ?? 0, kind: 'count' },
-          { label: 'Invalid retained', value: data.statuses.INVALID ?? 0, kind: 'count' },
-        ]} />
+      {/* The search's own counts lead the page: how many families were
+          declared and how many trials stand behind everything below. */}
+      <Strip metrics={[
+        { label: 'Declared families', value: data.declared_families.length, kind: 'count' },
+        { label: 'Recorded trials', value: data.trials, kind: 'count' },
+        { label: 'Complete', value: data.statuses.COMPLETE ?? 0, kind: 'count' },
+        { label: 'Failed', value: data.statuses.FAILED ?? 0, kind: 'count' },
+        { label: 'Invalid', value: data.statuses.INVALID ?? 0, kind: 'count' },
+      ]} />
+
+      <Panel
+        title="Model search"
+        subtitle="Nested cross-validation over time"
+        state="experimental"
+        badge={data.campaign_stage}
+        badgeTone="muted"
+      >
         <Prose>
           Exploratory only. Hyperparameters are selected inside each outer training window;
           outer validation is evaluated once. There is no winner score and no automatic promotion.
@@ -203,25 +239,27 @@ export default function ModelLab() {
           Smoke outcome: {data.smoke_outcome.positive_outer_rank_ic} positive and{' '}
           {data.smoke_outcome.negative_outer_rank_ic} negative outer Rank IC observations across{' '}
           {data.smoke_outcome.outer_evaluations} model families. Candidate eligible:{' '}
-          {String(data.smoke_outcome.candidate_eligible)}. {data.smoke_outcome.reason}
+          {yesNo(data.smoke_outcome.candidate_eligible)}. {data.smoke_outcome.reason}
         </Prose>
         <Prose size="fine">
-          Dataset {data.dataset.dataset_id} · {data.dataset.feature_set_id} · {data.dataset.integrity_status}.
+          Campaign <span className="sys-mono">{data.campaign_id}</span> · dataset{' '}
+          <span className="sys-mono">{data.dataset.dataset_id}</span> · <span className="sys-mono">{data.dataset.feature_set_id}</span>{' '}
+          · {plainWords(data.dataset.integrity_status)}.
           Revenue-affected feature sets: {data.dataset.revenue_affected_feature_sets}. Final holdout touched: {yesNo(data.holdout.touched)}.
-          EXP-012: {data.exp012.status}.
+          <span className="sys-mono"> EXP-012</span>: {plainWords(data.exp012.status)}.
         </Prose>
       </Panel>
 
-      <Panel title="Declared model universe" subtitle="blocked families stay visible" flush>
+      <Panel title="Declared models" subtitle={`${data.declared_families.length} families, blocked ones included`} flush>
         <DataTable columns={familyColumns} rows={data.declared_families} rowKey={(row) => row.model_name} density="compact" filterPlaceholder="Filter model families" />
       </Panel>
 
       {data.campaign_results ? (
         <>
-          <Panel title="Complete outer-OOS model cards" subtitle="eight folds · frozen 21-session economics" flush>
+          <Panel title="Model cards" subtitle="Out of sample, over all eight outer folds" flush>
             <DataTable columns={cardColumns} rows={modelCards} rowKey={(row) => row.model} density="compact" filterPlaceholder="Compare completed model cards" />
           </Panel>
-          <Panel title="Multiple-testing context" subtitle="selection evidence, not a significance badge">
+          <Panel title="Multiple testing" subtitle="How much searching stands behind these results">
             <Strip metrics={[
               { label: 'Registry attempts', value: data.campaign_results.multiple_testing.total_registry_attempts, kind: 'count' },
               { label: 'Hyperparameter trials', value: data.campaign_results.multiple_testing.hyperparameter_trials, kind: 'count' },
@@ -235,27 +273,31 @@ export default function ModelLab() {
               {data.campaign_results.ensemble.status}{data.campaign_results.ensemble.reason ? ` — ${data.campaign_results.ensemble.reason}` : ''}.
             </Prose>
           </Panel>
-          <Panel title="Prediction diversity" subtitle="pairwise rank correlation on identical outer-OOS rows" flush>
+          <Panel title="Prediction diversity" subtitle="Rank correlation between models' predictions on the same rows" flush>
             <DataTable columns={diversityColumns} rows={diversityRows} rowKey={(row) => row.model} density="compact" filterPlaceholder="Filter prediction families" />
           </Panel>
         </>
       ) : (
-        <StateBlock state="unknown" title="Complete campaign report pending" detail="Partial folds are retained, but cross-family comparison waits for all eight outer folds." />
+        <Panel title="Model cards" state="unknown">
+          <p className="sys-empty">
+            Cross-family comparison waits for all eight outer folds. The partial folds are kept below.
+          </p>
+        </Panel>
       )}
 
-      <Panel title="Outer-fold evidence" subtitle="no best-seed selection" flush>
+      <Panel title="Outer-fold evidence" subtitle="Every outer fold, with no best-seed selection" flush={outer.length > 0}>
         {outer.length ? (
           <DataTable columns={trialColumns} rows={outer} rowKey={(row) => row.trial_id} density="compact" filterPlaceholder="Filter trial evidence" />
         ) : (
-          <StateBlock state="unknown" title="No outer evaluations published" detail="The declared universe remains visible; no result is invented." />
+          <p className="sys-empty">No outer evaluations are published yet. The declared models stay listed, and no result is invented.</p>
         )}
       </Panel>
 
-      <Panel title="Retained failures and invalid trials" subtitle="nothing disappears from the ledger" flush>
+      <Panel title="Failed and invalid trials" subtitle="Kept on the record, never dropped" flush={data.retained_noncomplete_trials.length > 0}>
         {data.retained_noncomplete_trials.length ? (
           <DataTable columns={retainedColumns} rows={data.retained_noncomplete_trials} rowKey={(row) => row.trial_id} density="compact" filterPlaceholder="Filter retained trial evidence" />
         ) : (
-          <StateBlock state="unknown" title="No failed or invalid trials" detail="Future failures and invalidations will remain visible here." />
+          <p className="sys-empty">No trial has failed or been invalidated. Any that do will stay listed here.</p>
         )}
       </Panel>
     </>

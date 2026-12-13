@@ -91,14 +91,14 @@ export default function Reported({ symbol }: { symbol: string }) {
   const settled = answer?.for === symbol ? answer : null
   if (!settled) {
     return (
-      <Panel title="Reported figures" subtitle="what the vendors publish" state="waking">
+      <Panel title="Reported figures" subtitle="What the vendors publish" state="waking">
         <StateBlock state="waking" title="Reading vendor statement figures" />
       </Panel>
     )
   }
   if ('error' in settled) {
     return (
-      <Panel title="Reported figures" subtitle="what the vendors publish" state="unavailable">
+      <Panel title="Reported figures" subtitle="What the vendors publish" state="unavailable">
         <StateBlock
           state="unavailable"
           title="Vendor statement figures could not be read"
@@ -136,7 +136,7 @@ export default function Reported({ symbol }: { symbol: string }) {
       flush
     >
       <div className="sys-scroll-x">
-        <table className="sys-table sys-table--compact rep">
+        <table className="sys-table rep">
           <thead>
             <tr>
               <th scope="col">Figure</th>
@@ -220,18 +220,20 @@ export default function Reported({ symbol }: { symbol: string }) {
         </table>
       </div>
 
-      <Prose size="fine">
-        Vendor-published figures, not filed ones — the SEC facts above are the
-        primary source and these are each vendor&apos;s own computation. The
-        same concept appears more than once where vendors measure it
-        differently: revenue arrives per share for the fiscal year, per share
-        trailing twelve months, and as an absolute with no period stated, and
-        those are three measurements rather than three attempts at one.
-        Nothing here is converted between bases and no two rows are
-        differenced.{' '}
-        {single ? `${single} of ${rows.length} rows rest on a single vendor and were cross-checked by nothing. ` : ''}
-        {disputed ? `${disputed} show a disagreement of more than one per cent.` : ''}
-      </Prose>
+      <div className="sys-panel-body">
+        <Prose size="fine">
+          Vendor-published figures, not filed ones — the SEC facts above are the
+          primary source and these are each vendor&apos;s own computation. The
+          same concept appears more than once where vendors measure it
+          differently: revenue arrives per share for the fiscal year, per share
+          trailing twelve months, and as an absolute with no period stated, and
+          those are three measurements rather than three attempts at one.
+          Nothing here is converted between bases and no two rows are
+          differenced.{' '}
+          {single ? `${single} of ${rows.length} rows rest on a single vendor and were cross-checked by nothing. ` : ''}
+          {disputed ? `${disputed} show a disagreement of more than one per cent.` : ''}
+        </Prose>
+      </div>
     </Panel>
   )
 }

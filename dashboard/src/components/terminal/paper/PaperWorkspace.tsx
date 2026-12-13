@@ -3,11 +3,14 @@
 /**
  * The paper account.
  *
- * Every figure on this screen was reported by the broker. Nothing is computed
- * here — not a fill, not an average price, not a profit derived from a quote
- * this product happens to hold. A terminal that quietly recomputes what an
- * account should be worth will one day disagree with the broker, and the
- * reader will have no way to tell which of the two is wrong.
+ * Every account, position and order figure on this screen was reported by the
+ * broker. Nothing here replaces one — not a fill, not an average price, not a
+ * profit derived from a quote this product happens to hold. A terminal that
+ * quietly recomputes what an account should be worth will one day disagree
+ * with the broker, and the reader will have no way to tell which is wrong.
+ * What the screen does work out is small and said on the page: the change
+ * since the previous close, each position's share of the book, and whether
+ * the broker's cash and invested add up to its equity.
  *
  * The word PAPER is not a badge in a corner. It is in the heading, in the
  * account line, on the trade ticket, on its confirmation and on every action
@@ -27,17 +30,19 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import MarketBoard, { type BoardLoader } from './MarketBoard'
 import PaperGates from './PaperGates'
 import TradeTicket, { LIVE_API, type TradeApi } from './TradeTicket'
+import Tick from '@/components/ui/Tick'
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
 
-import { StateBlock, Status, Value } from '@/components/system'
+import { Panel, Prose, StateBlock, Status, Value } from '@/components/system'
 import { clearAuthResourceCache } from '@/lib/auth-resource'
+import { fmtPctRaw } from '@/lib/format'
 import {
-  cancelOrder,
+  addsUp, cancelOrder,
   fetchPaperAccess, fetchPaperAccount, fetchPaperClock, fetchPaperOrders, fetchPaperPositions,
   fetchPaperStatus,
-  money, type PaperAccount, type PaperClock, type PaperOrder, type PaperPosition, type PaperStatus,
+  money, printCents, type PaperAccount, type PaperClock, type PaperOrder, type PaperPosition, type PaperStatus,
 } from '@/lib/paper'
-import { format, formatMoment } from '@/lib/quantity'
+import { formatMoment } from '@/lib/quantity'
 import { ResourceError } from '@/lib/resource'
 
 type WorkspaceState =
@@ -184,7 +189,9 @@ export default function PaperWorkspace() {
       <>
         <Ribbon />
         <StateBlock state="blocked" title="Sign in required" detail={state.detail} />
-        <PaperGates who="closed" where="open" />
+        <Panel title="How an order reaches the broker">
+          <PaperGates who="closed" where="open" />
+        </Panel>
       </>
     )
   }
@@ -193,17 +200,15 @@ export default function PaperWorkspace() {
     return (
       <>
         <Ribbon />
-        <section className="paper-closed">
-          <div className="paper-closed__head">
-            <h2 className="paper__title">Paper trading</h2>
-            <Status state="blocked" label="NOT AN OPERATOR" />
+        <Panel title="Paper account" actions={<Status state="blocked" label="Not an operator" />}>
+          <div className="paper-closed">
+            <Prose>
+              The paper account is one shared demonstration account, so being signed in is not enough:
+              only named operators may use it. {state.detail}
+            </Prose>
+            <PaperGates who="closed" where="open" />
           </div>
-          <p className="paper-closed__lede">
-            The paper account is one shared demonstration account, so being signed in is not enough:
-            only named operators may use it. {state.detail}
-          </p>
-          <PaperGates who="closed" where="open" />
-        </section>
+        </Panel>
       </>
     )
   }
@@ -228,28 +233,26 @@ export default function PaperWorkspace() {
     return (
       <>
         <Ribbon />
-        <section className="paper-closed">
-          <div className="paper-closed__head">
-            <h2 className="paper__title">Paper trading</h2>
-            <Status state="recorded" label="NOT CONFIGURED" />
+        <Panel title="Paper account" actions={<Status state="recorded" label="Not configured" />}>
+          <div className="paper-closed">
+            <Prose>
+              A simulation environment for trying out ideas from the research. It needs an Alpaca paper
+              account on the server and a named operator;{' '}
+              {operatorsSet
+                ? 'operators are named, but no paper account is connected on this deployment.'
+                : 'neither is set on this deployment, so no account is connected.'}{' '}
+              Market data, research, rankings and watchlists all work without it.
+            </Prose>
+            {/* The operator allowlist is known only as set or unset here; whether
+                this reader is on it is checked once an account exists. */}
+            <PaperGates who={operatorsSet ? 'unknown' : 'closed'} where="closed" />
+            <dl className="paper-closed__needs">
+              <div><dt>Broker keys</dt><dd>APCA_API_KEY_ID and APCA_API_SECRET_KEY, kept on the server only</dd></div>
+              <div><dt>Operators</dt><dd>PAPER_TRADING_OWNERS — the Clerk user ids allowed to use the account</dd></div>
+              <div><dt>Endpoint</dt><dd className="sys-mono">{state.status.endpoint ?? 'https://paper-api.alpaca.markets'}</dd></div>
+            </dl>
           </div>
-          <p className="paper-closed__lede">
-            A simulation environment for trying out ideas from the research. It needs an Alpaca paper
-            account on the server and a named operator;{' '}
-            {operatorsSet
-              ? 'operators are named, but no paper account is connected on this deployment.'
-              : 'neither is set on this deployment, so no account is connected.'}{' '}
-            Market data, research, rankings and watchlists all work without it.
-          </p>
-          {/* The operator allowlist is known only as set or unset here; whether
-              this reader is on it is checked once an account exists. */}
-          <PaperGates who={operatorsSet ? 'unknown' : 'closed'} where="closed" />
-          <dl className="paper-closed__needs">
-            <div><dt>Broker credentials</dt><dd>APCA_API_KEY_ID and APCA_API_SECRET_KEY, server-side only</dd></div>
-            <div><dt>Operators</dt><dd>PAPER_TRADING_OWNERS — the Clerk user ids allowed to use the account</dd></div>
-            <div><dt>Endpoint</dt><dd className="sys-mono">{state.status.endpoint ?? 'https://paper-api.alpaca.markets'}</dd></div>
-          </dl>
-        </section>
+        </Panel>
       </>
     )
   }
@@ -339,13 +342,22 @@ export function PaperDesk({
 
   return (
     <div className="desk">
-      <AccountBand account={account} positionCount={positions.length} clock={clock} />
+      <AccountBand account={account} clock={clock} />
 
       <MarketBoard onBuy={(symbol) => trade(symbol, 'buy')} load={loadMarket} />
 
       <section className="desk__book" aria-label="Paper book">
-        <div className="desk__bar">
-          <div className="sys-tabs desk__tabs" role="tablist" aria-label="Paper book">
+        <Panel
+          title="Positions and orders"
+          subtitle={syncError ? <span className="desk__sync-err" role="status">Could not refresh. Showing the last read.</span> : undefined}
+          actions={
+            <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={onRefresh} disabled={refreshing}>
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </button>
+          }
+          flush
+        >
+          <div className="sys-tabs" role="tablist" aria-label="Paper book">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -363,24 +375,18 @@ export function PaperDesk({
               </button>
             ))}
           </div>
-          <div className="desk__sync">
-            {syncError ? <span className="desk__sync-err" role="status">Could not refresh. Showing the last read.</span> : null}
-            <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={onRefresh} disabled={refreshing}>
-              {refreshing ? 'Refreshing…' : 'Refresh'}
-            </button>
-          </div>
-        </div>
 
-        <div
-          id={`${ids}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${ids}-${tab}`}
-          className="desk__panel"
-        >
-          {tab === 'positions'
-            ? <Positions positions={positions} onTrade={trade} />
-            : <Orders orders={orders} cancel={cancel} onChanged={onChanged} />}
-        </div>
+          <div
+            id={`${ids}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${ids}-${tab}`}
+            className="desk__panel"
+          >
+            {tab === 'positions'
+              ? <Positions positions={positions} onTrade={trade} />
+              : <Orders orders={orders} cancel={cancel} onChanged={onChanged} />}
+          </div>
+        </Panel>
       </section>
 
       <aside className="desk__aside" ref={asideRef} tabIndex={-1} aria-label="Place a paper order">
@@ -401,53 +407,95 @@ export function PaperDesk({
 
 /* ── account ─────────────────────────────────────────────────────────────── */
 
-function AccountBand({
-  account: a, positionCount, clock,
-}: { account: PaperAccount; positionCount: number; clock: PaperClock | null }) {
+/**
+ * The account as a short statement: what it holds, and what that comes to.
+ *
+ * Equity is the broker's figure, not a sum made here. Its parts are listed
+ * above it, and the page adds up their printed cents itself: only when they
+ * come to the broker's equity is the total ruled off with a double line and
+ * marked as added up. When they do not, it says so instead. Buying power and
+ * the day's change sit below the sum, because neither is a part of it.
+ */
+function AccountBand({ account: a, clock }: { account: PaperAccount; clock: PaperClock | null }) {
   const equity = money(a.equity)
   const last = money(a.last_equity)
-  /* The broker reports both today's equity and yesterday's close. The
-     difference between two numbers it gave us is the one arithmetic this
-     screen does, and only because the broker does not send it directly. */
+  const cash = money(a.cash)
+  const invested = money(a.long_market_value)
+  const short = money(a.short_market_value)
+  const buyingPower = money(a.buying_power)
+  /* The broker reports today's equity and its equity at the previous close.
+     The difference between two numbers it gave us is worked out here, because
+     the broker does not send it. */
   const dayChange = equity !== null && last !== null ? equity - last : null
   const dayPct = dayChange !== null && last ? (dayChange / last) * 100 : null
 
+  // Short positions are a part of the sum only when the broker reports some.
+  const shorts = short !== null && short !== 0
+  const balanced = addsUp(shorts ? [cash, invested, short] : [cash, invested], equity)
+  const parts = shorts ? 'cash, invested and short positions' : 'cash and invested'
+  // Spending more than the cash in the account means borrowing the rest.
+  const lends = buyingPower !== null && cash !== null && buyingPower > cash
+
   return (
     <section className="acct" aria-label="Paper account">
-      <header className="acct__head">
-        <h2 className="acct__title">Paper account</h2>
-        <Status state="paper" label="PAPER · ALPACA" />
-        <span className="acct__note">simulated capital · no real money</span>
-        <span className="acct__meta">
-          <Session clock={clock} />
-          <span className="acct__state">
-            {a.status ? `Account ${a.status.toLowerCase()}` : <span className="band__none">status not reported</span>}
-          </span>
-        </span>
-      </header>
+      <Panel
+        title="Account"
+        subtitle={
+          <>
+            <Session clock={clock} />
+            {a.status ? `Account ${a.status.toLowerCase().replace(/_/g, ' ')}` : 'Account status not reported'}
+          </>
+        }
+        actions={<Status state="paper" label="PAPER · ALPACA" />}
+      >
+        <dl className="acct__sum" data-balanced={balanced ? 'true' : undefined}>
+          <div className="acct__line">
+            <dt>Cash</dt>
+            <dd><Cents value={cash} currency={a.currency} unit /></dd>
+          </div>
+          <div className="acct__line">
+            <dt>Invested</dt>
+            <dd><Cents value={invested} /></dd>
+          </div>
+          {shorts ? (
+            <div className="acct__line">
+              <dt>Short positions</dt>
+              <dd><Cents value={short} /></dd>
+            </div>
+          ) : null}
+          <div className="acct__line acct__total">
+            <dt>
+              Equity
+              {balanced ? (
+                <small className="acct__added"><Tick kind="added" /> {parts} add up to it</small>
+              ) : null}
+            </dt>
+            <dd><Cents value={equity} currency={a.currency} unit /></dd>
+          </div>
+        </dl>
+        {balanced === false ? (
+          <p className="acct__unbalanced">
+            {parts.charAt(0).toUpperCase() + parts.slice(1)} do not add up to the equity the broker reports.
+          </p>
+        ) : null}
 
-      <div className="acct__hero">
-        <div className="acct__lead">
-          <span className="acct__k">Equity</span>
-          <Hero value={equity} currency={a.currency} />
-        </div>
-        <div className="acct__lead">
-          <span className="acct__k">Since yesterday&apos;s close</span>
-          <span className="acct__day">
-            <Value value={dayChange} kind="currency" signed tone />
-            {dayPct !== null ? (
-              <span className="acct__pct"><Value value={dayPct} kind="percent" digits={2} signed tone /></span>
-            ) : null}
-          </span>
-        </div>
-      </div>
-
-      <dl className="acct__stats">
-        <Fact k="Cash"><Value value={money(a.cash)} kind="currency" /></Fact>
-        <Fact k="Buying power"><Value value={money(a.buying_power)} kind="currency" /></Fact>
-        <Fact k="Invested"><Value value={money(a.long_market_value)} kind="currency" /></Fact>
-        <Fact k="Open positions"><Value value={positionCount} kind="count" digits={0} /></Fact>
-      </dl>
+        <dl className="acct__more">
+          <div className="acct__line">
+            <dt>
+              Buying power
+              {lends ? <small>includes money the broker would lend you</small> : null}
+            </dt>
+            <dd><Cents value={buyingPower} /></dd>
+          </div>
+          <div className="acct__line">
+            <dt>Change since the previous close</dt>
+            <dd>
+              {dayPct !== null ? <Signed text={fmtPctRaw(dayPct, 2, true)} className="acct__pct" /> : null}
+              <Cents value={dayChange} signed />
+            </dd>
+          </div>
+        </dl>
+      </Panel>
     </section>
   )
 }
@@ -466,36 +514,42 @@ function Session({ clock }: { clock: PaperClock | null }) {
 }
 
 /**
- * The account's equity, large, with the cents set back.
+ * A sum of money as a statement prints it: to the cent, never shortened.
  *
- * Whole dollars are the figure and cents are the precision. Drawn at one weight
- * they compete, and the eye reads $100,000.00 as nine digits instead of six.
- * The text a screen reader gets is the unsplit figure.
+ * The currency is written on the first line and on the total only, as on a
+ * printed statement; the lines between share their column. A dash, never a
+ * zero, when the broker did not report the figure.
  */
-function Hero({ value, currency }: { value: number | null; currency?: string }) {
-  const q = format(value, 'currency')
-  if (q.absent) return <span className="acct__big"><span className="sys-num sys-null">—</span></span>
-  const split = /^(-?[\d,]+)(\.\d+)$/.exec(q.text)
-  const sign = !currency || currency === 'USD' ? '$' : null
+function Cents({
+  value, currency, unit = false, signed = false,
+}: {
+  value: number | null
+  currency?: string
+  /** Write the currency with this figure. */
+  unit?: boolean
+  /** A change rather than an amount: a plus or minus, coloured by it. */
+  signed?: boolean
+}) {
+  if (value === null) return <span className="sys-num sys-null">—</span>
+  const text = printCents(value)
+  if (signed) return <Signed text={text.startsWith('-') || text === '0.00' ? text : `+${text}`} />
+  const dollars = !currency || currency === 'USD'
   return (
-    <span className="acct__big">
-      <span className="sys-sr-only">{sign}{q.text}{sign ? '' : ` ${currency}`}</span>
-      <span aria-hidden className="sys-num">
-        {sign ? <span className="acct__cur">{sign}</span> : null}
-        {split ? <>{split[1]}<span className="acct__cents">{split[2]}</span></> : q.text}
-        {!sign ? <span className="acct__cur acct__cur--after">{currency}</span> : null}
-      </span>
+    <span className="sys-num">
+      {unit && dollars ? '$' : null}{text}{unit && !dollars ? ` ${currency}` : null}
     </span>
   )
 }
 
-function Fact({ k, children }: { k: string; children: React.ReactNode }) {
-  return <div className="acct__fact"><dt>{k}</dt><dd>{children}</dd></div>
+/** A printed change, coloured by the sign it was printed with: a figure that rounds to zero is neither. */
+function Signed({ text, className }: { text: string; className?: string }) {
+  const tone = text.startsWith('+') ? ' sys-pos' : text.startsWith('-') ? ' sys-neg' : ''
+  return <span className={`sys-num${tone}${className ? ` ${className}` : ''}`}>{text}</span>
 }
 
 /** A share count as the broker gave it: whole when whole, never rounded away when fractional. */
 function Qty({ value }: { value: number | null }) {
-  return <Value value={value} kind="count" digits={value !== null && !Number.isInteger(value) ? 4 : 0} />
+  return <Value value={value} kind="count" digits={9} />
 }
 
 /* ── positions ───────────────────────────────────────────────────────────── */
@@ -505,12 +559,9 @@ function Positions({
 }: { positions: PaperPosition[]; onTrade: (symbol: string, side: 'buy' | 'sell', qty?: string) => void }) {
   if (!positions.length) {
     return (
-      <div className="desk__empty">
-        <p className="desk__empty-title">No positions yet</p>
-        <p className="desk__empty-text">
-          Pick a name from the market board, or search any listed stock in the ticket. It costs nothing and settles nothing.
-        </p>
-      </div>
+      <p className="sys-empty desk__empty">
+        No positions yet. Pick a name from the market board, or search any listed stock in the ticket.
+      </p>
     )
   }
 
@@ -523,17 +574,17 @@ function Positions({
 
   return (
     <div className="sys-scroll-x">
-      <table className="sys-table sys-table--compact paper-pos">
+      <table className="sys-table">
         <thead>
           <tr>
             <th scope="col">Company</th>
-            <th scope="col" className="num">% of book</th>
-            <th scope="col" className="num">Qty</th>
-            <th scope="col" className="num">Avg entry</th>
-            <th scope="col" className="num">Last</th>
+            <th scope="col" className="num">% of total</th>
+            <th scope="col" className="num">Shares</th>
+            <th scope="col" className="num">Average cost</th>
+            <th scope="col" className="num">Price</th>
             <th scope="col" className="num">Value</th>
-            <th scope="col" className="num">Unrealised</th>
-            <th scope="col" className="num">Unrealised %</th>
+            <th scope="col" className="num">Gain or loss</th>
+            <th scope="col" className="num">Return</th>
             <th scope="col" className="desk__act-col"><span className="sys-sr-only">Trade</span></th>
           </tr>
         </thead>
@@ -563,14 +614,14 @@ function Positions({
               </td>
               <td className="desk__acts">
                 <button
-                  type="button" className="sys-btn sys-btn--xs"
+                  type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
                   aria-label={`Buy more ${p.symbol}`}
                   onClick={() => onTrade(p.symbol, 'buy')}
                 >
                   Buy
                 </button>
                 <button
-                  type="button" className="sys-btn sys-btn--xs"
+                  type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
                   aria-label={`Sell ${p.symbol}`}
                   onClick={() => onTrade(p.symbol, 'sell', p.qty)}
                 >
@@ -599,10 +650,9 @@ function Orders({
 
   if (!orders.length) {
     return (
-      <div className="desk__empty">
-        <p className="desk__empty-title">No orders yet</p>
-        <p className="desk__empty-text">Orders you place from the ticket appear here with the broker&apos;s own status.</p>
-      </div>
+      <p className="sys-empty desk__empty">
+        No orders yet. Orders you place from the ticket appear here with the broker&apos;s own status.
+      </p>
     )
   }
 
@@ -615,14 +665,14 @@ function Orders({
 
   return (
     <div className="sys-scroll-x">
-      <table className="sys-table sys-table--compact">
+      <table className="sys-table">
         <thead>
           <tr>
             <th scope="col">Placed (UTC)</th>
-            <th scope="col">Symbol</th>
+            <th scope="col">Company</th>
             <th scope="col">Side</th>
             <th scope="col">Type</th>
-            <th scope="col" className="num">Qty</th>
+            <th scope="col" className="num">Shares</th>
             <th scope="col" className="num">Filled</th>
             <th scope="col" className="num">Fill price</th>
             <th scope="col">Status</th>
@@ -639,7 +689,9 @@ function Orders({
                 <td>
                   <CompanyIdentity symbol={o.symbol} size="sm" href={`/company/${encodeURIComponent(o.symbol)}`} />
                 </td>
-                <td>{o.side ? <span className="paper-side" data-side={o.side.toLowerCase()}>{o.side.toUpperCase()}</span> : '—'}</td>
+                {/* Buy and sell are not good and bad, so the side is a quiet
+                    word, never green or red. */}
+                <td>{o.side ? <span className="paper-side">{brokerWord(o.side)}</span> : <span className="sys-null">—</span>}</td>
                 <td>
                   {o.type ? (
                     <span className="desk__type">
@@ -679,7 +731,7 @@ function Orders({
                   ) : (
                     <>
                       <button
-                        type="button" className="sys-btn sys-btn--xs"
+                        type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
                         aria-label={`Cancel the ${o.symbol} order`}
                         onClick={() => setPending({ id: o.id, at: 'confirm' })}
                       >
@@ -700,20 +752,29 @@ function Orders({
   )
 }
 
+/** The broker's word in sentence case: "partially_filled" reads "Partially filled". */
+function brokerWord(raw: string): string {
+  const word = raw.replace(/_/g, ' ').toLowerCase()
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
+
 /**
- * The broker's own status word, mapped to this product's state vocabulary.
+ * The broker's own status word, as a plain word.
  *
- * The word shown is always Alpaca's. Only the colour is ours, and it is
- * derived rather than assigned per status so a status nobody anticipated
- * still renders as something honest instead of disappearing.
+ * The word shown is always Alpaca's; only its tone is ours. Filled is the one
+ * status that reads as done. An order that ended without filling is set back,
+ * and a refusal is the one warning. An order still in flight does not pulse:
+ * waiting on the broker is not something the reader can hurry. A status nobody
+ * anticipated still shows, in the plain tone, rather than disappearing.
  */
 function OrderStatus({ status }: { status?: string }) {
   if (!status) return <span className="sys-null">—</span>
   const s = status.toLowerCase()
-  const state =
-    s === 'filled' ? 'live'
-      : ['canceled', 'cancelled', 'expired', 'rejected', 'suspended'].includes(s) ? 'blocked'
-        : ['new', 'accepted', 'pending_new', 'partially_filled', 'held'].includes(s) ? 'waking'
-          : 'recorded'
-  return <Status state={state} label={status.replace(/_/g, ' ').toUpperCase()} />
+  const tone =
+    s === 'filled' ? 'filled'
+      : s === 'rejected' ? 'refused'
+        : ['canceled', 'cancelled', 'expired', 'suspended'].includes(s) ? 'ended'
+          : OPEN_ORDER.includes(s) ? 'open'
+            : undefined
+  return <span className="paper-status" data-tone={tone}>{brokerWord(status)}</span>
 }

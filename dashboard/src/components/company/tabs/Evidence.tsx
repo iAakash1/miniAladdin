@@ -1,33 +1,37 @@
 'use client'
 
-import Link from 'next/link'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 
-import { Claims } from '../Claims'
+import { Claims, claimsFor } from '../Claims'
+import { More } from '../Panels'
 import { citationIndex, sourceLabel, synthesisStatus } from '../Synthesis'
 import { providerSet } from '../derive'
 import SeriesIntegrityPanel from '@/components/terminal/SeriesIntegrityPanel'
 import DataQuality from '@/components/terminal/security/DataQuality'
 import ModelValidation from '@/components/terminal/security/ModelValidation'
+import { Badge, Grid, Panel, Status, type Tone } from '@/components/system'
+import { Segmented } from '@/components/system/composition'
 import { sanitizeError } from '@/lib/providerHealth'
 import { quantFetch } from '@/lib/quantApi'
 import type { AiEvidenceItem, Analysis, ProvenanceInput } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
-const HEALTH_TONE: Record<string, 'pos' | 'warn' | 'neg'> = { ok: 'pos', degraded: 'warn', missing: 'neg' }
+const HEALTH_TONE: Record<string, Tone> = { ok: 'pass', degraded: 'warn', missing: 'fail' }
 
-const STATE_TONE: Record<string, 'pos' | 'warn' | 'neg' | 'muted' | 'info'> = {
-  VERIFIED: 'pos', AGREED: 'pos',
+const STATE_TONE: Record<string, Tone> = {
+  VERIFIED: 'pass', AGREED: 'pass',
   PARTIAL: 'warn', STALE: 'warn', SINGLE_SOURCE: 'info',
-  CONFLICTED: 'neg', UNSUPPORTED: 'neg',
+  CONFLICTED: 'fail', UNSUPPORTED: 'fail',
   UNAVAILABLE: 'muted',
 }
 
 function StateTag({ value }: { value: string | null | undefined }) {
   if (!value) return <span className="sys-null">—</span>
   const v = value.toUpperCase()
-  return <span className="ev-tag" data-tone={STATE_TONE[v] ?? 'muted'}>{v.replace(/_/g, ' ').toLowerCase()}</span>
+  return <Badge tone={STATE_TONE[v] ?? 'muted'}>{v.replace(/_/g, ' ').toLowerCase()}</Badge>
 }
 
+/** The run's evidence in figures, for the foot of the inputs panel. */
 function Summary({ a }: { a: Analysis }) {
   const p = a.provenance?.summary
   const vendors = providerSet(a)
@@ -35,36 +39,39 @@ function Summary({ a }: { a: Analysis }) {
   const dataLoss = (q?.confidenceLosses ?? [])
     .filter((l) => /data|fresh/i.test(l.component))
     .reduce((s, l) => s + l.points, 0)
-  const cells: Array<[string, React.ReactNode, string?]> = [
-    ['Evidence quality', a.decisionQuality ? a.decisionQuality.grade.toLowerCase() : '—', a.decisionQuality?.summary],
-    ['Inputs', p ? `${p.ok} of ${p.ok + p.degraded + p.missing} ok` : '—', p ? `${p.degraded} degraded · ${p.missing} missing` : undefined],
-    ['Providers contributing', String(vendors.length), vendors.join(', ')],
-    ['Data completeness', q ? `${Math.round(q.dataCompleteness * 100)}%` : '—', 'Share of the engine’s factors that could be computed'],
-    ['Confidence lost to data', q ? `−${dataLoss} pts` : '—', 'Completeness and freshness deductions'],
-    ['Price sources', a.consensusPrice ? `${a.consensusPrice.agreement} agree` : '—'],
+  const cells: Array<[string, string, string?]> = [
+    ['evidence quality', a.decisionQuality ? a.decisionQuality.grade.toLowerCase() : '—', a.decisionQuality?.summary],
+    ['inputs ok', p ? `${p.ok} of ${p.ok + p.degraded + p.missing}` : '—', p ? `${p.degraded} degraded · ${p.missing} missing` : undefined],
+    ['providers', String(vendors.length), vendors.join(', ')],
+    ['data completeness', q ? `${Math.round(q.dataCompleteness * 100)}%` : '—', 'Share of the engine’s factors that could be computed'],
+    ['confidence lost to data', q ? `−${dataLoss} pts` : '—', 'Completeness and freshness deductions'],
+    ['price sources', a.consensusPrice ? `${a.consensusPrice.agreement} agree` : '—'],
   ]
   return (
-    <div className="sys-strip sys-strip--wrap">
+    <footer className="sys-panel-foot">
       {cells.map(([k, v, title]) => (
-        <div className="sys-strip-item" key={k} title={title}>
-          <span className="k">{k}</span>
-          <span className="v">{v}</span>
-        </div>
+        <span key={k} title={title}>{k} <b>{v}</b></span>
       ))}
-    </div>
+    </footer>
   )
 }
 
-function Inputs({ inputs }: { inputs: ProvenanceInput[] }) {
+function Inputs({ a, agents }: { a: Analysis; agents: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
+  const inputs: ProvenanceInput[] = a.provenance?.inputs ?? []
   return (
-    <section className="sys-panel">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">Decision inputs</h2>
-          <span className="sys-panel-sub">every input the engine consumed, who answered, and how well</span>
-        </div>
-      </header>
+    <Panel
+      title="Decision inputs"
+      subtitle="Every input the engine used, who answered, and how well"
+      actions={(
+        <>
+          {agents ? <More href={`/terminal/agents/${encodeURIComponent(a.ticker)}`} label="Check claim by claim" /> : null}
+          <More href={`/evidence/${encodeURIComponent(a.ticker)}`} label="Open evidence inspector" />
+        </>
+      )}
+      flush
+    >
+      {inputs.length ? (
       <div className="sys-scroll-x">
         <table className="sys-table ev-inputs">
           <thead>
@@ -89,7 +96,7 @@ function Inputs({ inputs }: { inputs: ProvenanceInput[] }) {
                       {hasDetail ? (
                         <button
                           type="button"
-                          className="ev-expand"
+                          className="sys-focusable ev-expand"
                           aria-expanded={expanded}
                           onClick={() => setOpen(expanded ? null : i.label)}
                         >
@@ -98,12 +105,12 @@ function Inputs({ inputs }: { inputs: ProvenanceInput[] }) {
                         </button>
                       ) : i.label}
                     </td>
-                    <td className="ev-mono">{i.source ?? <span className="sys-null">none</span>}</td>
-                    <td className="ev-mono ev-dim">{i.sources_consulted.join(', ')}</td>
-                    <td><span className="ev-tag" data-tone={HEALTH_TONE[i.health] ?? 'muted'}>{i.health}</span>{i.stale ? <span className="ev-tag" data-tone="warn">stale</span> : null}</td>
+                    <td className="ev-mono">{sourceName(i.source) ?? <span className="sys-null">none</span>}</td>
+                    <td className="ev-mono ev-dim ev-clip" title={i.sources_consulted.join(', ')}>{i.sources_consulted.join(', ')}</td>
+                    <td className="ev-tags"><Badge tone={HEALTH_TONE[i.health] ?? 'muted'}>{i.health}</Badge>{i.stale ? <Status state="stale" /> : null}</td>
                     <td className="num">{i.confidence === null ? '—' : i.confidence.toFixed(2)}</td>
                     <td className="ev-dim">{i.age ?? '—'}{i.cached ? ' · cached' : ''}</td>
-                    <td className="ev-dim ev-wrap">{i.used_for.join(', ')}</td>
+                    <td className="ev-dim ev-clip" title={i.used_for.join(', ')}>{i.used_for.join(', ')}</td>
                   </tr>
                   {expanded ? (
                     <tr className="ev-detail">
@@ -123,8 +130,8 @@ function Inputs({ inputs }: { inputs: ProvenanceInput[] }) {
                             <tbody>
                               {i.contributors.map((c) => (
                                 <tr key={c.provider}>
-                                  <td className="ev-mono">{c.provider}</td>
-                                  <td><span className="ev-tag" data-tone={c.ok ? 'pos' : c.status === 'not_entitled' ? 'warn' : 'neg'}>{c.ok ? 'answered' : c.status.replace(/_/g, ' ')}</span></td>
+                                  <td className="ev-mono">{sourceName(c.provider)}</td>
+                                  <td><Badge tone={c.ok ? 'pass' : c.status === 'not_entitled' ? 'warn' : 'fail'}>{c.ok ? 'answered' : c.status.replace(/_/g, ' ')}</Badge></td>
                                   <td className="num">{Math.round(c.latency_ms)} ms</td>
                                   <td className="ev-dim">{c.error ? sanitizeError(c.error) : '—'}</td>
                                 </tr>
@@ -141,7 +148,11 @@ function Inputs({ inputs }: { inputs: ProvenanceInput[] }) {
           </tbody>
         </table>
       </div>
-    </section>
+      ) : (
+        <div className="sys-panel-body"><p className="sys-empty">This run carries no provenance record.</p></div>
+      )}
+      <Summary a={a} />
+    </Panel>
   )
 }
 
@@ -166,30 +177,25 @@ function ModelStatus({ symbol }: { symbol: string }) {
   const v = view?.for === symbol ? view : null
   const served = v?.data?.deployment_status === 'PRODUCTION' && v.data.prediction !== null
   return (
-    <section className="sys-panel">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">Model Lab</h2>
-          <span className="sys-panel-sub">research models never set this signal unless promoted through the gates</span>
+    <Panel
+      title="Model lab"
+      subtitle="Research models never set this signal unless promoted through the gates"
+      actions={<More href="/terminal/lab" label="Open model lab" />}
+    >
+      {!v ? (
+        <p className="sys-empty">Reading deployment status…</p>
+      ) : !v.data ? (
+        <p className="sys-empty">Deployment status could not be read; nothing from the model lab is shown here.</p>
+      ) : (
+        <div className="cw-model">
+          <Badge tone={served ? 'pass' : 'muted'}>{served ? v.data.deployment_status.toLowerCase() : 'no validated model'}</Badge>
+          <p className="cw-model__msg">
+            {served ? <>Serving <b className="sys-num">{v.data.prediction}</b> from {v.data.model}.</> : v.data.message}
+            {v.data.disclosure ? <span className="cw-model__disc"> {v.data.disclosure}</span> : null}
+          </p>
         </div>
-        <Link className="cw-more" href="/terminal/lab">Open Model Lab</Link>
-      </header>
-      <div className="sys-panel-body cw-model">
-        {!v ? (
-          <span className="cw-muted">Reading deployment status…</span>
-        ) : !v.data ? (
-          <span className="cw-muted">Deployment status could not be read; nothing from the Model Lab is shown here.</span>
-        ) : (
-          <>
-            <span className="ev-tag" data-tone={served ? 'pos' : 'muted'}>{served ? v.data.deployment_status.toLowerCase() : 'no validated model'}</span>
-            <p className="cw-model__msg">
-              {served ? <>Serving <b className="sys-num">{v.data.prediction}</b> from {v.data.model}.</> : v.data.message}
-              {v.data.disclosure ? <span className="cw-model__disc"> {v.data.disclosure}</span> : null}
-            </p>
-          </>
-        )}
-      </div>
-    </section>
+      )}
+    </Panel>
   )
 }
 
@@ -203,23 +209,18 @@ function Ledger({ a }: { a: Analysis }) {
   const evidence: AiEvidenceItem[] = ai?.evidence ?? []
   const shown = evidence.filter((e) => filter === 'all' || (e.validation ?? '').toLowerCase() === filter)
   return (
-    <section className="sys-panel" id="ledger" style={{ scrollMarginTop: 56 }}>
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">Evidence ledger</h2>
-          <span className="sys-panel-sub">the values the explanation layer was allowed to cite</span>
-        </div>
-        {evidence.length ? (
-          <div className="sys-seg" role="group" aria-label="Filter by validation">
-            {FILTERS.map((f) => (
-              <button key={f} type="button" className="sys-btn" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>
-            ))}
-          </div>
-        ) : null}
-      </header>
+    <div id="ledger" className="ev-anchor">
+    <Panel
+      title="Evidence ledger"
+      subtitle="The only figures the written explanation may quote"
+      actions={evidence.length ? (
+        <Segmented label="Filter by validation" options={FILTERS} value={filter} onChange={setFilter} />
+      ) : undefined}
+      flush
+    >
       {evidence.length ? (
         <div className="sys-scroll-x">
-          <table className="sys-table sys-table--compact">
+          <table className="sys-table">
             <thead>
               <tr>
                 <th scope="col" className="num">Ref</th>
@@ -250,51 +251,50 @@ function Ledger({ a }: { a: Analysis }) {
           </table>
         </div>
       ) : (
-        <p className="cw-muted cw-pad">
-          {status.generated
-            ? 'The explanation layer returned no evidence envelope for this run.'
-            : `The explanation layer did not run for this analysis (${status.reason}), so no claims were made and none are cited.`}
-        </p>
+        <div className="sys-panel-body">
+          <p className="sys-empty">
+            {status.generated
+              ? 'The explanation layer returned no evidence envelope for this run.'
+              : `The explanation layer did not run for this analysis (${status.reason}), so no claims were made and none are cited.`}
+          </p>
+        </div>
       )}
       <footer className="sys-panel-foot">
         <span>Numbered refs are the items the synthesis actually cited; unnumbered items were available but unused.</span>
       </footer>
-    </section>
+    </Panel>
+    </div>
   )
 }
 
 export default function Evidence({ analysis: a }: { analysis: Analysis }) {
   const [track, setTrack] = useState(false)
+  const claims = claimsFor(a).length > 0
+  const integrity = Boolean(a.seriesIntegrity && a.seriesIntegrity.providers.length > 1)
   return (
-    <div className="cw-stack">
-      <Summary a={a} />
-      {a.provenance ? <Inputs inputs={a.provenance.inputs} /> : null}
-      <div className="cw-grid cw-grid--side">
-        <Claims a={a} />
-        <div className="cw-stack">
-          {a.seriesIntegrity ? <SeriesIntegrityPanel integrity={a.seriesIntegrity} /> : null}
-          <ModelStatus symbol={a.ticker} />
-        </div>
-      </div>
+    <>
+      <Inputs a={a} agents={!claims} />
+      {claims || integrity ? (
+        <Grid variant="wide">
+          {claims ? <Claims a={a} more={{ href: `/terminal/agents/${encodeURIComponent(a.ticker)}`, label: 'Check claim by claim' }} /> : null}
+          <div className="cw-stack">
+            {integrity ? <SeriesIntegrityPanel integrity={a.seriesIntegrity} /> : null}
+            <ModelStatus symbol={a.ticker} />
+          </div>
+        </Grid>
+      ) : <ModelStatus symbol={a.ticker} />}
       <Ledger a={a} />
       <DataQuality symbol={a.ticker} />
-      <section className="sys-panel">
-        <header className="sys-panel-head">
-          <div className="sys-panel-head__title">
-            <h2 className="sys-panel-title">Signal track record</h2>
-            <span className="sys-panel-sub">how the deterministic signal has scored this name historically</span>
-          </div>
-          {!track ? <button type="button" className="sys-btn" onClick={() => setTrack(true)}>Run backtest</button> : null}
-        </header>
+      <Panel
+        title="Signal track record"
+        subtitle="How the deterministic signal has scored this name historically"
+        actions={!track ? <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => setTrack(true)}>Run backtest</button> : undefined}
+      >
         {!track ? (
-          <p className="cw-muted cw-pad">A per-name backtest replays the engine over this company&apos;s history. It runs on request because it is compute-heavy.</p>
-        ) : null}
-      </section>
+          <p className="sys-empty">A per-name backtest replays the engine over this company&apos;s history. It runs on request because it is compute-heavy.</p>
+        ) : <p className="sys-empty">The engine is replayed over this company&apos;s history; the record appears below when it is ready.</p>}
+      </Panel>
       {track ? <ModelValidation ticker={a.ticker} /> : null}
-      <div className="cw-links">
-        <Link className="sys-btn" href={`/terminal/agents/${encodeURIComponent(a.ticker)}`}>Run the agent pipeline — claim-by-claim validation</Link>
-        <Link className="sys-btn sys-btn--ghost" href={`/evidence/${encodeURIComponent(a.ticker)}`}>Open the evidence inspector</Link>
-      </div>
-    </div>
+    </>
   )
 }

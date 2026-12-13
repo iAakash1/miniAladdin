@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Portfolio' }
 
 export default function IntermediatePortfolioPage() {
   return (
-    <IntermediateShell title="Portfolio" subtitle="positions, concentration and coverage">
+    <IntermediateShell title="Portfolio" subtitle="What you hold, and where the risk is concentrated">
       <PositionsPanel />
       <PortfolioIntelligence />
     </IntermediateShell>

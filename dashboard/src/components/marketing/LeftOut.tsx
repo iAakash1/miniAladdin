@@ -4,15 +4,12 @@
  */
 
 import Tick from '@/components/ui/Tick'
+import { sourceName } from '@/lib/sources'
 
 import { SINGLE_SOURCE } from './numberData'
 import { recordedAnalysis as a } from './recordedRun'
 
-const VENDOR: Record<string, string> = {
-  yfinance: 'Yahoo Finance', alpha_vantage: 'Alpha Vantage', sec: 'SEC EDGAR', fred: 'FRED',
-}
-const vendors = (source: string | null) =>
-  (source ?? '').split(',').map((v) => v.trim()).filter(Boolean).map((v) => VENDOR[v] ?? v).join(', ')
+const vendors = (source: string | null) => sourceName(source) ?? ''
 
 /** Plain names for what a run asks for. The run's own labels are shorter. */
 const ASKED: Record<string, string> = {

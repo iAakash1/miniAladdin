@@ -63,7 +63,7 @@ test('cancelling an order asks twice', () => {
 
 test('the environment is named where the order is made, not only in a banner', () => {
   assert.match(TICKET, /<Status state="paper" label="PAPER" \/>/)
-  assert.match(TICKET, /simulated · no real money/)
+  assert.match(TICKET, /Simulated, no real money/)
   assert.match(TICKET, /paper environment, which\s+settles nothing/)
   assert.match(DESK, /<Status state="paper" label="PAPER · ALPACA" \/>/)
 })
@@ -129,7 +129,7 @@ test('trending is never shown without the model signal beside it', () => {
   // The signal is a column of every ordering, not an option of one.
   const head = src.slice(src.indexOf('<thead>'), src.indexOf('</thead>'))
   assert.match(head, /Model signal/)
-  assert.match(src, /signalTone\(row\.model_signal\)/)
+  assert.match(src, /<SignalWord\s+signal=\{row\.model_signal\}/)
   // The caution about what trending means is the text of the ordering itself.
   const trending = src.slice(src.indexOf("key: 'trending'"), src.indexOf("key: 'overall'"))
   assert.match(trending, /Not a recommendation/)

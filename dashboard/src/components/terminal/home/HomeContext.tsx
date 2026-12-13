@@ -2,11 +2,11 @@ import { Shortcut } from '@/components/system/Shortcut'
 import { Panel } from '@/components/system'
 
 const LIVES: [string, string][] = [
-  ['Index and sector tape', 'market data providers, cached server-side'],
-  ['Watchlists', 'your account — synced across devices'],
-  ['Recent research', 'your account’s research log'],
-  ['Ranked universe', 'a cached cross-sectional snapshot'],
-  ['Market news', 'public financial feeds'],
+  ['Market and sectors', 'market data providers, through our server'],
+  ['Watchlist', 'your account, the same on every device'],
+  ['Paper account', 'the broker’s paper trading account'],
+  ['Ranked companies', 'a saved ranking of the companies the screener covers'],
+  ['Market news', 'public news feeds'],
 ]
 
 export default function HomeContext() {
@@ -25,9 +25,9 @@ export default function HomeContext() {
       <Panel title="Keys">
         <ul className="objidx">
           {[
-            [<><Shortcut k="K" /> or /</>, 'search companies and commands'],
-            ['g c', 'reopen the last company'],
-            ['?', 'every shortcut'],
+            [<><Shortcut k="K" /> or /</>, 'Search companies and commands'],
+            ['g c', 'Reopen the last company'],
+            ['?', 'Every shortcut'],
           ].map(([keys, what]) => (
             <li className="objidx__row" key={String(what)}>
               <span className="objidx__k">{what}</span>

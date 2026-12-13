@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
 import Skeleton from '@/components/ui/Skeleton'
-import { Status } from '@/components/system'
+import { Panel, Status } from '@/components/system'
 import { EDGE_LABELS, fetchKnowledge, unavailableSources, type CompanyKnowledge } from '@/lib/knowledge'
 
 const TONE_COLOR = { pos: 'var(--e-pos)', neg: 'var(--e-neg)', neutral: 'var(--ink-muted)' } as const
@@ -41,10 +41,9 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
 
   if (state.status === 'loading') {
     return (
-      <section aria-label="Company ecosystem" className="panel panel--pad">
-        <h3 className="h-panel" style={{ marginBottom: 14 }}>Ecosystem</h3>
+      <Panel title="Ecosystem">
         <Skeleton height={120} />
-      </section>
+      </Panel>
     )
   }
 
@@ -54,13 +53,12 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
   // tell an unknown company from a lookup that never ran.
   if (!data || data.status === 'unavailable') {
     return (
-      <section aria-label="Company ecosystem" className="panel panel--pad">
-        <h3 className="h-panel" style={{ marginBottom: 8 }}>Ecosystem</h3>
+      <Panel title="Ecosystem">
         <p className="sys-state__detail" role="status">
           <Status state="unavailable" label="not loaded" />{' '}
           The ecosystem sources did not answer, so nothing is shown for {ticker}. This is not a finding that it has none; reload to try again.
         </p>
-      </section>
+      </Panel>
     )
   }
   const down = unavailableSources(data)
@@ -69,16 +67,10 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
   }
 
   return (
-    <section aria-label="Company ecosystem" className="panel panel--pad">
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 10, marginBottom: 16 }}>
-        <h3 className="h-panel">Ecosystem</h3>
- <span className="num u-meta">
-          {data.graph.nodes} entities · {data.graph.edges} relationships
-        </span>
-        <span style={{ marginLeft: 'auto', fontSize: 'var(--t-meta)', color: 'var(--ink-faint)' }}>
-          {data.graph.providers.join(' · ') || 'no sources'}
-        </span>
-      </div>
+    <Panel
+      title="Ecosystem"
+      subtitle={`${data.graph.nodes} entities · ${data.graph.edges} relationships · ${data.graph.providers.join(' · ') || 'no sources'}`}
+    >
       {down.length > 0 && (
         <p className="sys-state__detail" role="status" style={{ marginBottom: 12 }}>
           <Status state="warning" label="partial" />{' '}
@@ -100,21 +92,14 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
                       <span className="sys-label" style={{ color: 'var(--ink-faint)' }}>{roles}</span>
                     </>
                   )
+                  // A member with a page is a link; one without is a name, not a
+                  // button that does nothing.
                   return member.route ? (
-                    <Link
-                      key={member.id}
-                      href={member.route}
-                      className="sys-btn sys-btn--ghost sys-btn--xs"
-                      style={{ border: '1px solid var(--rule)' }}
-                    >
+                    <Link key={member.id} href={member.route} className="sys-btn sys-btn--xs">
                       {content}
                     </Link>
                   ) : (
-                    <span
-                      key={member.id}
-                      className="sys-btn sys-btn--ghost sys-btn--xs"
-                      style={{ border: '1px solid var(--rule)', cursor: 'default' }}
-                    >
+                    <span key={member.id} className="sys-meta sys-meta--strong" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 24 }}>
                       {content}
                     </span>
                   )
@@ -217,6 +202,6 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
           </ul>
         </details>
       )}
-    </section>
+    </Panel>
   )
 }

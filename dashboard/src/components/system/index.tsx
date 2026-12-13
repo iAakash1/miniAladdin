@@ -13,7 +13,7 @@ import { fmtSigned } from '@/lib/format'
 import { useId, type ReactNode } from 'react'
 
 import { useMetrics, type MetricRef } from './MetricContext'
-import { STATE_LABEL, STATE_TITLE, stateMeaningId, type ResearchState } from './state-meaning'
+import { STATE_LABEL, STATE_TITLE, plainWords, stateMeaningId, type ResearchState } from './state-meaning'
 import { format, type Kind } from '@/lib/quantity'
 
 /* ── research state ───────────────────────────────────────────────────────
@@ -36,26 +36,44 @@ export type { ResearchState }
  * points at, so nothing is repeated per chip; a caller-supplied explanation is
  * hidden inside its own chip. `title` stays as the mouse convenience, and the
  * handbook carries the visible key to the vocabulary (`StateKey`).
+ *
+ * The generic meaning describes the state's own word. A chip that carries a
+ * different word ("Not an operator" drawn as blocked) points at nothing unless
+ * its caller explains it, because "a research constraint prevents this" would
+ * describe something else.
  */
 export function Status({ state, label, title }: { state: ResearchState; label?: string; title?: string }) {
   const own = useId()
+  const word = label === undefined ? STATE_LABEL[state] : plainWords(label)
+  const generic = !title && word.trim().toLowerCase() === STATE_LABEL[state].toLowerCase()
   return (
     <span
       className="sys-status"
       data-state={state}
-      title={title ?? STATE_TITLE[state]}
-      aria-describedby={title ? own : stateMeaningId(state)}
+      title={title ?? (generic ? STATE_TITLE[state] : undefined)}
+      aria-describedby={title ? own : generic ? stateMeaningId(state) : undefined}
     >
-      {label ?? STATE_LABEL[state]}
+      {word}
       {title ? <span id={own} hidden>{title}</span> : null}
     </span>
   )
 }
 
+/** Text a chip can re-case: a string, or a run of strings and numbers. */
+function chipText(children: ReactNode): string | null {
+  if (typeof children === 'string') return children
+  if (Array.isArray(children) && children.every((c) => typeof c === 'string' || typeof c === 'number')) {
+    return children.join('')
+  }
+  return null
+}
+
 /**
- * A short verdict or classification — "HIGH RISK", "3 OF 8 GATES", "BUY".
- * One outlined chip, five tones. It is not a provenance state: a number's
- * origin is `Status`; what the number concludes is `Badge`.
+ * A short conclusion or classification: "High risk", "3 of 8 gates",
+ * "Simulation". Drawn like `Status`, a small mark and a plain word, in one of
+ * five tones. It is not a provenance state: a number's origin is `Status`;
+ * what the number concludes is `Badge`. Text in capitals or code form is put
+ * into sentence case (see plainWords); `literal` keeps it exactly as written.
  */
 export function Badge({
   tone = 'muted', title, large, literal, children,
@@ -64,17 +82,17 @@ export function Badge({
   title?: string
   /** The one hero chip on a page, e.g. the market regime. */
   large?: boolean
-  /** Keep the text's own case: identifiers and source names, not labels. */
+  /** Keep the text exactly as written: ids, source names, a person's own words. */
   literal?: boolean
   children: ReactNode
 }) {
-  const cls = `sys-badge${large ? ' sys-badge--lg' : ''}${literal ? ' sys-badge--literal' : ''}`
   const own = useId()
+  const text = literal ? null : chipText(children)
   // Same rule as Status: an explanation that exists only as a hover title is
   // not an explanation for a touch screen, a keyboard or a screen reader.
   return (
-    <span className={cls} data-tone={tone} title={title} aria-describedby={title ? own : undefined}>
-      {children}
+    <span className={`sys-badge${large ? ' sys-badge--lg' : ''}`} data-tone={tone} title={title} aria-describedby={title ? own : undefined}>
+      {text === null ? children : plainWords(text)}
       {title ? <span id={own} hidden>{title}</span> : null}
     </span>
   )

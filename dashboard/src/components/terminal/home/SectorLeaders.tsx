@@ -9,58 +9,51 @@
  * chosen by a model's prose: the rank, signal, confidence and risk are the
  * engine's, and the two reasons are the factors that contributed most for and
  * against. A sector's best name keeps its own signal, Hold included.
+ *
+ * Drawn as the same company rows as the other ranked lists in the experience
+ * modes: who, the figures, the signal, and the reasons under them.
  */
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { StateBlock } from '@/components/system'
+import { Panel, Prose, StateBlock } from '@/components/system'
+import { SignalWord } from '@/components/ui/DataMarks'
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
-import SectorMark from '@/components/visual/SectorMark'
 import { readerError } from '@/lib/failure'
 import { type ExploreRow, type RecommendationsResponse, freshness } from '@/lib/explore'
 import { fmtPrice } from '@/lib/format'
 import { factorReason } from '@/lib/history'
 import { readResource } from '@/lib/resource'
 
+const dash = '—'
 
-function tone(signal: string | null): 'pos' | 'neg' | 'muted' {
-  if (!signal) return 'muted'
-  return /buy/i.test(signal) ? 'pos' : /sell/i.test(signal) ? 'neg' : 'muted'
-}
+const isBuy = (signal: string | null): boolean => Boolean(signal && /buy/i.test(signal))
 
-function Tile({ r, href }: { r: ExploreRow; href: string }) {
+function LeaderRow({ r, href }: { r: ExploreRow; href: string }) {
   const plus = factorReason(r.top_positive)
   const minus = factorReason(r.top_caution)
-  const rank = r.overall_rank
+  const figures = [
+    r.sector ?? dash,
+    `Rank score ${r.overall_rank === null ? dash : r.overall_rank.toFixed(1)}`,
+    `Confidence ${r.confidence ?? dash}/100`,
+    `Risk ${r.risk_level ? r.risk_level.toLowerCase() : dash}`,
+  ]
   return (
-    <Link href={href} className="sl-tile" data-stale={r.stale ? '' : undefined}>
-      <span className="sl-tile__head">
-        <SectorMark sector={r.sector} size={14} />
-        <span className="sl-tile__sector">{r.sector}</span>
+    <li className="bg__row">
+      <CompanyIdentity symbol={r.symbol} name={r.company_name} size="sm" href={href} />
+      <span className="bg__figs">
+        {figures.join(' · ')} · Price{' '}
+        <span title={r.price_as_of ? `close ${r.price_as_of}${r.stale ? ' · stale' : ''}` : undefined}>{fmtPrice(r.price)}</span>
       </span>
-      <CompanyIdentity symbol={r.symbol} name={r.company_name} size="sm" />
-      <span className="sl-tile__sig">
-        <span className="sig-verdict sig-verdict--sm" data-tone={tone(r.model_signal)}>{r.model_signal ?? '—'}</span>
-        <span className="sl-rank" title="Rank score: signal strength weighted by confidence, risk and evidence completeness">
-          <span className="sl-rank__bar" aria-hidden><span style={{ width: `${Math.max(0, Math.min(100, rank ?? 0))}%` }} /></span>
-          <span className="sys-num">{rank === null ? '—' : rank.toFixed(1)}</span>
-        </span>
-      </span>
-      <span className="sl-tile__figs">
-        <span><span className="sl-k">conf</span> <span className="sys-num">{r.confidence ?? '—'}</span></span>
-        <span><span className="sl-k">risk</span> {r.risk_level ? r.risk_level.toLowerCase() : '—'}</span>
-        <span className="sl-price sys-num" title={r.price_as_of ? `close ${r.price_as_of}${r.stale ? ' · stale' : ''}` : undefined}>
-          {fmtPrice(r.price)}
-        </span>
-      </span>
+      <span className="bg__sig">Signal <SignalWord signal={r.model_signal} /></span>
       {plus || minus ? (
-        <span className="sl-tile__why">
-          {plus ? <span data-tone="pos"><i aria-hidden>+</i><span className="visually-hidden">Strongest support: </span><span className="sl-tile__txt">{plus}</span></span> : null}
-          {minus ? <span data-tone="neg"><i aria-hidden>−</i><span className="visually-hidden">Main caution: </span><span className="sl-tile__txt">{minus}</span></span> : null}
+        <span className="bg__sub">
+          {plus ? <span>Strongest support: {plus}</span> : null}
+          {minus ? <span>Main caution: {minus}</span> : null}
         </span>
       ) : null}
-    </Link>
+    </li>
   )
 }
 
@@ -68,7 +61,7 @@ export default function SectorLeaders({
   companyHref = (symbol: string) => `/company/${encodeURIComponent(symbol)}`,
   screenerHref = '/explore',
 }: {
-  /** Where a tile opens. Experience modes keep the reader in their own workspace. */
+  /** Where a row opens. Experience modes keep the reader in their own workspace. */
   companyHref?: (symbol: string) => string
   screenerHref?: string
 } = {}) {
@@ -85,38 +78,34 @@ export default function SectorLeaders({
 
   const d = answer?.d
   const rows = d?.across_sectors ?? []
-  const buys = rows.filter((r) => tone(r.model_signal) === 'pos').length
+  const buys = rows.filter((r) => isBuy(r.model_signal)).length
+  const fresh = d?.generated_at ? freshness(d.generated_at) : null
 
   return (
-    <section className="sys-panel sl" aria-label="Sector leaders">
-      <header className="sys-panel-head">
-        <div className="sys-panel-head__title">
-          <h2 className="sys-panel-title">Sector leaders</h2>
-          <span className="sys-panel-sub">
-            {d && rows.length
-              ? `the engine's best-ranked name in ${rows.length} sectors · ${buys} rated buy${d.generated_at ? ` · ${freshness(d.generated_at) ?? ''}` : ''}`
-              : 'the engine’s best-ranked name in each sector'}
-          </span>
-        </div>
-        <Link className="cw-more" href={screenerHref}>Open screener</Link>
-      </header>
+    <Panel
+      title="Sector leaders"
+      subtitle={d && rows.length
+        ? `Best-ranked company in ${rows.length} sectors · ${buys} rated buy${fresh ? ` · updated ${fresh}` : ''}`
+        : 'Best-ranked company in each sector'}
+      actions={<Link className="sys-meta sys-meta--strong" href={screenerHref}>Open screener →</Link>}
+    >
+      <Prose>
+        One company per sector, ordered by the screener&apos;s deterministic
+        ranking, so one busy sector cannot fill the list. Not personalised advice.
+      </Prose>
       {answer === null ? (
-        <div className="sl-wrap"><div className="sl-grid sl-grid--loading" aria-busy="true">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div className="sl-tile" key={i} aria-hidden>
-              <span className="sys-skeleton" style={{ width: 90, height: 8 }} />
-              <span className="sys-skeleton" style={{ width: '70%', height: 14 }} />
-              <span className="sys-skeleton" style={{ width: '55%', height: 10 }} />
-              <span className="sys-skeleton" style={{ width: '80%', height: 8 }} />
-            </div>
-          ))}
-        </div></div>
+        <StateBlock state="waking" title="Loading sector leaders" />
       ) : answer.error ? (
         <StateBlock state="unavailable" title="Sector leaders are unavailable" detail={`${readerError(answer.error)}. The ranking is rebuilt from the screener universe; nothing is listed in its place.`} />
       ) : rows.length ? (
-        <div className="sl-wrap"><div className="sl-grid">
-          {rows.map((r) => <Tile key={r.symbol} r={r} href={companyHref(r.symbol)} />)}
-        </div></div>
+        <>
+          {d?.stale ? (
+            <StateBlock state="stale" title="This ranking is not current" detail={d.stale_reason ?? 'The last refresh did not complete'} />
+          ) : null}
+          <ol className="bg__rows">
+            {rows.map((r) => <LeaderRow key={r.symbol} r={r} href={companyHref(r.symbol)} />)}
+          </ol>
+        </>
       ) : (
         <StateBlock
           state="unknown"
@@ -124,10 +113,6 @@ export default function SectorLeaders({
           detail="Eligibility is a gate, not a ranking: a security without fresh prices or enough evidence is left out rather than filled in."
         />
       )}
-      <footer className="sys-panel-foot">
-        <span>Deterministic ranking of the screener universe · one name per sector, ordered by rank · not personalised advice</span>
-        {d?.stale ? <span>stale snapshot{d.stale_reason ? ` — ${d.stale_reason}` : ''}</span> : null}
-      </footer>
-    </section>
+    </Panel>
   )
 }

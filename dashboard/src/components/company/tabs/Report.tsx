@@ -4,22 +4,21 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { newsItem } from '../Activity'
 import { SeriesUnavailable } from '../ChartPanel'
-import { DepthControl } from '../Depth'
+import { DepthControl, DepthStatus } from '../Depth'
 import { FilingDoc, groupOf } from '../Filings'
 import PriceChart from '../PriceChart'
 import { Cites, Lead, SynthesisMeta, citationIndex, sourceLabel, synthesisStatus } from '../Synthesis'
 import { DeterministicConclusion, FactorTable, Table } from '../Conclusion'
 import { Diverging } from '../Panels'
-import { FAMILY_LABEL, FAMILY_ORDER, familyScore, providerSet, signalTone } from '../derive'
+import { FAMILY_LABEL, FAMILY_ORDER, familyScore, providerSet } from '../derive'
 import { usePriceSeries } from '../useCompany'
+import { Panel } from '@/components/system'
 import { useEntitlement } from '@/components/system/Entitlement'
-import CompanyMark from '@/components/ui/CompanyMark'
-import SectorMark from '@/components/visual/SectorMark'
 import Timeline from '@/components/visual/Timeline'
 import { READING_GAP, currentSectionId, pinnedSection, scrollToSection, stickyInset, workspaceRoot } from '@/lib/section-nav'
 import { ordinal, fmtSigned } from '@/lib/format'
-import { venueLabel } from '@/lib/text'
 import type { Analysis } from '@/lib/types'
+import { sourceName } from '@/lib/sources'
 
 /** Height of the sticky tab bar the report scrolls beneath. */
 /** Where a section's heading settles: below the measured sticky bar. The
@@ -28,25 +27,29 @@ const anchorOffset = () => (stickyInset() || 36) + READING_GAP
 
 interface SectionDef { id: string; label: string }
 
-function Section({ id, title, kind, children }: {
+const KIND_LABEL = {
+  deterministic: 'computed by the engine',
+  synthesis: 'written by a language model from the cited evidence',
+  source: 'filed by the company',
+} as const
+
+/** One section of the report: a Panel the outline can scroll to. */
+function Section({ id, title, kind, subtitle, actions, children }: {
   id: string
   title: string
-  /** Whether the section is deterministic output or generated explanation. */
-  kind?: 'deterministic' | 'synthesis' | 'source'
+  /** Whether the section is deterministic output, generated explanation or a primary source. */
+  kind?: keyof typeof KIND_LABEL
+  /** Overrides the kind's line. */
+  subtitle?: ReactNode
+  actions?: ReactNode
   children: ReactNode
 }) {
   return (
-    <section id={id} className="rp-section">
-      <header className="rp-section__head">
-        <h2>{title}</h2>
-        {kind ? (
-          <span className="rp-kind" data-kind={kind}>
-            {kind === 'deterministic' ? 'Deterministic' : kind === 'synthesis' ? 'Grounded synthesis' : 'Primary source'}
-          </span>
-        ) : null}
-      </header>
-      {children}
-    </section>
+    <div id={id} className="rp-section">
+      <Panel title={title} subtitle={subtitle ?? (kind ? KIND_LABEL[kind] : undefined)} actions={actions}>
+        {children}
+      </Panel>
+    </div>
   )
 }
 
@@ -152,63 +155,21 @@ function PriceFigure({ a }: { a: Analysis }) {
       <PriceChart points={points} height={240} label={`${a.ticker} daily close and volume, three months`} />
       <figcaption>
         <b>Figure 1.</b> {a.ticker} daily close and volume over three months ({points.length} sessions
-        {series?.source ? `, ${series.source}` : ''}). Range {Math.min(...closes).toFixed(2)}–{Math.max(...closes).toFixed(2)}
+        {series?.source ? `, ${sourceName(series.source)}` : ''}). Range {Math.min(...closes).toFixed(2)}–{Math.max(...closes).toFixed(2)}
         {change !== null ? `, ${fmtSigned(change, 1)}% over the window` : ''}.
       </figcaption>
     </figure>
   )
 }
 
-function Masthead({ a }: { a: Analysis }) {
-  const q = a.quant
-  const p = a.profile
-  const sector = p?.sector ?? a.sector
-  const meta = [venueLabel(p?.exchange ?? null), sector, p?.industry && p.industry !== p.sector ? p.industry : null].filter(Boolean)
-  const figures: Array<[string, string, string | undefined]> = [
-    ['Signal', a.riskAdjusted, signalTone(a.riskAdjusted) ?? undefined],
-    ['Confidence', a.engineConfidence !== null ? `${a.engineConfidence}/100` : '—', undefined],
-    ['Risk', q ? `${q.riskScore}${a.riskLevel ? ` · ${a.riskLevel.toLowerCase()} class` : ''}` : a.riskLevel ? `${a.riskLevel.toLowerCase()} class` : '—', undefined],
-    ['Evidence', a.decisionQuality ? a.decisionQuality.grade.toLowerCase() : '—', undefined],
-    // The price the engine analysed, dated by the bar it came from. The quote
-    // above may already be a later session (NVDA: 225.51 analysed from the
-    // 23 Sep bar while three vendors agreed on 224.58 for 24 Sep), so an
-    // undated figure here read as the current price. The vendor consensus
-    // records no basis for how it was chosen and stays beside its readings.
-    [a.technicalIntelligence?.as_of ? `Close ${a.technicalIntelligence.as_of}` : 'Analyzed price',
-      a.price !== null ? a.price.toFixed(2) : '—', undefined],
-  ]
-  return (
-    <header className="rp-title">
-      <div className="rp-title__id">
-        <CompanyMark ticker={a.ticker} name={a.companyName} size={46} />
-        <div className="rp-title__text">
-          <p className="sys-label">Research report · {a.ticker}</p>
-          <h1>{a.companyName}</h1>
-          {meta.length ? (
-            <p className="rp-title__sub">
-              {sector ? <SectorMark sector={sector} size={16} /> : null}
-              {meta.join(' · ')}
-            </p>
-          ) : null}
-        </div>
-      </div>
-      <dl className="rp-keyfig" aria-label="Deterministic state">
-        {figures.map(([k, v, tone]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd data-tone={tone}>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="rp-title__meta">
-        {a.provenance?.generated_at ? `Run ${new Date(a.provenance.generated_at).toUTCString().replace(' GMT', ' UTC')}` : null}
-        {q?.modelVersion ? ` · engine ${q.modelVersion}` : null}
-        {` · ${providerSet(a).length} providers`}
-        {a.elapsedSeconds !== null ? ` · ${a.elapsedSeconds.toFixed(1)}s` : null}
-        {' · the signal, confidence and risk above are the engine’s; narrative sections are marked'}
-      </p>
-    </header>
-  )
+/** When and how the run was made: the report's provenance in one line. */
+function runLine(a: Analysis): string {
+  return [
+    a.provenance?.generated_at ? `run ${new Date(a.provenance.generated_at).toUTCString().replace(' GMT', ' UTC')}` : null,
+    a.quant?.modelVersion ? `engine ${a.quant.modelVersion}` : null,
+    `${providerSet(a).length} providers`,
+    a.elapsedSeconds !== null ? `${a.elapsedSeconds.toFixed(1)}s` : null,
+  ].filter(Boolean).join(' · ')
 }
 
 /**
@@ -219,9 +180,8 @@ function Masthead({ a }: { a: Analysis }) {
 function ReadingGuide({ a }: { a: Analysis }) {
   const q = a.quant
   return (
-    <aside className="rp-guide" aria-label="How to read this report">
-      <p className="sys-label">How to read this report</p>
-      <dl>
+    <Panel title="How to read this report" subtitle="Fixed definitions, the same for every company">
+      <dl className="rp-guide">
         <div>
           <dt>Signal <b>{a.riskAdjusted}</b></dt>
           <dd>The engine&apos;s conclusion, on a scale from Strong Sell to Strong Buy, from five weighted families of evidence. Market stress can only soften the momentum part.</dd>
@@ -239,8 +199,8 @@ function ReadingGuide({ a }: { a: Analysis }) {
           <dd>Whether the inputs behind the signal were complete, recent and consistent with each other.</dd>
         </div>
       </dl>
-      <p className="rp-guide__note">The narrative sections are an explanation of these results, written afterwards. They never change them.</p>
-    </aside>
+      <p className="rp-note">The narrative sections are an explanation of these results, written afterwards. They never change them.</p>
+    </Panel>
   )
 }
 
@@ -256,7 +216,7 @@ function sectionName(key: string): string {
 function NarrativeMeta({ ai, cited }: { ai: NonNullable<Analysis['ai']>; cited: number }) {
   const withheld = (ai.validation?.droppedSections ?? []).filter((d) => d !== 'executive_summary.replaced_by_engine')
   const rows: Array<[string, string]> = [
-    ['Narrative provider', ai.provider ?? '—'],
+    ['Narrative provider', sourceName(ai.provider) ?? '—'],
     ['Model', ai.model ?? '—'],
     ['Pipeline', ai.pipelineMode ?? '—'],
     ['Depth', ai.depth ?? 'intermediate'],
@@ -266,7 +226,7 @@ function NarrativeMeta({ ai, cited }: { ai: NonNullable<Analysis['ai']>; cited: 
     ['Snapshot', ai.snapshotId ? `${ai.snapshotId.slice(0, 12)}…${ai.cached ? ' · served from cache' : ''}` : 'not held'],
   ]
   return (
-    <dl className="rp-meta">
+    <dl className="cw-kv">
       {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
     </dl>
   )
@@ -294,13 +254,13 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
     conflicts.push({ what: `Close on ${c.date}`, detail: `${c.divergence_pct.toFixed(2)}% divergence · ${Object.entries(c.readings).map(([p, v]) => `${p} ${v}`).join(', ')}` })
   }
   for (const m of a.seriesIntegrity?.adjustment_mismatch ?? []) {
-    conflicts.push({ what: `${m.provider} history`, detail: `closes at ${m.ratio.toFixed(3)}× the others${m.likely_split ? ` — likely ${m.likely_split} split adjustment` : ''}` })
+    conflicts.push({ what: `${sourceName(m.provider)} history`, detail: `closes at ${m.ratio.toFixed(3)}× the others${m.likely_split ? ` — likely ${m.likely_split} split adjustment` : ''}` })
   }
   for (const c of a.statements?.conflicts ?? []) {
-    conflicts.push({ what: c.field.replace(/_/g, ' '), detail: `${c.observations.map((o) => `${o.provider} ${o.value}`).join(' vs ')} · ${c.spread_pct.toFixed(1)}% spread` })
+    conflicts.push({ what: c.field.replace(/_/g, ' '), detail: `${c.observations.map((o) => `${sourceName(o.provider)} ${o.value}`).join(' vs ')} · ${c.spread_pct.toFixed(1)}% spread` })
   }
   for (const c of a.profile?.conflicts ?? []) {
-    conflicts.push({ what: `Profile: ${c.field.replace(/_/g, ' ')}`, detail: `${c.observations.map((o) => `${o.provider} ${o.value}`).join(' vs ')}` })
+    conflicts.push({ what: `Profile: ${c.field.replace(/_/g, ' ')}`, detail: `${c.observations.map((o) => `${sourceName(o.provider)} ${o.value}`).join(' vs ')}` })
   }
 
   const sections: SectionDef[] = [
@@ -328,23 +288,22 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
       <Outline sections={sections} current={current} onPick={pin} />
 
       <article className="rp-doc" aria-label={`${a.ticker} research report`}>
-        <Masthead a={a} />
-
-        {gen || ai?.snapshotId ? (
-          <div className="rp-depth">
-            <span className="sys-label">Explanation depth</span>
-            <DepthControl />
-          </div>
-        ) : null}
         {depth === 'beginner' ? <ReadingGuide a={a} /> : null}
 
-        <Section id="summary" title="Executive overview">
+        <Section id="summary"
+          title="Executive overview"
+          subtitle={runLine(a)}
+          actions={gen || ai?.snapshotId ? <DepthControl compact /> : undefined}
+        >
+          {gen || ai?.snapshotId ? <DepthStatus /> : null}
           <p className="rp-lede rp-lede--deterministic">
             The deterministic engine returns <strong>{a.riskAdjusted}</strong>
             {a.engineConfidence !== null ? <> at <strong>{a.engineConfidence}/100</strong> confidence</> : null}
             {a.riskLevel ? <> with <strong>{a.riskLevel.toLowerCase()}</strong> risk</> : null}
-            {q ? <> (composite score <span className="sys-num">{signed(q.rawScore, 2)}</span>)</> : null}.
+            {q ? <> (composite score <span className="sys-num">{signed(q.rawScore, 2)}</span>)</> : null}
+            {a.price !== null ? <>, analyzing the {a.technicalIntelligence?.as_of ? `${a.technicalIntelligence.as_of} ` : ''}close of <span className="sys-num">{a.price.toFixed(2)}</span></> : null}.
             {a.verdict !== a.riskAdjusted ? <> The raw signal was {a.verdict}; the macro regime dampened it.</> : null}
+            {' '}The signal, confidence and risk are the engine&apos;s; sections written by a language model say so under their titles.
           </p>
           {gen && ai ? (
             <div className="rp-generated">
@@ -378,8 +337,8 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
               <p className="rp-note">The families above are built from {q.factors.length} individual factors. Choose Intermediate or Advanced depth to see each one.</p>
             ) : (
               <>
-                <h3 className="rp-h3">Every factor, by absolute contribution</h3>
-                <FactorTable a={a} />
+                <p className="sys-label rp-h3">Every factor, by absolute contribution</p>
+                <FactorTable a={a} compact={false} />
               </>
             )}
             <p className="rp-note">
@@ -406,10 +365,10 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
                 ]}
               />
             ) : null}
-            {r?.source ? <p className="rp-src">Ratios as computed by {r.source}; not reconciled across vendors.</p> : null}
+            {r?.source ? <p className="rp-src">Ratios as computed by {sourceName(r.source)}; not reconciled across vendors.</p> : null}
             {a.filings?.xbrl_trend?.length ? (
               <>
-                <h3 className="rp-h3">Filed with the SEC — year over year</h3>
+                <p className="sys-label rp-h3">Filed with the SEC — year over year</p>
                 <Table
                   head={['Concept', 'Latest', 'Prior', 'Change', 'Form · filed']}
                   numeric={[1, 2, 3]}
@@ -438,11 +397,11 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
         ) : null}
 
         <Section id="macro" title="Macro context">
-          <p className="rp-prose">
+          <p className="rp-text">
             Regime <strong>{a.macro.status.toLowerCase()}</strong>
             {a.macro.srm !== null ? <>, risk multiplier <span className="sys-num">{a.macro.srm.toFixed(2)}</span></> : null}
             {a.macro.yieldSpread !== null ? <>, 10y–2y spread <span className="sys-num">{a.macro.yieldSpread.toFixed(2)}%</span></> : null}
-            {a.macro.source ? <> — {a.macro.source.toUpperCase()}{a.macro.stale ? ', stale' : ''}</> : null}.
+            {a.macro.source ? <> — {sourceName(a.macro.source)}{a.macro.stale ? ', stale' : ''}</> : null}.
           </p>
           {a.macroContext?.rates.length ? (
             <Table
@@ -476,7 +435,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
             </p>
             {a.filings.restatements?.length ? (
               <>
-                <h3 className="rp-h3">Restatements</h3>
+                <p className="sys-label rp-h3">Restatements</p>
                 <Table
                   head={['Concept', 'Period end', 'Original', 'Revised', 'Change']}
                   numeric={[2, 3, 4]}
@@ -489,7 +448,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
 
         <Section id="risks" title="Risks">
           {riskRows.length ? (
-            <p className="rp-prose">
+            <p className="rp-text">
               The engine&apos;s risk score is <strong>{q?.riskScore}/100</strong>; its largest components are {riskRows.slice(0, 3).map((c) => `${c.name.replace(/_/g, ' ')} (${ordinal(c.percentile)} percentile)`).join(', ')}.
             </p>
           ) : null}
@@ -507,7 +466,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
           {conflicts.length ? (
             <Table head={['Where', 'What disagrees']} rows={conflicts.map((c) => [c.what, c.detail])} />
           ) : (
-            <p className="rp-prose">
+            <p className="rp-text">
               No material disagreement between providers on price, history, reported statements or identity
               {a.consensusPrice ? ` (${a.consensusPrice.agreement} price sources)` : ''}. Agreement is evidence that
               a figure was recorded consistently, not that it is right.
@@ -520,18 +479,18 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
             <p className="rp-generated__label"><SynthesisMeta status={status} /></p>
             {depth === 'advanced' && ai ? <NarrativeMeta ai={ai} cited={index.items.length} /> : null}
             <div className="rp-cols">
-              {ai.bullCase ? <div className="rp-case" data-tone="pos"><h3 className="rp-h3">Bull case</h3><p className="rp-prose">{ai.bullCase}<Cites ids={one('bull_case')} index={index} symbol={a.ticker} /></p></div> : null}
-              {ai.bearCase ? <div className="rp-case" data-tone="neg"><h3 className="rp-h3">Bear case</h3><p className="rp-prose">{ai.bearCase}<Cites ids={one('bear_case')} index={index} symbol={a.ticker} /></p></div> : null}
+              {ai.bullCase ? <div className="rp-case" data-tone="pos"><p className="sys-label rp-h3">Bull case</p><p className="rp-prose">{ai.bullCase}<Cites ids={one('bull_case')} index={index} symbol={a.ticker} /></p></div> : null}
+              {ai.bearCase ? <div className="rp-case" data-tone="neg"><p className="sys-label rp-h3">Bear case</p><p className="rp-prose">{ai.bearCase}<Cites ids={one('bear_case')} index={index} symbol={a.ticker} /></p></div> : null}
             </div>
             {ai.keyCatalysts.length ? (
               <>
-                <h3 className="rp-h3">Catalysts</h3>
+                <p className="sys-label rp-h3">Catalysts</p>
                 <ul className="rp-list">{ai.keyCatalysts.map((k, i) => <li key={k}>{k}<Cites ids={many('key_catalysts')?.[i]} index={index} symbol={a.ticker} /></li>)}</ul>
               </>
             ) : null}
             {ai.thingsToWatch.length ? (
               <>
-                <h3 className="rp-h3">Things to watch</h3>
+                <p className="sys-label rp-h3">Things to watch</p>
                 <ul className="rp-list">{ai.thingsToWatch.map((k, i) => <li key={k}>{k}<Cites ids={many('things_to_watch')?.[i]} index={index} symbol={a.ticker} /></li>)}</ul>
               </>
             ) : null}
@@ -543,7 +502,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
         <Section id="sources" title="Sources">
           {index.items.length ? (
             <>
-              <h3 className="rp-h3">Cited evidence</h3>
+              <p className="sys-label rp-h3">Cited evidence</p>
               <ol className="rp-refs">
                 {index.items.map(({ n, id, item }) => (
                   <li key={id} value={n}>
@@ -556,10 +515,10 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
           ) : null}
           {a.provenance?.inputs.length && depth !== 'beginner' ? (
             <>
-              <h3 className="rp-h3">Inputs</h3>
+              <p className="sys-label rp-h3">Inputs</p>
               <Table
                 head={['Input', 'Answered by', 'Health', 'Used for']}
-                rows={a.provenance.inputs.map((i) => [i.label, i.source ?? '—', i.health, i.used_for.join(', ')])}
+                rows={a.provenance.inputs.map((i) => [i.label, sourceName(i.source) ?? '—', i.health, i.used_for.join(', ')])}
               />
             </>
           ) : null}

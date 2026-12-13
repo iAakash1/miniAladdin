@@ -89,7 +89,7 @@ test('a verdict chip with an explanation is described too', async () => {
 test('the key lists every state with the same words the chip carries', async () => {
   const StateKey = (await import('../src/components/system/StateKey')).default
   const html = renderToStaticMarkup(createElement(StateKey))
-  assert.match(html, /<section id="states"/)
+  assert.match(html, /<div id="states"><section class="sys-panel"/)
   assert.match(html, /<h2[^>]*>Key to states<\/h2>/)
   for (const state of STATE_ORDER) {
     assert.ok(html.includes(`data-state="${state}"`), `${state} is missing from the key`)
@@ -107,7 +107,7 @@ test('the descriptions are mounted once for every route, and the key is one link
 
 test('the key reaches the stylesheet and uses the spacing and type scales', () => {
   const css = read('styles', 'system.css')
-  for (const cls of ['state-key', 'state-key__title', 'state-key__list', 'state-key__row']) {
+  for (const cls of ['state-key__list', 'state-key__row']) {
     assert.match(css, new RegExp(`\\.${cls}(?![\\w-])`), `.${cls} has no rule`)
   }
 })

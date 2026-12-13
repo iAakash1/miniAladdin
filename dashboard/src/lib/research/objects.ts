@@ -74,12 +74,12 @@ export const KINDS: Record<ObjectKind, KindMeta> = {
     neighbours: ['feature', 'model', 'experiment'],
   },
   model: {
-    kind: 'model', plural: 'Models', glyph: 'M', workspace: 'Model Lab',
+    kind: 'model', plural: 'Models', glyph: 'M', workspace: 'Model lab',
     href: (id) => `/terminal/lab?model=${encodeURIComponent(id)}`,
     neighbours: ['feature', 'experiment', 'evidence', 'dataset'],
   },
   experiment: {
-    kind: 'experiment', plural: 'Experiments', glyph: 'X', workspace: 'Quant Lab',
+    kind: 'experiment', plural: 'Experiments', glyph: 'X', workspace: 'Quant lab',
     href: (id) => `/terminal/experiments?id=${encodeURIComponent(id)}`,
     neighbours: ['model', 'dataset', 'evidence'],
   },

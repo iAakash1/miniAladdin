@@ -178,7 +178,7 @@ export default function ResearchHistory({ ticker, mode = 'beginner' }: { ticker:
   if (!signedIn) return null
   if (failed) {
     return (
-      <Panel title="Research log" subtitle={`your past analyses of ${ticker}`}>
+      <Panel title="Research log" subtitle={`Your past analyses of ${ticker}`}>
         <StateBlock state="unavailable" title="Could not be read" detail="Your research log is temporarily unavailable." />
       </Panel>
     )
@@ -188,7 +188,7 @@ export default function ResearchHistory({ ticker, mode = 'beginner' }: { ticker:
   return (
     <Panel
       title="Research log"
-      subtitle={`your past analyses of ${ticker}`}
+      subtitle={`Your past analyses of ${ticker}`}
       actions={<Link href="/terminal/vault" className="sys-meta sys-meta--strong">Open research log →</Link>}
     >
       {items.length === 0 ? (

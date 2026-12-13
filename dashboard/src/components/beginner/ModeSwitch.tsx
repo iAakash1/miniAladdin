@@ -14,7 +14,8 @@ import { useState } from 'react'
 
 import { experienceHome, type ExperienceMode, setExperienceMode } from '@/lib/capabilities'
 
-export default function ModeSwitch({ to, compact = false }: { to: ExperienceMode; compact?: boolean }) {
+/** `compact` no longer changes anything: every switch is the standard button. Kept so callers still compile. */
+export default function ModeSwitch({ to }: { to: ExperienceMode; compact?: boolean }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
 
@@ -26,7 +27,7 @@ export default function ModeSwitch({ to, compact = false }: { to: ExperienceMode
   }
 
   return (
-    <button type="button" className={compact ? 'sys-btn' : 'bg__switch'} onClick={() => void go()} disabled={busy}>
+    <button type="button" className="sys-btn" onClick={() => void go()} disabled={busy}>
       {busy ? 'Switching…' : `Switch to ${to === 'beginner' ? 'Simple' : to[0].toUpperCase() + to.slice(1)}`}
     </button>
   )

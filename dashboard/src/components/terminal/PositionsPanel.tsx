@@ -1,11 +1,10 @@
 'use client'
 
-import CompanyMark from '@/components/ui/CompanyMark'
 import ConfirmButton from '@/components/ui/ConfirmButton'
 import { useEffect, useState } from 'react'
-import EmptyState from '@/components/ui/EmptyState'
-import Skeleton from '@/components/ui/Skeleton'
+import { Panel, StateBlock } from '@/components/system'
 import { AllocBar } from '@/components/ui/DataMarks'
+import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import {
   type Position,
   deletePosition,
@@ -37,8 +36,8 @@ function announceChange() {
 /**
  * Portfolio positions — cloud-persisted holdings (ticker, shares, average
  * cost). Deliberately simple: an add form, a table, inline edit on the two
- * numeric fields. Cost basis is the only derived figure shown; live P&L
- * belongs to the watchlist quotes above.
+ * numeric fields. Cost basis is the only derived figure shown; the valuation
+ * against current prices is in the book figures below.
  */
 export default function PositionsPanel() {
   const [positions, setPositions] = useState<Position[]>([])
@@ -118,25 +117,18 @@ export default function PositionsPanel() {
   )
 
   return (
-    <section aria-labelledby="positions-h" className="panel panel--pad">
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
-        <h2 id="positions-h" className="h-panel">Positions</h2>
-        {positions.length > 0 && (
-          <span className="num" style={{ fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>
-            {positions.length} · cost basis {fmtPrice(totalCost)}
-          </span>
-        )}
-        <span style={{ marginLeft: 'auto', fontSize: 'var(--t-meta)', color: 'var(--ink-faint)' }}>
-          Synced to your account
-        </span>
-      </div>
-
-      <form onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+    <Panel
+      title="Positions"
+      subtitle={positions.length > 0
+        ? `${positions.length} ${positions.length === 1 ? 'holding' : 'holdings'}, cost basis ${fmtPrice(totalCost)}`
+        : 'Saved to your account'}
+      flush
+    >
+      <form onSubmit={submit} className="wl-bar">
         <label htmlFor="pos-ticker" className="visually-hidden">Ticker</label>
         <input
           id="pos-ticker"
-          className="sys-input sys-input--block mono"
-          style={{ maxWidth: 120, letterSpacing: 'var(--tracking-label)' }}
+          className="sys-input"
           placeholder="Ticker"
           maxLength={8}
           value={ticker}
@@ -146,8 +138,7 @@ export default function PositionsPanel() {
         <label htmlFor="pos-shares" className="visually-hidden">Shares</label>
         <input
           id="pos-shares"
-          className="sys-input sys-input--block num"
-          style={{ maxWidth: 110 }}
+          className="sys-input"
           placeholder="Shares"
           inputMode="decimal"
           value={shares}
@@ -157,9 +148,8 @@ export default function PositionsPanel() {
         <label htmlFor="pos-price" className="visually-hidden">Average price</label>
         <input
           id="pos-price"
-          className="sys-input sys-input--block num"
-          style={{ maxWidth: 130 }}
-          placeholder="Avg price"
+          className="sys-input"
+          placeholder="Average price"
           inputMode="decimal"
           value={price}
           aria-invalid={problem?.field === 'price' || undefined}
@@ -175,45 +165,45 @@ export default function PositionsPanel() {
         {problem ? <p className="sys-meta sys-field-error" role="alert">{problem.text}</p> : null}
       </form>
 
-      {status === 'loading' && <Skeleton height={72} />}
+      {status === 'loading' && <StateBlock state="waking" title="Loading your positions" />}
 
       {status === 'error' && (
-        <EmptyState
-          title="Positions couldn't be loaded"
-          description="The persistence service didn't respond — your holdings are safe on the server."
-          action={
+        <StateBlock
+          state="unavailable"
+          title="Positions could not be loaded"
+          detail="The server did not answer. Your holdings are saved there and are safe."
+        >
+          <span>
             <button type="button" className="sys-btn" onClick={reload}>
               Try again
             </button>
-          }
-        />
+          </span>
+        </StateBlock>
       )}
 
-      {/* Was a lone grey sentence, which reads as a caption on a panel that
-          lost its table rather than as a state the panel is in. */}
       {status === 'ready' && positions.length === 0 && (
-        <EmptyState
-          title="No positions yet"
-          description="Add a holding above to track shares and average cost. Positions sync to your account, so they follow you across devices."
-        />
+        <p className="sys-empty wl-empty">
+          No positions yet. Add a holding above to track its shares and average cost.
+        </p>
       )}
 
       {status === 'ready' && positions.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
-          <table className="sys-table" style={{ minWidth: 560 }}>
+        <div className="sys-scroll-x">
+          <table className="sys-table wl-positions">
+            <caption className="visually-hidden">Positions, with what was paid for each</caption>
             <thead>
               <tr>
-                <th scope="col">Ticker</th>
+                <th scope="col">Company</th>
                 <th scope="col" className="num">Shares</th>
-                <th scope="col" className="num">Avg price</th>
+                <th scope="col" className="num">Average price</th>
                 <th scope="col" className="num">Cost basis</th>
-                {/* "Cost weight", not "Weight": Portfolio Intelligence below
-                    shows weights of *current market value*, and two columns
-                    on one page both labelled "Weight" and disagreeing is
-                    worse than either label alone. This table is the record of
-                    what was paid; that panel is the valuation. */}
+                {/* "Cost weight", not "Weight": the book figures below show
+                    weights of *current market value*, and two columns on one
+                    page both labelled "Weight" and disagreeing is worse than
+                    either label alone. This table is the record of what was
+                    paid; that panel is the valuation. */}
                 <th scope="col" title="Share of total cost basis">Cost weight</th>
-                <th scope="col"><span className="visually-hidden">Actions</span></th>
+                <th scope="col" className="num"><span className="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -221,18 +211,14 @@ export default function PositionsPanel() {
                 const isEditing = editing?.id === position.id
                 return (
                   <tr key={position.id}>
-                    <td className="mono" style={{ fontWeight: 600 }}>
-                      <span className="u-row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                        <CompanyMark ticker={position.ticker} size={18} />
-                        {position.ticker}
-                      </span>
+                    <td>
+                      <CompanyIdentity symbol={position.ticker} size="sm" />
                     </td>
                     <td className="num">
                       {isEditing ? (
                         <input
                           aria-label={`Shares of ${position.ticker}`}
-                          className="sys-input sys-input--block num"
-                          style={{ width: 90, textAlign: 'right' }}
+                          className="sys-input wl-cell-input"
                           value={editing.shares}
                           onChange={(e) =>
                             setEditing({ ...editing, shares: e.target.value.replace(/[^0-9.]/g, '') })
@@ -246,8 +232,7 @@ export default function PositionsPanel() {
                       {isEditing ? (
                         <input
                           aria-label={`Average price of ${position.ticker}`}
-                          className="sys-input sys-input--block num"
-                          style={{ width: 100, textAlign: 'right' }}
+                          className="sys-input wl-cell-input"
                           value={editing.price}
                           onChange={(e) =>
                             setEditing({ ...editing, price: e.target.value.replace(/[^0-9.]/g, '') })
@@ -263,18 +248,17 @@ export default function PositionsPanel() {
                     <td>
                       {/* Share of *cost basis*, computed from the figures in
                           this table and nothing else — deliberately not the
-                          market-value weight shown in Portfolio Intelligence,
-                          which needs a live quote this table does not fetch.
-                          Scaled to the largest holding rather than to 100%,
-                          so a diversified book still produces bars that can
-                          be compared instead of eight stubs in the first
-                          tenth of the track. */}
+                          market-value weight in the book figures, which needs
+                          a live quote this table does not fetch. Scaled to the
+                          largest holding rather than to 100%, so a diversified
+                          book still produces bars that can be compared instead
+                          of eight stubs in the first tenth of the track. */}
                       <AllocBar
                         value={(position.shares * position.average_price * 100) / (totalCost || 1)}
                         max={largestWeight}
                       />
                     </td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <td className="num wl-row-actions">
                       {isEditing ? (
                         <>
                           <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={saveEdit}>
@@ -300,11 +284,12 @@ export default function PositionsPanel() {
                             Edit
                           </button>
                           <ConfirmButton
+                            className="sys-btn sys-btn--ghost sys-btn--xs"
                             description={`Remove ${position.ticker} position`}
                             confirmLabel="Remove?"
                             onConfirm={() => remove(position.id)}
                           >
-                            ✕
+                            Remove
                           </ConfirmButton>
                         </>
                       )}
@@ -316,6 +301,6 @@ export default function PositionsPanel() {
           </table>
         </div>
       )}
-    </section>
+    </Panel>
   )
 }

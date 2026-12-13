@@ -90,7 +90,9 @@ export default async function ComparePage({
   return (
     <Workbench
       title="Compare"
-      subtitle={securities ? symbols.join(' · ') : 'model against model'}
+      subtitle={securities
+        ? `How ${symbols.slice(0, -1).join(', ')} and ${symbols[symbols.length - 1]} differ, measure by measure.`
+        : 'How the registered models differ, field by field.'}
       context={securities ? <SecurityContext /> : <ModelContext />}
     >
       {securities ? (

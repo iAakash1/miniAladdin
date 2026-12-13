@@ -10,7 +10,7 @@ export default function IntermediateCompanyPage({ params }: { params: Promise<{ 
   const { ticker } = use(params)
   const symbol = safeDecode(ticker).toUpperCase()
   return (
-    <IntermediateShell title={symbol} subtitle="factor and evidence analysis">
+    <IntermediateShell title={symbol} subtitle="The signal, its factors and the evidence behind it">
       <IntermediateAnalysis ticker={symbol} />
     </IntermediateShell>
   )

@@ -19,8 +19,8 @@ export default async function HandbookPage({
   return (
     <Workbench
       title="Handbook"
-      subtitle="how every number is computed"
-      rail={[{ label: 'Source', state: 'recorded', detail: 'generated from the engine' }]}
+      subtitle="How every number is computed, and what makes it wrong"
+      width="reading"
       context={
         <>
           <Panel title="What this answers">

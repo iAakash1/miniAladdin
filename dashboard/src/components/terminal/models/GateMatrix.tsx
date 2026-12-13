@@ -14,11 +14,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
-import { Panel, StateBlock, Strip, Value } from '@/components/system'
+import { Panel, Prose, StateBlock, Strip, Value } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
-import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { Segmented, StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
+import { researchLabel } from '@/lib/researchLabels'
 
 interface Entry {
   key: string
@@ -83,7 +84,7 @@ export default function GateMatrix() {
   }, [gates, entries, scope])
 
   const columns: DataColumn<{ gate: string; unrecorded: number; failed: number; met: number }>[] = [
-    { key: 'gate', header: 'Gate', width: '30%', sort: (r) => r.gate, text: (r) => r.gate, render: (r) => <span className="sys-mono">{r.gate}</span> },
+    { key: 'gate', header: 'Gate', width: '30%', sort: (r) => r.gate, text: (r) => r.gate, render: (r) => <span title={r.gate}>{researchLabel(r.gate)}</span> },
     { key: 'met', header: 'Met', unit: 'of all entries', numeric: true, sort: (r) => r.met, render: (r) => <span className="sys-num sys-pos">{r.met}</span> },
     { key: 'failed', header: 'Failed', unit: 'a number missed it', numeric: true, sort: (r) => r.failed, render: (r) => <span className="sys-num sys-neg">{r.failed}</span> },
     { key: 'unrec', header: 'Not recorded', unit: 'never measured', numeric: true, sort: (r) => r.unrecorded, render: (r) => <span className="sys-num sys-null">{r.unrecorded}</span> },
@@ -122,66 +123,54 @@ export default function GateMatrix() {
 
   return (
     <>
-      <ObjectHeader
-        glyph="⊟"
-        name="Gates"
-        kind="what blocks promotion, across the program"
-        state={universal.length ? 'blocked' : 'recorded'}
-        detail={universal.length ? `${universal.length} gates no model has cleared` : 'every gate cleared by at least one model'}
-        facts={[
-          { label: 'Entries', value: entries.length, digits: 0, kind: 'count' },
-          { label: 'Gates', value: gates.length, digits: 0 , kind: 'count'},
-          { label: 'Cleared by none', value: universal.length, digits: 0, kind: 'count' },
-          { label: 'Eligible', value: eligible, digits: 0, kind: 'count' },
-        ]}
-      />
-
+      {/* The program's counts lead the page; the gates nothing has cleared
+          come straight after, because they are the answer the page exists for. */}
       <Strip metrics={[
-        { label: 'Eligible for something', value: eligible, digits: 0, kind: 'count' },
+        { label: 'Registered models', value: entries.length, digits: 0, kind: 'count' },
+        { label: 'Gates', value: gates.length, digits: 0, kind: 'count' },
+        { label: 'Cleared by none', value: universal.length, digits: 0, kind: 'count' },
+        { label: 'Eligible for a next step', value: eligible, digits: 0, kind: 'count' },
       ]} />
 
       {universal.length ? (
-        <Panel title="Blocked for everyone" state="blocked">
-          <p style={{ margin: '0 0 var(--d-2)', fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)', maxWidth: '86ch' }}>
+        <Panel
+          title="Blocked for everyone"
+          subtitle={`${universal.length} ${universal.length === 1 ? 'gate' : 'gates'} no model has cleared`}
+          state="blocked"
+        >
+          <Prose>
             No registered model has met {universal.length === 1 ? 'this gate' : 'these gates'}.
             That is a statement about the research program rather than about any
             model in it: more search will not move a threshold that nothing has
             ever cleared.
-          </p>
-          <table className="sys-table sys-table--compact">
-            <tbody>
-              {universal.map((u) => (
-                <tr key={u.gate}>
-                  <td style={{ fontFamily: 'var(--font-mono)' }}>{u.gate}</td>
-                  <td className="num sys-neg"><Value value={u.failed} kind="count" /> failed</td>
-                  <td className="num sys-null"><Value value={u.unrecorded} kind="count" /> never measured</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          </Prose>
+          <div className="sys-scroll-x" style={{ marginTop: 'var(--d-2)' }}>
+            <table className="sys-table">
+              <tbody>
+                {universal.map((u) => (
+                  <tr key={u.gate}>
+                    <td title={u.gate}>{researchLabel(u.gate)}</td>
+                    <td className="num sys-neg"><Value value={u.failed} kind="count" /> failed</td>
+                    <td className="num sys-null"><Value value={u.unrecorded} kind="count" /> never measured</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Panel>
       ) : null}
 
-      <Toolbar>
-        <ToolbarGroup label="trace">
-          <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
-          <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
-          <Link href="/terminal/compare" className="sys-btn">Compare</Link>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <span className="sys-meta">absent evidence is not passing evidence</span>
-      </Toolbar>
-
       <Panel
         title="Gates"
-        subtitle={`${scope} thresholds`}
+        subtitle={`${scope === 'production' ? 'Production' : 'Candidate'} thresholds · absent evidence counts as unmet`}
         flush
         actions={
-          <div className="sys-seg">
-            {(['production', 'candidate'] as const).map((s) => (
-              <button key={s} className="sys-btn" aria-pressed={scope === s} onClick={() => setScope(s)}>{s}</button>
-            ))}
-          </div>
+          <Segmented<'production' | 'candidate'>
+            label="Thresholds"
+            options={[{ value: 'production', label: 'Production' }, { value: 'candidate', label: 'Candidate' }]}
+            value={scope}
+            onChange={setScope}
+          />
         }
       >
         <DataTable
@@ -191,15 +180,26 @@ export default function GateMatrix() {
         />
       </Panel>
 
-      <Panel title="Matrix" subtitle={`${entries.length} entries × ${gates.length} gates`} flush>
+      <Panel
+        title="Matrix"
+        subtitle={`${entries.length} models × ${gates.length} gates`}
+        flush
+        actions={
+          <>
+            <Link href="/terminal/evidence" className="sys-meta sys-meta--strong">Governance →</Link>
+            <Link href="/terminal/experiments" className="sys-meta sys-meta--strong">Experiments →</Link>
+            <Link href="/terminal/compare" className="sys-meta sys-meta--strong">Compare →</Link>
+          </>
+        }
+      >
         <div className="sys-scroll-x" style={{ maxHeight: 420, overflowY: 'auto' }}>
           <table className="sys-table sys-table--compact">
             <thead>
               <tr>
                 <th scope="col" style={{ position: 'sticky', left: 0, zIndex: 3, background: 'var(--p-sunken)', minWidth: 190 }}>Model</th>
                 {gates.map((g) => (
-                  <th scope="col" key={g} className="num" style={{ minWidth: 74 }} title={g}>
-                    {g.length > 12 ? `${g.slice(0, 11)}…` : g}
+                  <th scope="col" key={g} className="num" style={{ minWidth: 84, whiteSpace: 'normal' }} title={g}>
+                    {researchLabel(g)}
                   </th>
                 ))}
               </tr>
@@ -213,7 +213,7 @@ export default function GateMatrix() {
                   {gates.map((g) => {
                     const c = cellFor(e, g, scope)
                     return (
-                      <td key={g} className="num" title={`${e.model_id} · ${g}: ${c === 'met' ? 'met' : c === 'unrecorded' ? 'never measured' : 'failed on a recorded value'}`}>
+                      <td key={g} className="num" title={`${e.model_id} · ${researchLabel(g)}: ${c === 'met' ? 'met' : c === 'unrecorded' ? 'never measured' : 'failed on a recorded value'}`}>
                         {c === 'met'
                           ? <span className="sys-pos">✓</span>
                           : c === 'failed'

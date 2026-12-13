@@ -1,20 +1,28 @@
 'use client'
 
+/**
+ * The first block of the company page: the run's six deterministic readings
+ * as one Strip, or the state of the run while there are none (building, the
+ * daily limit, a failed run). What each figure rests on is its hover text;
+ * the panels below show the same evidence in full.
+ */
+
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import type { ResearchRun } from './useCompany'
-import { providerSet, signalTone, verdictWord } from './derive'
-import { StateBlock } from '@/components/system'
+import { providerSet, verdictWord } from './derive'
+import { Badge, StateBlock, type Tone } from '@/components/system'
+import { StripSkeleton } from '@/components/system/composition'
+import { SignalWord } from '@/components/ui/DataMarks'
 import { ordinal, fmtSigned } from '@/lib/format'
 import { formatMoment } from '@/lib/quantity'
 import { FREE_DAILY_LIMIT } from '@/lib/usage'
 import type { Analysis } from '@/lib/types'
 
-const GRADE_TONE: Record<string, 'pos' | 'info' | 'warn' | 'neg'> = {
-  STRONG: 'pos', ACCEPTABLE: 'info', WEAK: 'warn', INSUFFICIENT: 'neg',
+const GRADE_TONE: Record<string, Tone> = {
+  STRONG: 'pass', ACCEPTABLE: 'info', WEAK: 'warn', INSUFFICIENT: 'fail',
 }
-const RISK_TONE: Record<string, 'pos' | 'warn' | 'neg'> = { LOW: 'pos', MEDIUM: 'warn', HIGH: 'neg' }
 
 const RISK_LABEL: Record<string, string> = {
   downside_dev: 'downside deviation', tail_risk: 'tail risk', drawdown: 'drawdown state',
@@ -22,20 +30,16 @@ const RISK_LABEL: Record<string, string> = {
   liquidity: 'liquidity', macro: 'macro', sector: 'sector',
 }
 
-function Cell({ label, children, sub, tone }: {
-  label: string
-  children: React.ReactNode
-  sub?: React.ReactNode
-  tone?: 'pos' | 'neg' | 'warn' | 'info' | 'muted'
-}) {
+function Item({ label, title, children }: { label: string; title?: string; children: ReactNode }) {
   return (
-    <div className="sig-cell" data-tone={tone}>
-      <span className="sig-cell__k">{label}</span>
-      <span className="sig-cell__v">{children}</span>
-      {sub ? <span className="sig-cell__s">{sub}</span> : null}
+    <div className="sys-strip-item" title={title}>
+      <span className="k">{label}</span>
+      <span className="v">{children}</span>
     </div>
   )
 }
+
+const dash = <span className="sys-null">—</span>
 
 function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(() => Date.now())
@@ -49,7 +53,6 @@ function Elapsed({ since }: { since: number }) {
 /** The six deterministic readings of a completed run. */
 export function SignalGrid({ a }: { a: Analysis }) {
   const q = a.quant
-  const tone = signalTone(a.riskAdjusted)
   const losses = [...(q?.confidenceLosses ?? [])].sort((x, y) => y.points - x.points)
   const topRisk = [...(q?.riskComponents ?? [])].sort((x, y) => y.contribution - x.contribution)[0]
   const p = a.provenance?.summary
@@ -60,94 +63,70 @@ export function SignalGrid({ a }: { a: Analysis }) {
     + (cp?.conflict ? 1 : 0) + (si?.conflict_count ? 1 : 0)
   const dq = a.decisionQuality
 
+  const signalNote = q
+    ? `${a.verdict !== a.riskAdjusted ? `Raw ${verdictWord(a.verdict)}, dampened` : 'Raw signal agrees'} · score ${fmtSigned(q.rawScore, 2)} · momentum gate ×${q.macroGate.toFixed(2)}`
+    : 'Scorecard not returned for this run'
+  const confidenceNote = losses.length
+    ? losses.slice(0, 2).map((l) => `−${l.points} ${l.component.toLowerCase()}`).join(' · ')
+    : 'No deductions recorded'
+  const riskNote = topRisk
+    ? `Score against its own history · largest: ${RISK_LABEL[topRisk.name] ?? topRisk.name}, ${ordinal(topRisk.percentile)} percentile${a.riskLevel ? ` · class from fixed volatility, beta, drawdown and macro thresholds` : ''}`
+    : undefined
+  const qualityNote = dq ? (dq.reasons.length ? dq.reasons.join(', ').replace(/_/g, ' ').toLowerCase() : dq.summary) : 'Not graded for this run'
+  const inputsNote = `${vendors.length} provider${vendors.length === 1 ? '' : 's'} contributed${a.elapsedSeconds !== null ? ` · ${a.elapsedSeconds.toFixed(1)}s run` : ''}`
+  const agreementNote = [
+    si && si.providers.length > 1
+      ? `History ${si.agreement_pct.toFixed(1)}% agree over ${si.shared_sessions} sessions`
+      : 'Price history from one provider',
+    cp?.session_excluded?.length ? `${cp.session_excluded.join(', ')} quoted an earlier session` : null,
+  ].filter(Boolean).join(' · ')
+
   return (
-    <div className="sig-grid">
-      <Cell
-        label="Signal"
-        tone={tone}
-        sub={q ? (
-          <>
-            {a.verdict !== a.riskAdjusted ? `raw ${verdictWord(a.verdict)}, dampened · ` : 'raw signal agrees · '}
-            score <span className="sys-num">{fmtSigned(q.rawScore, 2)}</span>
-            {' · '}momentum gate <span className="sys-num">×{q.macroGate.toFixed(2)}</span>
-          </>
-        ) : 'scorecard not returned for this run'}
-      >
-        <span className="sig-verdict" data-tone={tone}>{verdictWord(a.riskAdjusted)}</span>
-      </Cell>
+    <section className="sys-strip" aria-label="Deterministic analysis">
+      <Item label="Signal" title={signalNote}>
+        <SignalWord signal={verdictWord(a.riskAdjusted)} />
+      </Item>
 
-      <Cell
-        label="Confidence"
-        sub={losses.length
-          ? losses.slice(0, 2).map((l) => `−${l.points} ${l.component.toLowerCase()}`).join(' · ')
-          : 'no deductions recorded'}
-      >
+      <Item label="Confidence" title={confidenceNote}>
         {a.engineConfidence !== null
-          ? <><span className="sys-num">{a.engineConfidence}</span><span className="sig-unit">/100</span></>
-          : <span className="sys-null">—</span>}
-      </Cell>
+          ? <><span className="sys-num">{a.engineConfidence}</span><span className="u">/100</span></>
+          : dash}
+      </Item>
 
-      <Cell
-        label="Risk"
-        tone={a.riskLevel ? RISK_TONE[a.riskLevel] : undefined}
-        sub={topRisk ? `score vs its own history · largest: ${RISK_LABEL[topRisk.name] ?? topRisk.name}, ${ordinal(topRisk.percentile)} pct` : undefined}
-      >
-        {q ? <><span className="sys-num">{q.riskScore}</span><span className="sig-unit">/100</span></> : null}
+      <Item label="Risk" title={riskNote}>
         {/* Two deterministic readings, not one. The score ranks today's risk
             mostly against the security's own history; the class applies fixed
             thresholds to volatility, beta, drawdown and the macro multiplier.
             A high-beta name can be calm for itself and still high class —
             unlabelled, "29 high" read as a contradiction. */}
-        {a.riskLevel ? (
-          <span className="sig-level" title="Absolute class from fixed volatility, beta, drawdown and macro thresholds">
-            {a.riskLevel.toLowerCase()} class
-          </span>
-        ) : null}
-        {!q && !a.riskLevel ? <span className="sys-null">—</span> : null}
-      </Cell>
+        {q ? <><span className="sys-num">{q.riskScore}</span><span className="u">/100</span></> : null}
+        {a.riskLevel ? <span className="u">{a.riskLevel.toLowerCase()} class</span> : null}
+        {!q && !a.riskLevel ? dash : null}
+      </Item>
 
-      <Cell
-        label="Evidence quality"
-        tone={dq ? GRADE_TONE[dq.grade] : undefined}
-        sub={dq ? (dq.reasons.length ? dq.reasons.join(', ').replace(/_/g, ' ').toLowerCase() : dq.summary) : 'not graded for this run'}
-      >
-        {dq ? dq.grade.toLowerCase() : <span className="sys-null">—</span>}
-      </Cell>
+      <Item label="Evidence quality" title={qualityNote}>
+        {dq ? <Badge tone={GRADE_TONE[dq.grade] ?? 'muted'}>{dq.grade}</Badge> : dash}
+      </Item>
 
-      <Cell
-        label="Inputs"
-        tone={p ? (p.missing ? 'warn' : p.degraded ? 'info' : 'pos') : undefined}
-        sub={`${vendors.length} provider${vendors.length === 1 ? '' : 's'} contributed${a.elapsedSeconds !== null ? ` · ${a.elapsedSeconds.toFixed(1)}s run` : ''}`}
-      >
+      <Item label="Inputs" title={inputsNote}>
         {p ? (
-          <span className="sig-inputs">
-            <span><b className="sys-num">{p.ok}</b> ok</span>
-            <span><b className="sys-num">{p.degraded}</b> degraded</span>
-            <span><b className="sys-num">{p.missing}</b> missing</span>
-          </span>
-        ) : <span className="sys-null">—</span>}
-      </Cell>
+          <>
+            <span className="sys-num">{p.ok}</span><span className="u">ok</span>
+            <span className="sys-num">&nbsp;&nbsp;{p.degraded}</span><span className="u">degraded</span>
+            <span className="sys-num">&nbsp;&nbsp;{p.missing}</span><span className="u">missing</span>
+          </>
+        ) : dash}
+      </Item>
 
-      <Cell
-        label="Provider agreement"
-        tone={conflicts ? 'warn' : cp && cp.provider_count > 1 ? 'pos' : 'muted'}
-        sub={[
-          si && si.providers.length > 1
-            ? `history ${si.agreement_pct.toFixed(1)}% agree over ${si.shared_sessions} sessions`
-            : 'price history from one provider',
-          cp?.session_excluded?.length
-            ? `${cp.session_excluded.join(', ')} quoted an earlier session`
-            : null,
-        ].filter(Boolean).join(' · ')}
-      >
+      <Item label="Provider agreement" title={agreementNote}>
         {cp ? (
           cp.provider_count > 1
-            ? <><span className="sys-num">{cp.agreeing}/{cp.provider_count}</span><span className="sig-unit">price sources agree</span></>
-            : <span className="sig-level">single source</span>
-        ) : <span className="sys-null">—</span>}
-        {conflicts ? <span className="sig-flag">{conflicts} conflict{conflicts === 1 ? '' : 's'}</span> : null}
-      </Cell>
-    </div>
+            ? <><span className="sys-num">{cp.agreeing}/{cp.provider_count}</span><span className="u">price sources agree</span></>
+            : <span className="u">single source</span>
+        ) : dash}
+        {conflicts ? <>&nbsp;&nbsp;<Badge tone="warn">{`${conflicts} conflict${conflicts === 1 ? '' : 's'}`}</Badge></> : null}
+      </Item>
+    </section>
   )
 }
 
@@ -156,83 +135,68 @@ export default function SignalState({ run, onRetry, onUpgrade }: {
   onRetry: () => void
   onUpgrade: () => void
 }) {
-  const a = run.status === 'ready' ? run.analysis : null
-  return (
-    <section className="sig" aria-label="Deterministic analysis">
-      <header className="sig-head">
-        <span className="sig-head__k">System output</span>
-        <span className="sig-head__note">
-          Deterministic engine{a?.quant?.modelVersion ? ` ${a.quant.modelVersion}` : ''} · no model or LLM sets these values
-        </span>
-        <span className="sig-head__end">
-          {run.status === 'ready' && formatMoment(a?.provenance?.generated_at) !== '—'
-            ? <>computed {formatMoment(a?.provenance?.generated_at)}</>
-            : null}
-          <Link href="/terminal/methodology" className="sig-link">How it is computed</Link>
-        </span>
-      </header>
+  if (run.status === 'ready') return <SignalGrid a={run.analysis} />
 
-      {run.status === 'ready' ? <SignalGrid a={run.analysis} /> : null}
+  if (run.status === 'waiting' || run.status === 'running') {
+    return (
+      <>
+        <StripSkeleton items={6} />
+        <p className="sys-meta" role="status" aria-live="polite">
+          {run.status === 'waiting' ? 'Establishing session' : <>Building research · <Elapsed since={run.startedAt} /></>}
+          {' · '}scoring, provider reconciliation, SEC retrieval and the grounded explanation run on the
+          server against every configured provider, typically in 20 to 60 seconds. Price and history are already live.
+        </p>
+      </>
+    )
+  }
 
-      {run.status === 'waiting' || run.status === 'running' ? (
-        <div className="sig-progress" role="status" aria-live="polite">
-          <div className="sig-progress__line">
-            <span className="sig-progress__bar" aria-hidden />
-            <span>
-              {run.status === 'waiting' ? 'Establishing session' : 'Building research'}
-              {run.status === 'running' ? <> · <Elapsed since={run.startedAt} /></> : null}
-            </span>
-          </div>
-          <p className="sig-progress__note">
-            Scoring, provider reconciliation, SEC retrieval and the grounded explanation run
-            server-side against every configured provider — typically 20 to 60 seconds. Price and
-            history above are already live.
-          </p>
-          <div className="sig-grid sig-grid--skeleton" aria-hidden>
-            {Array.from({ length: 6 }, (_, i) => (
-              <div className="sig-cell" key={i}>
-                <span className="sys-skeleton" style={{ width: 70, height: 8 }} />
-                <span className="sys-skeleton" style={{ width: 90, height: 18, marginTop: 6 }} />
-                <span className="sys-skeleton" style={{ width: '80%', height: 8, marginTop: 6 }} />
-              </div>
-            ))}
-          </div>
+  if (run.status === 'limited') {
+    return (
+      <StateBlock
+        state="blocked"
+        title="Daily research limit reached"
+        detail={`Free accounts run ${FREE_DAILY_LIMIT} full analyses a day. Price and history stay live; your Research log keeps every run you have already made.`}
+      >
+        <div className="sig-state__actions">
+          <button type="button" className="sys-btn sys-btn--primary" onClick={onUpgrade}>Upgrade</button>
+          <Link className="sys-btn" href="/terminal/vault">Open research log</Link>
         </div>
-      ) : null}
+      </StateBlock>
+    )
+  }
 
-      {run.status === 'limited' ? (
-        <StateBlock
-          state="blocked"
-          title="Daily research limit reached"
-          detail={`Free accounts run ${FREE_DAILY_LIMIT} full analyses a day. Price and history above stay live; your Research log keeps every run you have already made.`}
-        >
-          <div className="sig-state__actions">
-            <button type="button" className="sys-btn sys-btn--primary" onClick={onUpgrade}>Upgrade</button>
-            <Link className="sys-btn" href="/terminal/vault">Open research log</Link>
-          </div>
-        </StateBlock>
-      ) : null}
+  return (
+    <StateBlock
+      state="error"
+      title="The research run did not complete"
+      detail={`${
+        run.code === 404 ? 'No provider recognized this symbol.'
+          : run.code === 401 ? 'Your session ended before the run could be read; sign in again.'
+            : run.code === 503 ? 'The price providers did not answer. This is an outage, not a missing symbol.'
+              : 'An upstream provider or the research service failed before a result was produced.'
+      } No partial signal is shown in its place.`}
+    >
+      <details className="sig-state__diag">
+        <summary>Diagnostics</summary>
+        <code>{run.code ? `HTTP ${run.code} · ` : ''}{run.message.slice(0, 240)}</code>
+      </details>
+      <div className="sig-state__actions">
+        <button type="button" className="sys-btn" onClick={onRetry}>Retry</button>
+      </div>
+    </StateBlock>
+  )
+}
 
-      {run.status === 'error' ? (
-        <StateBlock
-          state="error"
-          title="The research run did not complete"
-          detail={`${
-            run.code === 404 ? 'No provider recognized this symbol.'
-              : run.code === 401 ? 'Your session ended before the run could be read; sign in again.'
-                : run.code === 503 ? 'The price providers did not answer. This is an outage, not a missing symbol.'
-                  : 'An upstream provider or the research service failed before a result was produced.'
-          } No partial signal is shown in its place.`}
-        >
-          <details className="sig-state__diag">
-            <summary>Diagnostics</summary>
-            <code>{run.code ? `HTTP ${run.code} · ` : ''}{run.message.slice(0, 240)}</code>
-          </details>
-          <div className="sig-state__actions">
-            <button type="button" className="sys-btn" onClick={onRetry}>Retry</button>
-          </div>
-        </StateBlock>
-      ) : null}
-    </section>
+/** Where the readings come from: one quiet line under the Strip. */
+export function SignalSource({ run }: { run: ResearchRun }) {
+  const a = run.status === 'ready' ? run.analysis : null
+  const computed = formatMoment(a?.provenance?.generated_at)
+  return (
+    <p className="sys-meta">
+      Set by the deterministic engine{a?.quant?.modelVersion ? ` ${a.quant.modelVersion}` : ''}, not by a language model
+      {a && computed !== '—' ? ` · computed ${computed}` : ''}
+      {' · '}
+      <Link href="/terminal/methodology" className="sys-meta sys-meta--strong">How it is computed →</Link>
+    </p>
   )
 }

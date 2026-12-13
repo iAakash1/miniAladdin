@@ -75,10 +75,10 @@ export const DESTINATIONS: DestinationGroup[] = [
     group: 'Labs',
     items: [
       {
-        href: '/terminal/lab', label: 'Model Lab', icon: 'model', key: 'd',
+        href: '/terminal/lab', label: 'Model lab', icon: 'model', key: 'd',
         answers: 'declared model universe, nested selection and promotion governance',
         views: [
-          { href: '/terminal/lab', label: 'Model Lab', answers: 'the declared universe and outer-fold evidence' },
+          { href: '/terminal/lab', label: 'Model lab', answers: 'the declared universe and outer-fold evidence' },
           { href: '/terminal/evidence', label: 'Governance', answers: 'registry, holdout and why nothing is promoted' },
           { href: '/terminal/gates', label: 'Promotion gates', answers: 'which gate blocks promotion' },
           { href: '/terminal/calibration', label: 'Calibration', answers: 'whether a score means what it says' },
@@ -86,7 +86,7 @@ export const DESTINATIONS: DestinationGroup[] = [
         ],
       },
       {
-        href: '/terminal/experiments', label: 'Quant Lab', icon: 'flask', key: 'q',
+        href: '/terminal/experiments', label: 'Quant lab', icon: 'flask', key: 'q',
         answers: 'experiment record, signal search and portfolio research',
         views: [
           { href: '/terminal/experiments', label: 'Experiments', answers: 'the research record, including void runs' },

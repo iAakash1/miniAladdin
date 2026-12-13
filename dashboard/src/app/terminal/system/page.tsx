@@ -13,7 +13,7 @@ export default function SystemPage() {
   return (
     <Workbench
       title="System health"
-      subtitle="what is ready, blocked, degraded or absent"
+      subtitle="Which parts of the system are ready, degraded, blocked or missing"
       context={(
         <>
           <Panel title="What this answers">

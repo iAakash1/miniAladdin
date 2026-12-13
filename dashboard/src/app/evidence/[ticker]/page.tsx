@@ -27,13 +27,13 @@ export default function EvidenceInspectorPage({ params }: { params: Promise<{ ti
   )
 
   if (mode === 'beginner') {
-    return <SimpleShell title={`${symbol} evidence`} subtitle="claims and their sources">{content}</SimpleShell>
+    return <SimpleShell title={`${symbol} evidence`} subtitle="Claims and their sources">{content}</SimpleShell>
   }
   if (mode === 'intermediate') {
-    return <IntermediateShell title={`${symbol} evidence`} subtitle="claims and their sources">{content}</IntermediateShell>
+    return <IntermediateShell title={`${symbol} evidence`} subtitle="Claims and their sources">{content}</IntermediateShell>
   }
   return (
-    <Workbench title={`${symbol} evidence`} subtitle="claims and their sources">
+    <Workbench title={`${symbol} evidence`} subtitle="Claims and their sources">
       {content}
     </Workbench>
   )
