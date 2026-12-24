@@ -33,7 +33,7 @@
   /* Surfaces */
   --p-base: #101315;
   --p-chrome: #131618;
-  --p-panel: #16191c;
+  --p-panel: #171a1d;
   --p-raised: #1b1f22;
   --p-sunken: #0e1012;
   --p-hover: #212428;
@@ -50,6 +50,8 @@
   /* Rules */
   --rule: #272b2e;
   --rule-strong: #383c41;
+  /* The edge of a card and the line between table rows: present, never loud. */
+  --rule-soft: #23272a;
   --rule-focus: #94c8d1;
   /* The outline of a control whose boundary is what identifies it (a text
      field, a checkbox): 3:1 against every surface, where --rule-strong is a
@@ -190,9 +192,9 @@
   --z-toast: 150;
   --z-overlay: 200;
 
-  --row-compact: 24px;
-  --row-normal: 30px;
-  --row-relaxed: 36px;
+  --row-compact: 26px;
+  --row-normal: 32px;
+  --row-relaxed: 40px;
 
   /* Radius — small, and consistent */
   --r-xs: 3px;
@@ -205,11 +207,13 @@
   --rail-w: 212px;
   --status-h: 26px;
   --inspector-w: 420px;
-  --workspace-pad: 20px;
+  --workspace-pad: 24px;
   /* Offset for sticky in-page navigation, clear of the top bar. */
   --sticky-inset: 36px;
 
-  /* Elevation — overlays only */
+  /* Elevation. A card lifts only in the light theme, where a hairline alone
+     reads as a drawn box; the dark theme separates by surface. */
+  --card-shadow: none;
   --shadow-overlay: 0 0 0 1px var(--rule-strong), 0 24px 60px -20px rgb(0 0 0 / 0.55);
   --shadow-drawer: -1px 0 0 var(--rule-strong), -24px 0 64px -28px rgb(0 0 0 / 0.6);
 
@@ -241,7 +245,7 @@
 
   --p-base: #f0f3f4;
   --p-chrome: #f5f7f7;
-  --p-panel: #fafbfb;
+  --p-panel: #ffffff;
   --p-raised: #f7f9f9;
   --p-sunken: #eaedee;
   --p-hover: #ebeef0;
@@ -254,6 +258,7 @@
 
   --rule: #dbdee1;
   --rule-strong: #c1c6ca;
+  --rule-soft: #e2e6e8;
   --rule-focus: #326c7d;
   --rule-control: #7a8187;
 
@@ -279,6 +284,7 @@
   --e-warn-wash: rgb(129 95 43 / 0.09);
 
   --backdrop: rgb(37 43 48 / 0.28);
+  --card-shadow: 0 1px 2px rgb(37 43 48 / 0.05), 0 2px 6px -2px rgb(37 43 48 / 0.04);
   --shadow-overlay: 0 0 0 1px var(--rule-strong), 0 20px 48px -22px rgb(37 43 48 / 0.24);
   --shadow-drawer: -1px 0 0 var(--rule-strong), -24px 0 48px -30px rgb(37 43 48 / 0.24);
 }

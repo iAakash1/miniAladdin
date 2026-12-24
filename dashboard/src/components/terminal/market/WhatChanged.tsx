@@ -7,15 +7,15 @@
  * snapshots the same headline readings the workspace already loaded, keeps them
  * in this browser, and diffs the two most recent.
  *
- * The value is in the two states that are not a list of changes. A first visit
- * says it is a first visit, and a genuinely quiet market says the market was
- * quiet — neither renders as an empty gap, because an empty panel reads as a
- * broken one and a reader who cannot tell "nothing changed" from "this did not
- * load" will eventually trust neither.
+ * A genuinely quiet market says the market was quiet, because a reader who
+ * cannot tell "nothing changed" from "this did not load" will eventually trust
+ * neither. A first visit has nothing to compare, so the section is not drawn
+ * at all until a second set of figures exists: an empty card at the top of the
+ * page reads as a broken one.
  *
  * Snapshots live in localStorage. They are per-browser and per-device by
- * construction, and the first-visit line says so rather than implying a
- * server-side history it does not have.
+ * construction, and the panel's subtitle dates the comparison rather than
+ * implying a server-side history it does not have.
  *
  * The payload arrives with every field optional, because the dashboard endpoint
  * can serve a partial response when a vendor is down. `snapshotFromDashboard`
@@ -28,7 +28,7 @@
 
 import { useEffect } from 'react'
 
-import { EmptyLine, Panel, Prose } from '@/components/system'
+import { Panel, Prose } from '@/components/system'
 import { diffMarketSnapshots, recordMarketSnapshot, useMarketHistory } from '@/lib/marketHistory'
 import type { DashboardData } from '@/lib/dashboardInsights'
 import { timeAgo } from '@/lib/format'
@@ -71,17 +71,9 @@ export default function WhatChanged({ data }: { data: Loose | null }) {
   const changes = before && after ? diffMarketSnapshots(before, after) : []
   const partial = Boolean(data && !usable)
 
-  // Nothing to compare is one line under the heading, not a panel around an
-  // apology. It is also the one moment the reader needs to know where the
-  // comparison lives, so it says so here.
-  if (!partial && (!before || !after)) {
-    return (
-      <EmptyLine label="What changed">
-        Nothing to compare yet. This browser keeps the market figures from each
-        visit, and so far it has one set. Come back later to see what changed.
-      </EmptyLine>
-    )
-  }
+  // A first visit has nothing to compare: no card at all, rather than a card
+  // around an apology.
+  if (!partial && (!before || !after)) return null
 
   return (
     <Panel

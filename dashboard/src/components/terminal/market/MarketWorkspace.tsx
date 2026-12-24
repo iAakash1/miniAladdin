@@ -282,82 +282,28 @@ export default function MarketWorkspace() {
       <Grid variant="wide">
         <Panel
           title="Breadth"
-          subtitle={shortfall(data, 'sectors') ? `${shortfall(data, 'sectors')} sectors reported` : b.explain ? undefined : 'Share of sectors above their 50-day average'}
+          subtitle={shortfall(data, 'sectors') ? `${shortfall(data, 'sectors')} sectors reported` : 'Share of sectors above their 50-day average'}
           state={sectionState(data, 'sectors')}
         >
           {history.length > 1 ? (
             <TimeSeries
-              series={[{ name: 'breadth', points: history, color: 'var(--ink)' }]}
-              unit="share of sectors above their 50-day average"
+              series={[{ name: 'breadth', points: history, color: 'var(--accent)' }]}
+              area
+              unit="% of sectors"
               method="count of sector ETFs trading above a 50-session simple moving average, over the tracked set"
-              height={200}
+              height={236}
             />
           ) : (
             <StateBlock state="unavailable" title="No breadth history recorded" detail="The series behind the current reading was not returned." />
           )}
           <div className="mk-notes">
-            {b.explain ? <Prose>{b.explain}</Prose> : null}
             <Prose size="tight">
-              A breadth score means something different rising than falling, which is
-              why the series is shown rather than the number alone.
+              Worked out for each day from each sector fund&apos;s own prices, using
+              only the 50 closes before that day.
             </Prose>
           </div>
         </Panel>
 
-        <Panel title="Leadership" subtitle={shortfall(data, 'sectors') ? `${shortfall(data, 'sectors')} sectors reported` : undefined} state={sectionState(data, 'sectors')}>
-          <table className="sys-table">
-            <tbody>
-              <tr><td>Leading</td><td>{b.leadership ?? <span className="sys-null">—</span>}</td></tr>
-              <tr><td>Lagging</td><td>{b.laggard ?? <span className="sys-null">—</span>}</td></tr>
-            </tbody>
-          </table>
-          {b.indexes?.length ? (
-            <div className="mk-group">
-              <div className="sys-label">Indexes</div>
-              {/* Five columns in a half-width panel. Below about 800px the
-                  workspace itself was scrolling sideways to fit it, which is
-                  the page giving way for a table — it is the table that
-                  should. Its siblings on this page already scroll; this one
-                  was the exception. */}
-              <div className="sys-scroll-x">
-              <table className="sys-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Index</th>
-                    <th scope="col" className="num">Last</th>
-                    <th scope="col" className="num">1 day</th>
-                    <th scope="col" className="num">1 week</th>
-                    <th scope="col">Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {b.indexes.map((i) => (
-                    <tr key={i.symbol}>
-                      <td className="sys-mono">{i.symbol}</td>
-                      <td className="num"><Value value={n(i.price)} kind="currency" /></td>
-                      <td className="num"><Value value={n(i.change_1d)} kind="percent" digits={2} signed tone /></td>
-                      <td className="num"><Value value={n(i.change_1w)} kind="percent" digits={2} signed tone /></td>
-                      <td><span className="sys-meta">{sourceName(i.source) ?? '—'}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              </div>
-            </div>
-          ) : null}
-        </Panel>
-      </Grid>
-
-      <Panel title="Sectors" subtitle={`${sectors.length} tracked`} flush>
-        <DataTable
-          columns={columns} rows={sectors} rowKey={(s) => s.symbol}
-          density="normal" filterPlaceholder="Filter sectors"
-          initialSort={{ key: 'm63', direction: 'desc' }}
-          onSelect={(s) => recordVisit({ kind: 'security', id: s.symbol, label: s.symbol, detail: s.name })}
-        />
-      </Panel>
-
-      <Grid>
         <Panel title="Momentum dispersion" subtitle="63-day, by sector">
           <BarRows
             kind="percent"
@@ -368,115 +314,165 @@ export default function MarketWorkspace() {
           />
           <div className="mk-notes">
             <Prose size="tight">
-              The spread between the top and bottom sector is the cross-sectional
-              opportunity a long/short book is trying to capture. A narrow spread
-              means there is little to separate, whatever the index level does.
+              A wide gap between the best and worst sector means sectors are
+              moving apart. A narrow one means they move together, whatever the
+              index does.
             </Prose>
           </div>
         </Panel>
-
-        <Panel title="Volatility by sector">
-          <BarRows
-            kind="percent"
-            plain
-            unit="annualised volatility"
-            rows={[...sectors]
-              .sort((a, b2) => (n(b2.volatility) ?? 0) - (n(a.volatility) ?? 0))
-              .map((s) => ({ label: s.symbol, value: n(s.volatility), note: s.name }))}
-          />
-        </Panel>
       </Grid>
 
-      {data.macro?.cards?.length || regimeObj ? (
-        <Panel
-          title="Macro"
-          state={sectionState(data, 'macro_cards')}
-          subtitle={shortfall(data, 'macro_cards') ? `${shortfall(data, 'macro_cards')} series reported` : data.macro?.note ?? undefined}
-        >
-          {/* The regime is a composite the backend already explains. Its word
-              is the strip's Economy; the curve reading, the recession flag and
-              the rule that produced it are here. Laid out like Leadership:
-              a table of readings, then the series under their own label. */}
-          {regimeObj ? (
-            <table className="sys-table">
-              <tbody>
-                <tr><td>Yield curve</td><td>{yieldCurve ? sentence(yieldCurve) : <span className="sys-null">—</span>}</td></tr>
-                <tr><td>Recession flag</td><td>{recessionWarning ? 'Raised' : 'Not raised'}</td></tr>
-                {typeof regimeObj.risk_multiplier === 'number' ? (
-                  <tr><td>Risk multiplier</td><td><Value value={regimeObj.risk_multiplier} digits={2} kind="multiple" /></td></tr>
-                ) : null}
-              </tbody>
-            </table>
-          ) : null}
-          {regimeExplain ? (
-            <div className="mk-notes"><Prose size="tight">{regimeExplain}</Prose></div>
-          ) : null}
-          {data.macro?.cards?.length ? (
-            <div className="mk-group">
-              <div className="sys-label">Series</div>
-              <div className="sys-scroll-x">
+      {/* The map already shows every sector's figures; the table is for when
+          the map cannot be drawn. */}
+      {!mappable ? (
+        <Panel title="Sectors" subtitle={`${sectors.length} tracked`} flush>
+          <DataTable
+            columns={columns} rows={sectors} rowKey={(s) => s.symbol}
+            density="normal" filterPlaceholder="Filter sectors"
+            initialSort={{ key: 'm63', direction: 'desc' }}
+            onSelect={(s) => recordVisit({ kind: 'security', id: s.symbol, label: s.symbol, detail: s.name })}
+          />
+        </Panel>
+      ) : null}
+
+      {/* The economy on the left; the indexes and the dated events beside it. */}
+      <div className="ws-cols">
+        <div className="ws-col">
+          {data.macro?.cards?.length || regimeObj ? (
+            <Panel
+              title="Macro"
+              state={sectionState(data, 'macro_cards')}
+              subtitle={shortfall(data, 'macro_cards') ? `${shortfall(data, 'macro_cards')} series reported` : data.macro?.cards?.length ? `${data.macro.cards.length} series from public sources` : undefined}
+            >
+              {/* The regime is a composite the backend already explains. Its word
+                  is the strip's Economy; the curve reading, the recession flag and
+                  the rule that produced it are here. Laid out like Leadership:
+                  a table of readings, then the series under their own label. */}
+              {regimeObj ? (
                 <table className="sys-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Series</th>
-                      <th scope="col" className="num">Value</th>
-                      <th scope="col">Source</th>
-                      <th scope="col" className="num">As of</th>
-                    </tr>
-                  </thead>
                   <tbody>
-                    {data.macro.cards.map((c, i) => (
-                      <tr key={c.label ?? i}>
-                        <td>{c.label ?? '—'}</td>
-                        <td className="num">
-                          {typeof c.value === 'number'
-                            ? <Value value={c.value} digits={c.digits ?? 2} unit={c.unit ?? undefined} signed={false} tone={false} />
-                            : <span className="sys-num">{c.value ?? '—'}</span>}
-                        </td>
-                        <td><span className="sys-meta">{sourceName(c.source) ?? '—'}</span></td>
-                        <td className="num">{c.updated?.slice(0, 10) ?? <span className="sys-null">—</span>}</td>
-                      </tr>
-                    ))}
+                    <tr><td>Yield curve</td><td>{yieldCurve ? sentence(yieldCurve) : <span className="sys-null">—</span>}</td></tr>
+                    <tr><td>Recession flag</td><td>{recessionWarning ? 'Raised' : 'Not raised'}</td></tr>
+                    {typeof regimeObj.risk_multiplier === 'number' ? (
+                      <tr><td>Risk multiplier</td><td><Value value={regimeObj.risk_multiplier} digits={2} kind="multiple" /></td></tr>
+                    ) : null}
                   </tbody>
                 </table>
-              </div>
-            </div>
+              ) : null}
+              {regimeExplain ? (
+                <div className="mk-notes"><Prose size="tight">{regimeExplain}</Prose></div>
+              ) : null}
+              {data.macro?.cards?.length ? (
+                <div className="mk-group">
+                  <div className="sys-label">Series</div>
+                  <div className="sys-scroll-x">
+                    <table className="sys-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Series</th>
+                          <th scope="col" className="num">Value</th>
+                          <th scope="col">Source</th>
+                          <th scope="col" className="num">As of</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.macro.cards.map((c, i) => (
+                          <tr key={c.label ?? i}>
+                            <td>{c.label ?? '—'}</td>
+                            <td className="num">
+                              {typeof c.value === 'number'
+                                ? <Value value={c.value} digits={c.digits ?? 2} unit={c.unit ?? undefined} signed={false} tone={false} />
+                                : <span className="sys-num">{c.value ?? '—'}</span>}
+                            </td>
+                            <td><span className="sys-meta">{sourceName(c.source) ?? '—'}</span></td>
+                            <td className="num">{c.updated?.slice(0, 10) ?? <span className="sys-null">—</span>}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+              {data.macro?.note ? (
+                <div className="mk-notes"><Prose size="tight">{data.macro.note}</Prose></div>
+              ) : null}
+            </Panel>
           ) : null}
-        </Panel>
-      ) : null}
+        </div>
+        <div className="ws-col">
+            <Panel title="Leadership" subtitle={shortfall(data, 'sectors') ? `${shortfall(data, 'sectors')} sectors reported` : undefined} state={sectionState(data, 'sectors')}>
+              <table className="sys-table">
+                <tbody>
+                  <tr><td>Leading</td><td>{b.leadership ?? <span className="sys-null">—</span>}</td></tr>
+                  <tr><td>Lagging</td><td>{b.laggard ?? <span className="sys-null">—</span>}</td></tr>
+                </tbody>
+              </table>
+              {b.indexes?.length ? (
+                <div className="mk-group">
+                  <div className="sys-label">Indexes</div>
+                  {/* Five columns in a half-width panel. Below about 800px the
+                      workspace itself was scrolling sideways to fit it, which is
+                      the page giving way for a table — it is the table that
+                      should. Its siblings on this page already scroll; this one
+                      was the exception. */}
+                  <div className="sys-scroll-x">
+                  <table className="sys-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Index</th>
+                        <th scope="col" className="num">Last</th>
+                        <th scope="col" className="num">1 day</th>
+                        <th scope="col" className="num">1 week</th>
+                        <th scope="col">Source</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {b.indexes.map((i) => (
+                        <tr key={i.symbol}>
+                          <td className="sys-mono">{i.symbol}</td>
+                          <td className="num"><Value value={n(i.price)} kind="currency" /></td>
+                          <td className="num"><Value value={n(i.change_1d)} kind="percent" digits={2} signed tone /></td>
+                          <td className="num"><Value value={n(i.change_1w)} kind="percent" digits={2} signed tone /></td>
+                          <td><span className="sys-meta">{sourceName(i.source) ?? '—'}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  </div>
+                </div>
+              ) : null}
+            </Panel>
 
-      {data.events?.length ? (
-        <Panel title="Events" subtitle={`${data.events.length} ahead`} flush>
-          <div className="sys-scroll-x">
-            <table className="sys-table">
-              <thead>
-                <tr><th scope="col">Date</th><th scope="col" className="num">In</th><th scope="col">Type</th><th scope="col">Event</th><th scope="col">Importance</th></tr>
-              </thead>
-              <tbody>
-                {data.events.map((e, i) => (
-                  <tr key={`${e.date}-${i}`}>
-                    <td className="num">{e.date}</td>
-                    <td className="num"><Value value={n(e.days_away)} kind="count" unit="d" /></td>
-                    <td><span className="sys-meta sys-meta--strong">{e.type ?? '—'}</span></td>
-                    <td style={{ whiteSpace: 'normal' }} title={e.explain}>{e.title ?? '—'}</td>
-                    <td><Status state={importanceState(e.importance)} label={e.importance ?? 'unknown'} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-      ) : null}
+            {data.events?.length ? (
+              <Panel title="Events" subtitle={`${data.events.length} ahead`} flush>
+                <div className="sys-scroll-x">
+                  <table className="sys-table">
+                    <thead>
+                      <tr><th scope="col">Date</th><th scope="col" className="num">In</th><th scope="col">Event</th><th scope="col">Importance</th></tr>
+                    </thead>
+                    <tbody>
+                      {data.events.map((e, i) => (
+                        <tr key={`${e.date}-${i}`}>
+                          <td className="num">{e.date}</td>
+                          <td className="num"><Value value={n(e.days_away)} kind="count" unit="d" /></td>
+                            <td style={{ whiteSpace: 'normal' }} title={e.explain}>{e.title ?? '—'}</td>
+                          <td><Status state={importanceState(e.importance)} label={e.importance ?? 'unknown'} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            ) : null}
+        </div>
+      </div>
 
-      <Panel title="What this is, and is not">
-        <Prose>
-          Live vendor data, generated {data.generated_at ? formatTimestamp(data.generated_at) : 'at an unrecorded time'}
-          {data.cached ? ' and served from cache' : ''}. It is a different kind of
-          number from the recorded research elsewhere in this product: it describes
-          the market now, changes between one view and the next, and is not
-          point-in-time. No factor and no experiment is built from it.
-        </Prose>
-      </Panel>
+      <p className="ws-footnote">
+        Live vendor data, generated {data.generated_at ? formatTimestamp(data.generated_at) : 'at an unrecorded time'}
+        {data.cached ? ' and served from cache' : ''}. It describes the market now and
+        changes between one view and the next, unlike the recorded research elsewhere
+        in this product. No factor and no experiment is built from it.
+      </p>
     </>
   )
 }

@@ -16,7 +16,12 @@ import type { NewsItem, NewsResponse } from '@/lib/types'
  * `lines` is the public page's version: numbered in its margin and set larger,
  * with no section heading of its own.
  */
-export default function MarketNews({ count = 5, lines = false }: { count?: number; lines?: boolean }) {
+export default function MarketNews({ count = 5, lines = false, stacked = false }: {
+  count?: number
+  lines?: boolean
+  /** A narrow column: the source and age go under the headline. */
+  stacked?: boolean
+}) {
   const [answer, setAnswer] = useState<{ items?: NewsItem[]; error?: string } | null>(null)
 
   useEffect(() => {
@@ -32,7 +37,7 @@ export default function MarketNews({ count = 5, lines = false }: { count?: numbe
   const ln = lines ? ' ln' : ''
 
   const list = (
-    <ul className={lines ? 'wire' : 'wire wire--dense'} aria-busy={answer === null}>
+    <ul className={lines ? 'wire' : `wire wire--dense${stacked ? ' wire--stack' : ''}`} aria-busy={answer === null}>
       {(answer === null ? Array.from({ length: count }, () => null) : items).map((n, i) => (
         <li key={n?.id ?? i}>
           {n ? (

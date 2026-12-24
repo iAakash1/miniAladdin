@@ -40,7 +40,6 @@ import { Fragment, useMemo, useState, type KeyboardEvent } from 'react'
 
 import { Panel, Value } from '@/components/system'
 import { Segmented } from '@/components/system/composition'
-import CompanyMark from '@/components/ui/CompanyMark'
 import { type SectorRow } from '@/lib/dashboardInsights'
 import { fmtSigned } from '@/lib/format'
 
@@ -272,7 +271,6 @@ function SectorMap({ sectors, horizon, active, onActive }: {
                       onBlur={() => onActive(null)}
                       onKeyDown={(event) => walk(event, isOpen)}
                     >
-                      <CompanyMark ticker={s.symbol} size={16} />
                       <span className="sys-mono">{s.symbol}</span>
                       <span className="mm-t__name">{s.name}</span>
                     </button>

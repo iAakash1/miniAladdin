@@ -141,11 +141,7 @@ export function DataTable<T>({
 
   return (
     <div ref={root} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 'var(--d-2)',
-        padding: 'var(--d-2) var(--d-3)', borderBottom: '1px solid var(--rule)',
-        background: 'var(--p-sunken)', flexWrap: 'wrap',
-      }}>
+      <div className="sys-dt-bar">
         <input
           className="sys-input"
           value={query}

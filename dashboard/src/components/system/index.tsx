@@ -154,7 +154,8 @@ export function Value({
   const body = (
     <>
       {q.text}
-      {q.unit ? <span className="u" style={{ fontSize: 'var(--t-micro)', color: 'var(--ink-faint)', marginLeft: 4 }}>{q.unit}</span> : null}
+      {/* A percent or a multiple belongs to its figure; a word unit stands apart. */}
+      {q.unit ? <span className="u sys-unit" data-hug={q.unit === '%' || q.unit === '×' ? '' : undefined}>{q.unit}</span> : null}
     </>
   )
 

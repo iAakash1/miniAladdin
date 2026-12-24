@@ -16,10 +16,9 @@ export const metadata: Metadata = {
 }
 
 /**
- * Where a session starts. One column of panels, read top to bottom: search,
- * the market, its sectors, your names, the paper account when there is one,
- * the ranked list and the news. Each panel starts at the same left edge, with
- * the page's own gap between them.
+ * Where a session starts, read top to bottom: search, the market, its sectors,
+ * your names, the paper account when there is one, then the ranked list beside
+ * the day's headlines. Cards that share a row share a height.
  */
 export default function TerminalHome() {
   return (
@@ -33,8 +32,10 @@ export default function TerminalHome() {
       <SectorFan />
       <Watchlist />
       <PaperLine />
-      <Ideas />
-      <MarketNews count={5} />
+      <div className="home-pair">
+        <Ideas />
+        <MarketNews count={5} stacked />
+      </div>
     </Workbench>
   )
 }

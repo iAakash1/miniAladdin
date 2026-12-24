@@ -24,7 +24,6 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
 import { Panel, Value } from '@/components/system'
-import CompanyMark from '@/components/ui/CompanyMark'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
 import { sourceName } from '@/lib/sources'
@@ -66,6 +65,11 @@ function clock(iso: string): string | null {
   return t.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)
     ? `${time} UTC`
     : `${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}, ${time} UTC`
+}
+
+/** What each instrument on the tape follows, so a reader need not know the fund's ticker. */
+const FOLLOWS: Record<string, string> = {
+  SPY: 'S&P 500', QQQ: 'Nasdaq 100', DIA: 'Dow Jones', IWM: 'Russell 2000', VIX: 'Volatility',
 }
 
 export default function MarketBand({ sectors = true }: {
@@ -133,7 +137,7 @@ export default function MarketBand({ sectors = true }: {
                     className="tape"
                     title={i.source ? `Via ${sourceName(i.source)}` : undefined}
                   >
-                    <span className="tape__sym"><CompanyMark ticker={i.symbol} size={16} />{i.symbol}</span>
+                    <span className="tape__sym">{i.symbol}{FOLLOWS[i.symbol] ? <span className="tape__name">{FOLLOWS[i.symbol]}</span> : null}</span>
                     <span className="tape__px"><Value value={i.price ?? null} kind="currency" /></span>
                     <span className="tape__chg">
                       <Value value={i.change_1d ?? null} kind="percent" digits={2} signed tone />
@@ -145,7 +149,7 @@ export default function MarketBand({ sectors = true }: {
                    names, which are fixed, and an em dash where the number goes. */
                 : ['SPY', 'QQQ', 'DIA', 'IWM', 'VIX'].map((s) => (
                   <span role="listitem" key={s} className="tape tape--pending">
-                    <span className="tape__sym">{s}</span>
+                    <span className="tape__sym">{s}<span className="tape__name">{FOLLOWS[s]}</span></span>
                     <span className="tape__px">—</span>
                     <span className="tape__chg">—</span>
                   </span>

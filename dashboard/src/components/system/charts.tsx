@@ -102,14 +102,27 @@ function niceTicks(lo: number, hi: number, count = 4): number[] {
   return out
 }
 
-function fmtTick(v: number): string {
+/** The fewest decimals that write the tick step exactly: 20 needs none, 2.5 one, 0.05 two. */
+function stepDigits(step: number): number {
+  for (let d = 0; d <= 6; d++) {
+    const scaled = step * 10 ** d
+    if (Math.abs(Math.round(scaled) - scaled) < 1e-6) return d
+  }
+  return 6
+}
+
+/** An axis label. Given the tick step, every label on the axis carries the same
+ *  number of decimals and no more than the step needs, so an axis reads
+ *  20, 40, 60 rather than 20.00, 40.00, 60.00. */
+function fmtTick(v: number, step?: number): string {
   const a = Math.abs(v)
   if (a === 0) return '0'
+  if (a >= 1e6) return `${(v / 1e6).toFixed(1)}M`
+  if (a >= 1000) return `${(v / 1000).toFixed(a >= 10000 ? 0 : 1)}k`
+  if (step && step > 0) return v.toFixed(stepDigits(step))
   if (a < 0.0001) return v.toExponential(1)
   if (a < 1) return v.toFixed(a < 0.01 ? 4 : 3)
-  if (a < 1000) return v.toFixed(2)
-  if (a < 1e6) return `${(v / 1000).toFixed(1)}k`
-  return `${(v / 1e6).toFixed(1)}M`
+  return v.toFixed(2)
 }
 
 /* ── shared frame ─────────────────────────────────────────────────────── */
@@ -177,7 +190,7 @@ export interface Series {
 
 export function TimeSeries({
   series, height = 190, unit, method, title, zeroLine = false, band, kind = 'ratio',
-  xLabel, frequency,
+  xLabel, frequency, area = false,
 }: {
   series: Series[]
   height?: number
@@ -193,6 +206,9 @@ export function TimeSeries({
   xLabel?: string
   /** How often an observation occurs — daily, per fold, per rebalance. */
   frequency?: string
+  /** A soft fill under a single line, as on the company price chart. Only for
+   *  a quantity read from the bottom of the axis, such as a share. */
+  area?: boolean
 }) {
   const [hover, setHover] = useState<number | null>(null)
   // A selection in progress, in whole indices. Null while the pointer is up.
@@ -263,6 +279,28 @@ export function TimeSeries({
 
   const ticks = niceTicks(lo, hi, 4)
   const labels = sliced[0].points
+
+  // The fill under a single line: one closed shape per unbroken run of points.
+  const floor = PAD.top + ih
+  const fillPath = (points: Point[]) => {
+    const out: string[] = []
+    let run: string[] = []
+    let first = -1
+    let last = -1
+    const close = () => {
+      if (run.length > 1) out.push(`${run.join(' ')} L${px(last).toFixed(2)},${floor} L${px(first).toFixed(2)},${floor} Z`)
+      run = []
+    }
+    points.forEach((p, i) => {
+      if (p.y === null || !Number.isFinite(p.y)) { close(); return }
+      if (!run.length) first = i
+      run.push(`${run.length ? 'L' : 'M'}${px(i).toFixed(2)},${py(p.y).toFixed(2)}`)
+      last = i
+    })
+    close()
+    return out.join(' ')
+  }
+  const filled = area && sliced.length === 1 ? sliced[0] : null
 
   /* Two lines on one vertical axis assert they are measured in the same
      thing. Where the series disagree, the chart says so rather than drawing a
@@ -387,7 +425,7 @@ export function TimeSeries({
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={py(t)} y2={py(t)} stroke="var(--rule)" strokeWidth={1} />
             <text x={PAD.left - 5} y={py(t) + 3} textAnchor="end" fontSize={AXIS_FONT} fill="var(--ink-faint)" fontFamily="var(--font-num)">
-              {fmtTick(t)}
+              {fmtTick(t, ticks.length > 1 ? ticks[1] - ticks[0] : undefined)}
             </text>
           </g>
         ))}
@@ -412,6 +450,18 @@ export function TimeSeries({
             })()}
             fill="var(--ink-faint)" opacity={0.12} stroke="none"
           />
+        ) : null}
+
+        {filled ? (
+          <>
+            <defs>
+              <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={filled.color ?? 'var(--accent)'} stopOpacity="0.16" />
+                <stop offset="100%" stopColor={filled.color ?? 'var(--accent)'} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={fillPath(filled.points)} fill={`url(#${id}-fill)`} stroke="none" />
+          </>
         ) : null}
 
         {sliced.map((s) => {

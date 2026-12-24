@@ -350,6 +350,7 @@ img { max-width: 100%; display: block; }
   text-align: left;
   cursor: pointer;
 }
+.mm-t__open > .sys-mono { min-width: 4ch; font-weight: 600; }
 .mm-t__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); }
 .mm-t__spark { width: 28%; min-width: 96px; }
 .mm-spark { display: block; width: 100%; height: 20px; }

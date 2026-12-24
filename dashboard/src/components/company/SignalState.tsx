@@ -31,11 +31,12 @@ const RISK_LABEL: Record<string, string> = {
   liquidity: 'liquidity', macro: 'macro', sector: 'sector',
 }
 
-function Item({ label, title, children }: { label: string; title?: string; children: ReactNode }) {
+function Item({ label, title, sub, children }: { label: string; title?: string; sub?: ReactNode; children: ReactNode }) {
   return (
     <div className="sys-strip-item" title={title}>
       <span className="k">{label}</span>
       <span className="v">{children}</span>
+      {sub ? <span className="sub">{sub}</span> : null}
     </div>
   )
 }
@@ -107,49 +108,53 @@ export function SignalGrid({ a }: { a: Analysis }) {
 
   return (
     <section className="sys-strip" aria-label="Deterministic analysis">
-      <Item label="Signal" title={note.Signal}>
+      <Item
+        label="Signal"
+        title={note.Signal}
+        sub={a.verdict !== a.riskAdjusted ? `was ${verdictWord(a.verdict)} before the macro adjustment` : 'set by fixed rules'}
+      >
         <SignalWord signal={verdictWord(a.riskAdjusted)} />
-        {a.verdict !== a.riskAdjusted ? <span className="u">was {verdictWord(a.verdict)} before the macro adjustment</span> : null}
       </Item>
 
-      <Item label="Confidence" title={note.Confidence}>
+      <Item label="Confidence" title={note.Confidence} sub={a.engineConfidence !== null ? 'out of 100' : undefined}>
         {a.engineConfidence !== null
-          ? <><span className="sys-num">{a.engineConfidence}</span><span className="u">/100</span></>
+          ? <span className="sys-num">{a.engineConfidence}</span>
           : dash}
       </Item>
 
-      <Item label="Risk" title={note.Risk}>
+      <Item label="Risk" title={note.Risk} sub={a.riskLevel ? `out of 100 · ${a.riskLevel.toLowerCase()} class` : 'out of 100'}>
         {/* Two deterministic readings, not one. The score ranks today's risk
             mostly against the security's own history; the class applies fixed
             thresholds to volatility, beta, drawdown and the macro multiplier.
             A high-beta name can be calm for itself and still high class —
             unlabelled, "29 high" read as a contradiction. */}
-        {q ? <><span className="sys-num">{q.riskScore}</span><span className="u">/100</span></> : null}
-        {a.riskLevel ? <span className="u">{a.riskLevel.toLowerCase()} class</span> : null}
-        {!q && !a.riskLevel ? dash : null}
+        {q ? <span className="sys-num">{q.riskScore}</span> : dash}
       </Item>
 
-      <Item label="Evidence quality" title={note['Evidence quality']}>
+      <Item label="Evidence quality" title={note['Evidence quality']} sub={dq ? 'trust in the figures' : undefined}>
         {dq ? <Badge tone={GRADE_TONE[dq.grade] ?? 'muted'}>{dq.grade}</Badge> : dash}
       </Item>
 
-      <Item label="Inputs" title={note.Inputs}>
-        {p ? (
-          <>
-            <span className="vg"><span className="sys-num">{p.ok}</span><span className="u">ok</span></span>
-            <span className="vg"><span className="sys-num">{p.degraded}</span><span className="u">degraded</span></span>
-            <span className="vg"><span className="sys-num">{p.missing}</span><span className="u">missing</span></span>
-          </>
-        ) : dash}
+      <Item
+        label="Inputs"
+        title={note.Inputs}
+        sub={p ? `${p.degraded} degraded · ${p.missing} missing` : undefined}
+      >
+        {p ? <><span className="sys-num">{p.ok}</span><span className="u">of {p.ok + p.degraded + p.missing} ok</span></> : dash}
       </Item>
 
-      <Item label="Provider agreement" title={note['Provider agreement']}>
+      <Item
+        label="Provider agreement"
+        title={note['Provider agreement']}
+        sub={conflicts
+          ? <Badge tone="warn">{`${conflicts} conflict${conflicts === 1 ? '' : 's'} between sources`}</Badge>
+          : 'no conflicts between sources'}
+      >
         {cp ? (
           cp.provider_count > 1
-            ? <span className="vg"><span className="sys-num">{cp.agreeing}/{cp.provider_count}</span><span className="u">price sources agree</span></span>
-            : <span className="vg"><span className="u">single source</span></span>
+            ? <><span className="sys-num">{cp.agreeing}/{cp.provider_count}</span><span className="u">price sources agree</span></>
+            : <span>One price source</span>
         ) : dash}
-        {conflicts ? <Badge tone="warn">{`${conflicts} conflict${conflicts === 1 ? '' : 's'}`}</Badge> : null}
       </Item>
     </section>
   )
