@@ -50,6 +50,7 @@ export interface RowAction<T> {
 export function DataTable<T>({
   columns, rows, rowKey, density = 'compact', onSelect, selectedKey,
   filterPlaceholder = 'Filter', empty, initialSort, toolbar, actions, focusKey, revealed,
+  limit = 25,
 }: {
   columns: DataColumn<T>[]
   rows: T[]
@@ -81,8 +82,15 @@ export function DataTable<T>({
   focusKey?: (row: T) => string | null
   /** The selected row was named by the link that opened the page: show it. */
   revealed?: boolean
+  /**
+   * How many rows show before "Show all". A long table ends the page for
+   * everything under it. Filtering always shows every match, and a selected row
+   * beyond the limit opens the whole table. 0 shows every row.
+   */
+  limit?: number
 }) {
   const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState(false)
   const cursor = useChartCursor()
   const [sort, setSort] = useState<{ key: string; direction: Direction } | null>(initialSort ?? null)
   const [hidden, setHidden] = useState<Set<string>>(
@@ -121,6 +129,10 @@ export function DataTable<T>({
       return String(av).localeCompare(String(bv)) * dir
     })
   }, [filtered, sort, columns])
+
+  const selectedIndex = selectedKey === undefined ? -1 : sorted.findIndex((r) => rowKey(r) === selectedKey)
+  const capped = limit > 0 && sorted.length > limit && !query.trim() && selectedIndex < limit
+  const shown = capped && !expanded ? sorted.slice(0, limit) : sorted
 
   const toggleSort = (key: string) => {
     setSort((s) =>
@@ -241,7 +253,7 @@ export function DataTable<T>({
               </tr>
             </thead>
             <tbody>
-              {sorted.map((row, index) => {
+              {shown.map((row, index) => {
                 const key = rowKey(row)
                 const focus = focusKey?.(row) ?? null
                 return (
@@ -322,6 +334,13 @@ export function DataTable<T>({
           </table>
         </div>
       )}
+      {capped ? (
+        <div className="sys-dt-more">
+          <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+            {expanded ? `Show the first ${limit}` : `Show all ${sorted.length} rows`}
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }

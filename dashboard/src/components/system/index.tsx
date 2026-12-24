@@ -304,6 +304,8 @@ export interface StripMetric {
   title?: string
   /** Handbook key. Renders the badge that opens how this number is computed. */
   method?: string
+  /** One quiet line under the figure: what it is out of, or what it counts. */
+  sub?: string
 }
 
 export function Strip({ metrics }: { metrics: StripMetric[] }) {
@@ -335,6 +337,7 @@ export function Strip({ metrics }: { metrics: StripMetric[] }) {
               </a>
             ) : null}
           </span>
+          {m.sub ? <span className="sub">{m.sub}</span> : null}
         </div>
       ))}
     </div>

@@ -94,16 +94,13 @@ function useRegistry() {
 export function Summary({ reg }: { reg: Registry }) {
   const s = summarizeRegistry(reg)
   const metrics: StripMetric[] = [
-    { label: 'Registered', value: s.registered, kind: 'count', title: 'Every adapter the backend knows about' },
-    { label: 'Configured', value: s.configured, kind: 'count', title: 'Credential present (or none needed) and not disabled. Not proof it works.' },
-    { label: 'Answered recently', value: s.answeringNow, kind: 'count', title: `At least one answer in the last ${windowLabel(reg.health_window_seconds)}` },
-    { label: 'Failing', value: s.failing, kind: 'count', title: 'Latest answer was a failure, or the credential was rejected' },
-    { label: 'Rate limited or degraded', value: s.constrained, kind: 'count', title: 'Answering with limits, or with failures in the window' },
-    { label: 'Stale or idle', value: s.staleOrIdle, kind: 'count', title: 'Configured, but nothing observed recently enough to say' },
-    { label: 'Not configured', value: s.notConfigured, kind: 'count', title: 'No credential in this deployment, so never asked' },
+    { label: 'Answered recently', value: s.answeringNow, kind: 'count', title: `At least one answer in the last ${windowLabel(reg.health_window_seconds)}`, sub: `of ${s.registered} registered, ${s.configured} configured` },
+    { label: 'Failing', value: s.failing, kind: 'count', title: 'Latest answer was a failure, or the credential was rejected', sub: 'last answer failed' },
+    { label: 'Limited', value: s.constrained, kind: 'count', title: 'Answering with limits, or with failures in the window', sub: 'rate limited or degraded' },
+    { label: 'Idle', value: s.staleOrIdle, kind: 'count', title: 'Configured, but nothing observed recently enough to say', sub: 'nothing seen recently' },
+    { label: 'Not configured', value: s.notConfigured, kind: 'count', title: 'No credential in this deployment, so never asked', sub: 'never asked' },
   ]
-  if (s.disabled) metrics.push({ label: 'Disabled', value: s.disabled, kind: 'count', title: 'Taken out of routing by the operator' })
-  if (reg.adapter_version) metrics.push({ label: 'Adapter build', value: reg.adapter_version, title: 'The build of the vendor adapters on this server' })
+  if (s.disabled) metrics.push({ label: 'Disabled', value: s.disabled, kind: 'count', title: 'Taken out of routing by the operator', sub: 'taken out of routing' })
   const one = s.uncovered.length === 1
   return (
     <>
@@ -131,7 +128,7 @@ function Toolbar({
         <input
           className="sys-input pv-search"
           type="search"
-          placeholder="Name, id, host or capability"
+          placeholder="Search providers"
           value={filters.query}
           onChange={(e) => setFilters({ ...filters, query: e.target.value })}
         />
@@ -515,6 +512,11 @@ export default function ProviderConsole() {
           <Panel title="Coverage" subtitle="Who can answer each question right now" flush>
             <Coverage reg={reg} capLabel={capLabel} />
           </Panel>
+          {reg.adapter_version ? (
+            <p className="ws-footnote">
+              {reg.providers.length} adapters registered, build <span className="sys-mono">{reg.adapter_version}</span>.
+            </p>
+          ) : null}
         </>
       )}
 

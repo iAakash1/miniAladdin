@@ -11,7 +11,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-import { Panel, StateBlock } from '@/components/system'
+import { StateBlock } from '@/components/system'
+import { Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
 
 interface Row { model_id: string; label: string; status?: string }
@@ -61,13 +62,41 @@ export default function ChainPicker({ label, model }: { label: string; model: st
     )
   }
 
+  if (state.status === 'failed') {
+    return (
+      <StateBlock
+        state="unavailable"
+        title="The registry could not be read"
+        detail={`${state.detail}. The chain below still loads for the address given; only the picker is unavailable.`}
+      />
+    )
+  }
+  if (state.status === 'malformed') {
+    return (
+      <StateBlock
+        state="unavailable"
+        title="The registry responded without a leaderboard"
+        detail="The response arrived but did not carry the field this picker reads. That is a different failure from an empty registry, and no list is shown in its place."
+      />
+    )
+  }
+  if (rows && !rows.length) {
+    return (
+      <StateBlock
+        state="recorded"
+        title="No models are registered"
+        detail="The registry was read and holds no entries. That is a measured emptiness, not a failure to look."
+      />
+    )
+  }
+
+  // The picker is the row of controls above the chain it chooses, not a card of
+  // its own: the chain's panel already names what is traced.
   return (
-    <Panel
-      title="Trace"
-      subtitle={`${label} · ${model}`}
-      actions={
-        rows?.length ? (
-          <div style={{ display: 'flex', gap: 'var(--d-2)', alignItems: 'center' }}>
+    <Toolbar>
+      {rows?.length ? (
+        <>
+          <ToolbarGroup label="Target">
             <select
               className="sys-input" value={label} aria-label="Prediction target to trace"
               onChange={(e) => {
@@ -78,6 +107,8 @@ export default function ChainPicker({ label, model }: { label: string; model: st
             >
               {labels.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
+          </ToolbarGroup>
+          <ToolbarGroup label="Model">
             <select
               className="sys-input" value={models.includes(model) ? model : ''} aria-label="Model to trace"
               onChange={(e) => go(label, e.target.value)}
@@ -85,37 +116,13 @@ export default function ChainPicker({ label, model }: { label: string; model: st
               {!models.includes(model) ? <option value="">{model}</option> : null}
               {models.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
-          </div>
-        ) : null
-      }
-    >
-      {state.status === 'reading' ? (
-        <span className="sys-meta">reading the registry…</span>
-      ) : state.status === 'failed' ? (
-        <StateBlock
-          state="unavailable"
-          title="The registry could not be read"
-          detail={`${state.detail}. The chain below still loads for the address given; only the picker is unavailable.`}
-        />
-      ) : state.status === 'malformed' ? (
-        <StateBlock
-          state="unavailable"
-          title="The registry responded without a leaderboard"
-          detail="The response arrived but did not carry the field this picker reads. That is a different failure from an empty registry, and no list is shown in its place."
-        />
-      ) : rows?.length ? (
-        <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '86ch' }}>
-          {models.length} models are registered against {label}. The chain below is
-          reconstructed from the artifact each one recorded, so a model with no
-          stored lineage reports that rather than showing a partial one.
-        </p>
-      ) : (
-        <StateBlock
-          state="recorded"
-          title="No models are registered"
-          detail="The registry was read and holds no entries. That is a measured emptiness, not a failure to look."
-        />
-      )}
-    </Panel>
+          </ToolbarGroup>
+        </>
+      ) : null}
+      <ToolbarSpacer />
+      <span className="sys-meta" title="Each chain is rebuilt from the artifact its model recorded; a model with no stored lineage says so rather than showing part of one.">
+        {state.status === 'reading' ? 'Reading the registry…' : `${models.length} models registered against ${label}`}
+      </span>
+    </Toolbar>
   )
 }

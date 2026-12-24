@@ -327,6 +327,7 @@ export default function ExploreBoard({
               rowKey={(r) => r.symbol}
               density="normal"
               filterPlaceholder="Filter by symbol or company"
+              limit={0}
               initialSort={{ key: 'category', direction: activeCategory?.descending === false ? 'asc' : 'desc' }}
               empty="No security matched these filters."
               onSelect={(r) => { window.location.href = securityHref(r.symbol) }}

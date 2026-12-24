@@ -106,11 +106,11 @@ export function Trace({ label = 'fwd_rank_21', model = 'gradient_boosting' }: {
   }, [label, model])
 
   if (state.status === 'reading') {
-    return <Panel title="Trace" state="waking"><StateBlock state="waking" title="Reading the chain" /></Panel>
+    return <Panel title="Chain" state="waking"><StateBlock state="waking" title="Reading the chain" /></Panel>
   }
   if (state.status === 'unavailable') {
     return (
-      <Panel title="Trace" state="unavailable">
+      <Panel title="Chain" state="unavailable">
         <StateBlock
           state="unavailable"
           title="The chain could not be read"
@@ -139,20 +139,14 @@ export function Trace({ label = 'fwd_rank_21', model = 'gradient_boosting' }: {
   return (
     <>
       <Panel
-        title="Trace"
-        subtitle={`${label} · ${model}`}
+        title="Chain"
+        subtitle="From what a vendor recorded to the promotion decision"
         state={stopped ? 'blocked' : 'recorded'}
         badge={stopped ? `STOPPED AT ${unmetNames.length} GATE${unmetNames.length === 1 ? '' : 'S'}` : 'NO GATE UNMET'}
         badgeTone={stopped ? 'fail' : 'pass'}
         source={state.provenance.dataset_version}
         asOf={state.provenance.content_hash ? `hash ${state.provenance.content_hash.slice(0, 12)}` : undefined}
       >
-        <Prose>
-          Where this result came from, and where trust in it stopped. The chain
-          runs from what a vendor recorded through to a promotion decision, and
-          each link says which kind of claim it is making.
-        </Prose>
-
         {chain.length === 0 ? (
           <StateBlock
             state="unavailable"
