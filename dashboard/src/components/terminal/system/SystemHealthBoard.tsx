@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
 import { Grid, Panel, StateBlock, Status, Strip, Value, type ResearchState } from '@/components/system'
+import EngineText from '@/components/system/EngineText'
 import { readerError } from '@/lib/failure'
 
 type HealthState = 'READY' | 'DEGRADED' | 'BLOCKED' | 'UNAVAILABLE' | 'NOT_CONFIGURED'
@@ -148,7 +149,11 @@ export default function SystemHealthBoard({ compact = false }: { compact?: boole
                   <td style={{ whiteSpace: 'nowrap' }}>{LABEL[row.component] ?? row.component}</td>
                   <td className="sys-meta">{row.critical ? 'Critical' : 'Optional'}</td>
                   <td style={{ whiteSpace: 'nowrap' }}><Status state={STATE[row.status]} label={row.status} /></td>
-                  <td><span className="sys-meta sys-note">{why(row.reason)}</span></td>
+                  <td>
+                    <span className="sys-meta sys-note">
+                      {/ is (not set|missing|unset)\b/.test(row.reason) ? why(row.reason) : <EngineText text={row.reason} />}
+                    </span>
+                  </td>
                   <td>{row.version ? <span className="sys-mono sys-meta">{row.version}</span> : <span className="sys-null">—</span>}</td>
                 </tr>
               ))}

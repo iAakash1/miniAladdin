@@ -66,9 +66,8 @@ export function ConfidenceBar({ value }: { value: number | null | undefined }) {
     return <span className="u-note">—</span>
   }
   const pct = Math.min(100, Math.max(0, value))
-  const band = pct >= 60 ? 'high' : pct >= 40 ? 'mid' : 'low'
   return (
-    <span className={`confbar confbar--${band}`}>
+    <span className="confbar">
       <span
         className="confbar__track"
         role="img"

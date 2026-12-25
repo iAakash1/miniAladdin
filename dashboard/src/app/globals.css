@@ -1189,7 +1189,8 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 
 /* ── Confidence bar ────────────────────────────────────────────────────────
    A number the payload already reports, given a length so a column of them
-   can be compared without reading each value. */
+   can be compared without reading each value. Confidence is a size, not a
+   direction, so the bar has one neutral colour at every level. */
 .confbar {
   display: inline-flex;
   align-items: center;
@@ -1212,9 +1213,6 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   background: var(--ink-muted);
   transition: transform var(--t-slow) var(--ease);
 }
-.confbar--high .confbar__fill { background: var(--e-pos); }
-.confbar--mid  .confbar__fill { background: var(--e-warn); }
-.confbar--low  .confbar__fill { background: var(--e-neg); }
 @media (prefers-reduced-motion: reduce) { .confbar__fill { transition: none; } }
 
 /* Empty-state glyph: a 3x3 dot grid with the centre missing — a container
