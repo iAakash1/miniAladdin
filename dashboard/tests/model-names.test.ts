@@ -24,3 +24,13 @@ const CASES: Array<[id: string, shown: string]> = [
 test('model ids read as model names', () => {
   for (const [id, shown] of CASES) assert.equal(modelName(id), shown, id)
 })
+
+test('engine sentences get a capital, identifiers do not', async () => {
+  const { capitalised } = await import('../src/lib/text')
+  assert.equal(capitalised('configured but not yet initialised'), 'Configured but not yet initialised')
+  assert.equal(capitalised('gap of 26 sessions between every train_end'), 'Gap of 26 sessions between every train_end')
+  assert.equal(capitalised('point_in_time'), 'point_in_time')
+  assert.equal(capitalised('src/quant/pit/adjust.py'), 'src/quant/pit/adjust.py')
+  assert.equal(capitalised('16 features declared'), '16 features declared')
+  assert.equal(capitalised('Already capitalised'), 'Already capitalised')
+})

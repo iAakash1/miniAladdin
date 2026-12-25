@@ -191,3 +191,13 @@ export function modelName(id: string): string {
   const text = id.split('_').filter(Boolean).map((word) => MODEL_WORDS[word] ?? word).join(' ')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+/**
+ * A sentence from the engine with a capital at the front: "configured but not
+ * yet initialised" reads as "Configured but not yet initialised". Text that
+ * starts with an identifier (snake_case or a path) before its first space is
+ * left as written, so an id is never respelled.
+ */
+export function capitalised(text: string): string {
+  return /^[a-z][^_/\s]* /.test(text) ? text.charAt(0).toUpperCase() + text.slice(1) : text
+}

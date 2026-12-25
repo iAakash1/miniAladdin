@@ -1,6 +1,7 @@
 'use client'
 
-import { formatTimestamp } from '@/lib/quantity'
+import { formatMoment } from '@/lib/quantity'
+import { capitalised } from '@/lib/text'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
@@ -63,7 +64,7 @@ const LABEL: Record<string, string> = {
 }
 
 /** The component's own reason, with a missing setting named in plain words. */
-const why = (reason: string): string => (/ is (not set|missing|unset)\b/.test(reason) ? `${readerError(reason)}.` : reason)
+const why = (reason: string): string => (/ is (not set|missing|unset)\b/.test(reason) ? `${readerError(reason)}.` : capitalised(reason))
 
 export default function SystemHealthBoard({ compact = false }: { compact?: boolean }) {
   const [health, setHealth] = useState<SystemHealth | null>(null)
@@ -112,7 +113,6 @@ export default function SystemHealthBoard({ compact = false }: { compact?: boole
 
   const memory = health.process_memory
   const pool = health.provider_concurrency
-  const note = { padding: 'var(--d-3)', borderTop: '1px solid var(--rule)' } as const
 
   return (
     <>
@@ -126,7 +126,7 @@ export default function SystemHealthBoard({ compact = false }: { compact?: boole
 
       <Panel
         title="Components"
-        subtitle={`Checked ${formatTimestamp(health.checked_at)} UTC`}
+        subtitle={`Checked ${formatMoment(health.checked_at)}`}
         state={STATE[health.status]}
         flush
       >
@@ -149,13 +149,13 @@ export default function SystemHealthBoard({ compact = false }: { compact?: boole
                   <td className="sys-meta">{row.critical ? 'Critical' : 'Optional'}</td>
                   <td style={{ whiteSpace: 'nowrap' }}><Status state={STATE[row.status]} label={row.status} /></td>
                   <td><span className="sys-meta sys-note">{why(row.reason)}</span></td>
-                  <td className="sys-mono sys-meta">{row.version ?? '—'}</td>
+                  <td>{row.version ? <span className="sys-mono sys-meta">{row.version}</span> : <span className="sys-null">—</span>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="sys-empty" style={note}>Ready is withheld whenever a critical research constraint remains.</p>
+        <p className="wl-note">Ready is withheld whenever a critical research constraint remains.</p>
       </Panel>
 
       <Grid variant="halves">
@@ -167,27 +167,27 @@ export default function SystemHealthBoard({ compact = false }: { compact?: boole
           badgeTone={memory?.memory_limit_mb ? 'pass' : 'muted'}
           flush
         >
-          <table className="sys-table">
+          <table className="sys-table sys-table--kv">
             <caption className="visually-hidden">Memory used by the API process</caption>
             <tbody>
-              <tr><td>Current</td><td className="num"><Value value={memory?.rss_mb} kind="count" unit="MB" /></td></tr>
-              <tr><td>Peak</td><td className="num"><Value value={memory?.peak_rss_mb} kind="count" unit="MB" /></td></tr>
-              <tr><td>Limit</td><td className="num"><Value value={memory?.memory_limit_mb} kind="count" unit="MB" /></td></tr>
-              <tr><td>Share of limit</td><td className="num"><Value value={memory?.memory_utilization_percent} kind="percent" /></td></tr>
+              <tr><td>Current</td><td><Value value={memory?.rss_mb} kind="count" unit="MB" /></td></tr>
+              <tr><td>Peak</td><td><Value value={memory?.peak_rss_mb} kind="count" unit="MB" /></td></tr>
+              <tr><td>Limit</td><td><Value value={memory?.memory_limit_mb} kind="count" unit="MB" /></td></tr>
+              <tr><td>Share of limit</td><td><Value value={memory?.memory_utilization_percent} kind="percent" /></td></tr>
             </tbody>
           </table>
-          <p className="sys-empty" style={note}>Current and peak memory come from the running API process; the limit is reported only when the platform or deployment declares it.</p>
+          <p className="wl-note">Current and peak memory come from the running API process; the limit is reported only when the platform or deployment declares it.</p>
         </Panel>
         <Panel title="Provider concurrency" subtitle="One shared pool for all vendor calls" state="live" flush>
-          <table className="sys-table">
+          <table className="sys-table sys-table--kv">
             <caption className="visually-hidden">Vendor calls running at once</caption>
             <tbody>
-              <tr><td>Running now</td><td className="num"><Value value={pool?.active} kind="count" /></td></tr>
-              <tr><td>Most at once</td><td className="num"><Value value={pool?.peak_active} kind="count" /></td></tr>
-              <tr><td>Limit</td><td className="num"><Value value={pool?.limit} kind="count" /></td></tr>
+              <tr><td>Running now</td><td><Value value={pool?.active} kind="count" /></td></tr>
+              <tr><td>Most at once</td><td><Value value={pool?.peak_active} kind="count" /></td></tr>
+              <tr><td>Limit</td><td><Value value={pool?.limit} kind="count" /></td></tr>
             </tbody>
           </table>
-          <p className="sys-empty" style={note}>Evidence collection shares one bounded pool. Capability budgets further limit how many upstream vendors one request may consult.</p>
+          <p className="wl-note">Evidence collection shares one bounded pool. Capability budgets further limit how many upstream vendors one request may consult.</p>
         </Panel>
       </Grid>
     </>

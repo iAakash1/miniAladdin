@@ -31,7 +31,7 @@ import {
 } from '@/lib/provenance'
 import { format, formatMoment } from '@/lib/quantity'
 import { readResource } from '@/lib/resource'
-import { modelName } from '@/lib/text'
+import { capitalised, modelName } from '@/lib/text'
 
 interface Stage {
   stage: string
@@ -377,9 +377,7 @@ function Plain({ value, field, digits }: { value: unknown; field?: string; digit
     if (/^[\w.-]+(\/[\w.-]+)+$/.test(value) || /^[a-z0-9]+(_[a-z0-9]+)+$/.test(value) || /^[a-z][^.]*[*=]/.test(value)) {
       return <span className="sys-mono">{value}</span>
     }
-    // Free text from the engine sometimes starts in lower case; a sentence on
-    // screen starts with a capital.
-    return /^[a-z][^_/]* /.test(value) ? value.charAt(0).toUpperCase() + value.slice(1) : value
+    return capitalised(value)
   }
   return <span className="sys-mono">{JSON.stringify(value)}</span>
 }
