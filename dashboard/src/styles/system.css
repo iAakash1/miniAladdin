@@ -1520,6 +1520,8 @@ tr[data-selected='true'] .sys-row-actions { opacity: 1; }
 }
 
 .sys-prose--tight { font-size: var(--t-meta); }
+/* The sentence at the head of a flush panel that says what its table holds. */
+.sys-panel-lede { margin: 0; padding: var(--d-3) var(--d-4); font-size: var(--t-meta); line-height: var(--lh-body); color: var(--ink-muted); border-bottom: 1px solid var(--rule-soft); }
 /* The line under a chart or a table that says how to read it. */
 .sys-caption { margin: var(--d-2) 0 0; max-width: 82ch; font-size: var(--t-meta); line-height: var(--lh-body); color: var(--ink-muted); }
 .sys-prose--fine { font-size: var(--t-micro); color: var(--ink-faint); }

@@ -23,12 +23,14 @@ import { useEffect, useState } from 'react'
 
 import Link from 'next/link'
 
-import { Grid, Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
+import { Grid, Panel, StateBlock, Status, Value } from '@/components/system'
 import { BarRows } from '@/components/system/charts'
-import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { ObjectHeader, StripSkeleton, TableSkeleton } from '@/components/system/composition'
+import EngineText from '@/components/system/EngineText'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
 import { MEASURE_LABELS, plainHead, researchLabel } from '@/lib/researchLabels'
+import { capitalised, modelName, targetName } from '@/lib/text'
 
 interface Metric {
   value: number | null
@@ -134,6 +136,35 @@ function plainReason(text: string): string {
     .replace(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)*\b/g, (w) => (w.includes('_') || PROPER.has(w)) && MEASURE_LABELS[w] ? MEASURE_LABELS[w] : w)
 }
 
+/**
+ * Unreported measures that share a reason, said once. The engine writes the
+ * same sentence for each measure with only its name changed ("Sharpe
+ * presupposes a return series…"), so measures whose sentences match once
+ * their own name is set aside share one row, and the name becomes "Each".
+ */
+export function reasonGroups(suppressed: [string, Metric][]): { labels: string[]; reason: string }[] {
+  const groups = new Map<string, string[]>()
+  for (const [key, m] of suppressed) {
+    const label = MEASURE_LABELS[key] ?? methodWords(key)
+    const reason = m.caveat ? plainReason(m.caveat) : methodWords(m.method)
+    const template = reason.split(label).join('\u0000')
+    groups.set(template, [...(groups.get(template) ?? []), label])
+  }
+  return [...groups].map(([template, labels]) => ({
+    labels,
+    reason: template.split('\u0000').join(labels.length > 1 ? 'Each' : labels[0]),
+  }))
+}
+
+/** Ratios of return to risk can be negative, so they carry a sign; a
+ *  drawdown is coloured but not signed; every other measure is a size. */
+const RATIOS = new Set(['sharpe', 'sortino', 'calmar', 'ulcer_performance_index', 'omega'])
+function kindFor(key: string): 'ratio' | 'drawdown' | 'magnitude' {
+  if (RATIOS.has(key)) return 'ratio'
+  if (key === 'max_drawdown' || key === 'average_drawdown') return 'drawdown'
+  return 'magnitude'
+}
+
 function unitFor(m: Metric | undefined): string | undefined {
   const u = m?.methodology?.unit
   if (!u) return undefined
@@ -188,7 +219,7 @@ function MetricTable({ keys, metrics }: { keys: string[]; metrics: Record<string
     <table className="sys-table">
       <thead>
         <tr>
-          <th scope="col">Measure</th>
+          <th scope="col" style={{ minWidth: 150 }}>Measure</th>
           <th scope="col" className="num">Value</th>
           <th scope="col">Method</th>
           <th scope="col" className="num">Obs</th>
@@ -234,6 +265,7 @@ function MetricTable({ keys, metrics }: { keys: string[]; metrics: Record<string
                     this page opens into its method and failure conditions. */}
                 <Value
                   value={m.value}
+                  kind={kindFor(key)}
                   digits={4}
                   unit={unitFor(m)}
                   measure={handbook}
@@ -250,7 +282,19 @@ function MetricTable({ keys, metrics }: { keys: string[]; metrics: Record<string
                 />
               </td>
               <td>
-                <span className="sys-meta sys-meta--strong sys-note">{methodWords(m.method)}{m.caveat ? `. ${m.caveat}` : ''}</span>
+                {/* A measure that was not reported says so here and gives its
+                    reason once, in Not reported below, rather than repeating
+                    the same paragraph on every row it applies to. */}
+                {m.value === null ? (
+                  <span className="sys-meta sys-note" title={m.caveat ? plainReason(m.caveat) : undefined}>
+                    <Status state="unavailable" label="Not reported" />{' '}
+                    <EngineText text={methodWords(m.method)} />
+                  </span>
+                ) : (
+                  <span className="sys-meta sys-meta--strong sys-note">
+                    <EngineText text={`${methodWords(m.method)}${m.caveat ? `. ${capitalised(plainReason(m.caveat))}` : ''}`} />
+                  </span>
+                )}
               </td>
               <td className="num"><Value value={m.observations} kind="count" /></td>
             </tr>
@@ -306,7 +350,7 @@ export default function RiskWorkbench() {
       <ObjectHeader
         glyph="R"
         name="Risk"
-        kind={data.model_id ? `${data.model_id} · ${data.target ?? ''}` : 'research book'}
+        kind={data.model_id ? [modelName(data.model_id), data.target ? targetName(data.target) : null].filter(Boolean).join(' · ') : 'research book'}
         state={data.risk_contributions_unavailable ? 'blocked' : 'recorded'}
         detail={data.as_of ? `As of ${data.as_of}` : undefined}
         facts={[
@@ -317,26 +361,14 @@ export default function RiskWorkbench() {
           { label: 'Sharpe', value: metrics.sharpe?.value ?? null, digits: 2, signed: true, tone: true, title: 'Excess return per unit of volatility' , kind: 'sharpe', method: 'sharpe' },
           { label: 'Measures', value: Object.keys(metrics).length, digits: 0 , kind: 'count'},
         ]}
+        actions={
+          <>
+            <Link href="/terminal/book" className="sys-btn">Book</Link>
+            <Link href="/terminal/covariance" className="sys-btn">Covariance</Link>
+            <Link href="/terminal/performance" className="sys-btn">Performance</Link>
+          </>
+        }
       />
-
-      <Strip metrics={[
-        { label: 'Max drawdown', value: metrics.max_drawdown?.value ?? null, digits: 4, tone: true, method: 'max_drawdown' , kind: 'drawdown'},
-        { label: 'Ulcer index', value: metrics.ulcer_index?.value ?? null, digits: 4, method: 'ulcer_index' , kind: 'magnitude'},
-        { label: 'Omega', value: metrics.omega?.value ?? null, digits: 3, method: 'omega' , kind: 'ratio'},
-      ]} />
-
-      <Toolbar>
-        <ToolbarGroup label="Trace">
-          <Link href="/terminal/covariance" className="sys-btn">Covariance</Link>
-          <Link href="/terminal/book" className="sys-btn">Book</Link>
-          <Link href="/terminal/performance" className="sys-btn">Path</Link>
-          <Link href="/terminal/handbook" className="sys-btn">Handbook</Link>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <span className="sys-meta">
-          {suppressed.length ? `${suppressed.length} measures suppressed` : `${Object.keys(metrics).length} measures reported`}
-        </span>
-      </Toolbar>
 
       {data.risk_contributions_unavailable ? (
         <Panel title="Risk decomposition" state="unavailable">
@@ -348,18 +380,12 @@ export default function RiskWorkbench() {
         </Panel>
       ) : null}
 
-      {data.risk?.note ? (
-        <Panel title="Note">
-          <Prose>
-            {data.risk.note}
-          </Prose>
-        </Panel>
-      ) : null}
-
       <Grid variant="wide">
         <Panel title="The tail, three ways" subtitle="Ordered by construction">
           <BarRows
             unit="loss magnitude"
+            kind="magnitude"
+            plain
             rows={[
               { label: 'VaR 95', value: metrics.var_historical_95?.value ?? null, note: 'the empirical quantile', method: 'var_historical_95' },
               { label: 'CVaR 95', value: metrics.cvar_historical_95?.value ?? null, note: 'the average beyond it', method: 'cvar_historical_95' },
@@ -377,6 +403,8 @@ export default function RiskWorkbench() {
         <Panel title="Drawdown, four ways" subtitle="Depth against path">
           <BarRows
             unit="loss magnitude"
+            kind="magnitude"
+            plain
             rows={[
               { label: 'Max DD', value: Math.abs(metrics.max_drawdown?.value ?? Number.NaN) || null, note: 'the deepest single decline', method: 'max_drawdown' },
               { label: 'Average DD', value: Math.abs(metrics.average_drawdown?.value ?? Number.NaN) || null, note: 'mean of the path, zeros included' },
@@ -393,31 +421,30 @@ export default function RiskWorkbench() {
 
         {GROUPS.map((g) => (
           <Panel key={g.title} title={g.title} flush>
-            <p style={{
-              margin: 0, padding: 'var(--d-2) var(--d-3)',
-              fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)',
-              color: 'var(--ink-muted)', borderBottom: '1px solid var(--rule)',
-            }}>{g.note}</p>
+            <p className="sys-panel-lede">{g.note}</p>
             <MetricTable keys={g.keys} metrics={metrics} />
+            {/* The engine's note on method sits under the table of tails,
+                where historical and parametric figures stand side by side. */}
+            {g.title === 'Tail' && data.risk?.note ? <p className="wl-note"><EngineText text={data.risk.note} /></p> : null}
           </Panel>
         ))}
       </Grid>
 
       {suppressed.length ? (
-        <Panel title="Not reported" subtitle={`${suppressed.length} measures`}>
-          <p style={{ margin: '0 0 var(--d-2)', fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)', maxWidth: '80ch' }}>
+        <Panel title="Not reported" subtitle={`${suppressed.length} ${suppressed.length === 1 ? 'measure' : 'measures'}`} flush>
+          <p className="sys-panel-lede">
             These were suppressed rather than computed. A measure that presupposes
             a return scale is not applied to a series in rank units, and a measure
             with too few observations reports nothing rather than a number its
             sample cannot support.
           </p>
           <table className="sys-table">
-            <thead><tr><th scope="col">Measure</th><th scope="col">Reason</th></tr></thead>
+            <thead><tr><th scope="col" style={{ minWidth: 150 }}>Measures</th><th scope="col">Reason</th></tr></thead>
             <tbody>
-              {suppressed.map(([k, m]) => (
-                <tr key={k}>
-                  <td title={k}>{MEASURE_LABELS[k] ?? methodWords(k)}</td>
-                  <td className="sys-meta sys-meta--strong">{m.caveat ? plainReason(m.caveat) : methodWords(m.method)}</td>
+              {reasonGroups(suppressed).map(({ labels, reason }) => (
+                <tr key={labels.join('|')}>
+                  <td>{labels.join(', ')}</td>
+                  <td className="sys-meta sys-meta--strong sys-note"><EngineText text={reason} /></td>
                 </tr>
               ))}
             </tbody>
