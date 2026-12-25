@@ -38,7 +38,8 @@ const dash = '—'
 function num(value: number | null | undefined, digits = 2, suffix = ''): string {
   return value === null || value === undefined || !Number.isFinite(value)
     ? dash
-    : `${value.toFixed(digits)}${suffix}`
+    // Grouped like every other figure here: 1,081.25, not 1081.25.
+    : `${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}${suffix}`
 }
 
 function pct(value: number | null | undefined, digits = 0): string {
@@ -405,23 +406,21 @@ export default function ExploreBoard({
             />
           )}
         </div>
-      </Panel>
-
-      {!loading && !error && data && data.results.length ? (
-        <Panel title="How to read this">
-          <Prose>
-            A high position is a statement about where a security sits among
-            the {data.evaluated_count} this system can currently score — not a
-            forecast, and not advice. Trending measures movement and
-            attention: a security falling hard on heavy coverage ranks highly
+        {/* How to read the ranking is a footnote to the table, not a card of
+            its own. */}
+        {!loading && !error && data && data.results.length ? (
+          <p className="wl-note">
+            A high position says where a company sits among the {data.evaluated_count} this
+            system can score now. It is not a forecast, and not advice. Trending measures
+            movement and attention, so a company falling hard on heavy coverage ranks high
             there and may carry a Sell signal at the same time.
-          </Prose>
-          <Prose>
-            Universe {data.universe_version} · scoring {data.scoring_version}
-            {data.data_as_of ? ` · prices as of ${data.data_as_of}` : ''}
-          </Prose>
-        </Panel>
-      ) : null}
+            <span className="xp__versions">
+              Universe {data.universe_version} · scoring {data.scoring_version.replace(/^scoring-/, '')}
+              {data.data_as_of ? ` · prices as of ${data.data_as_of}` : ''}
+            </span>
+          </p>
+        ) : null}
+      </Panel>
     </>
   )
 }

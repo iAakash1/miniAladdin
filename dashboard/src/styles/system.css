@@ -2763,11 +2763,15 @@ a.tape:hover .tape__sym { color: var(--ink); }
   flex-wrap: wrap;
   align-items: center;
   gap: var(--d-3);
-  padding: var(--d-3);
-  border-bottom: 1px solid var(--rule);
+  padding: var(--d-3) var(--d-4);
+  border-bottom: 1px solid var(--rule-soft);
 }
 
+/* Below the filters' rule the table's own bar gets the same 12px above it as
+   below, instead of the 4px it keeps under a panel title. */
+.xp__filters + div > .sys-dt-bar { padding-top: var(--d-3); }
 .xp__field { display: flex; align-items: center; gap: var(--d-2); }
+.xp__versions { display: block; margin-top: var(--d-1); }
 .xp__field input { width: 72px; }
 
 .xp__empty { padding: var(--d-3); }
