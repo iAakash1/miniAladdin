@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
-import { Grid, Panel, StateBlock, Strip } from '@/components/system'
+import { Panel, StateBlock, Strip, Value } from '@/components/system'
 import { StripSkeleton, Toolbar } from '@/components/system/composition'
 import SpokeLabel from '@/components/system/SpokeLabel'
 import { plainWords } from '@/components/system/state-meaning'
@@ -54,6 +54,10 @@ const TYPE_COLOR: Record<string, string> = {
 
 const RADIUS = 148
 const NODE_R = 6
+/* Names are written in full up to this many characters, and the drawing is
+   framed to hold them: about 6.3 units a character at 11.5px. */
+const NAME_ROOM = 26
+const FRAME = Math.round(RADIUS + NODE_R + 5 + NAME_ROOM * 6.3 + 8)
 
 function nodeColor(type: string): string {
   return TYPE_COLOR[type] ?? 'var(--ink-muted)'
@@ -238,7 +242,8 @@ export default function GraphExplorer() {
         </Toolbar>
       )}
 
-      <Grid variant="wide">
+      {/* The same frame as the graph workspace: the drawing at two thirds. */}
+      <div className="gw-grid">
         {/* The graph */}
         <Panel title="Graph" subtitle={slice ? entityName(slice.center.label) : undefined}>
           {slice?.status === 'partial' && (
@@ -277,7 +282,7 @@ export default function GraphExplorer() {
           ) : (
             <svg
               ref={svgRef}
-              viewBox="-300 -290 600 580"
+              viewBox={`${-FRAME} ${-FRAME} ${FRAME * 2} ${FRAME * 2}`}
               role="application"
               aria-label={`Knowledge graph centered on ${slice?.center.label}`}
               tabIndex={0}
@@ -333,7 +338,7 @@ export default function GraphExplorer() {
                       fill={nodeColor(edge.node.type)}
                       opacity={isActive ? 1 : 0.85}
                     />
-                    <SpokeLabel text={edge.node.label} degrees={degrees} gap={NODE_R + 5} strong={isActive} />
+                    <SpokeLabel text={edge.node.label} degrees={degrees} gap={NODE_R + 5} strong={isActive} room={NAME_ROOM} />
                   </g>
                 )
               })}
@@ -363,7 +368,7 @@ export default function GraphExplorer() {
               <div>
                 <p className="sys-label" style={{ margin: '0 0 4px' }}>Source</p>
                 <p className="num u-note" style={{ margin: 0 }}>
-                  {sourceName(edges[active].provider)} · confidence {edges[active].confidence}
+                  {sourceName(edges[active].provider)} · confidence <Value value={edges[active].confidence} kind="share" digits={2} />
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 'var(--d-2)', flexWrap: 'wrap' }}>
@@ -397,7 +402,7 @@ export default function GraphExplorer() {
           )}
         </Panel>
         )}
-      </Grid>
+      </div>
     </>
   )
 }
