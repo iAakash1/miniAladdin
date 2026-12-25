@@ -1425,6 +1425,8 @@ button.sys-num--live:focus-visible {
 tr:hover .sys-row-actions,
 tr:focus-within .sys-row-actions,
 tr[data-selected='true'] .sys-row-actions { opacity: 1; }
+/* With no pointer to hover, a row's actions are always there to tap. */
+@media (hover: none) { .sys-row-actions { opacity: 1; } }
 
 .sys-row-action {
   width: 18px; height: 18px;

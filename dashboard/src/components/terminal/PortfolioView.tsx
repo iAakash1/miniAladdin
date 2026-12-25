@@ -1,7 +1,7 @@
 'use client'
 
 import { Badge, Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
-import { Segmented, Toolbar, ToolbarSpacer } from '@/components/system/composition'
+import { Segmented, Toolbar } from '@/components/system/composition'
 import { plainWords } from '@/components/system/state-meaning'
 import { useMemo, useState } from 'react'
 import Skeleton from '@/components/ui/Skeleton'
@@ -170,6 +170,9 @@ export default function PortfolioView() {
   const research = useResearchHistory()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
+  // Naming a new list opens from one button, so an empty field and a greyed
+  // Create button are not the first thing on the page.
+  const [naming, setNaming] = useState(false)
   const [addSymbol, setAddSymbol] = useState('')
   const [sort, setSort] = useState<SortState>({ key: null, dir: 'desc' })
 
@@ -312,63 +315,78 @@ export default function PortfolioView() {
         { label: 'Researched', value: researched, kind: 'count' },
       ]} />
 
-      {/* Which list, and the actions on lists themselves. */}
+      {/* Which list, and naming another. The switcher appears once there is a
+          choice to make (the one list's name is its panel's title), and the
+          name field once New list asks for it. */}
+      {lists.length > 1 || naming ? (
       <Toolbar>
-        <Segmented
-          label="Watchlists"
-          value={active?.id ?? ''}
-          onChange={(id) => setActiveId(id)}
-          options={lists.map((list) => ({
-            value: list.id,
-            label: list.name,
-            title: `${list.tickers.length} ${list.tickers.length === 1 ? 'company' : 'companies'}`,
-          }))}
-        />
-        <form
-          className="sys-toolbar-group"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (newName.trim()) {
-              void createWatchlist(newName).then((created) => {
-                if (created) setActiveId(created.id)
-              })
-              setNewName('')
-            }
-          }}
-        >
-          <label htmlFor="another-list" className="visually-hidden">New watchlist name</label>
-          <input
-            id="another-list"
-            className="sys-input"
-            placeholder="New list name"
-            value={newName}
-            onChange={(event) => setNewName(event.target.value)}
+        {lists.length > 1 ? (
+          <Segmented
+            label="Watchlists"
+            value={active?.id ?? ''}
+            onChange={(id) => setActiveId(id)}
+            options={lists.map((list) => ({
+              value: list.id,
+              label: list.name,
+              title: `${list.tickers.length} ${list.tickers.length === 1 ? 'company' : 'companies'}`,
+            }))}
           />
-          <button type="submit" className="sys-btn sys-btn--ghost" disabled={!newName.trim()}>
-            Create list
-          </button>
-        </form>
-        <ToolbarSpacer />
-        {active && (
-          <ConfirmButton
-            className="sys-btn sys-btn--ghost"
-            description={`Delete the watchlist ${active.name} and all ${active.tickers.length} of its tickers`}
-            confirmLabel="Delete list?"
-            onConfirm={() => {
-              deleteWatchlist(active.id)
-              setActiveId(null)
+        ) : null}
+        {naming ? (
+          <form
+            className="sys-toolbar-group"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (newName.trim()) {
+                void createWatchlist(newName).then((created) => {
+                  if (created) setActiveId(created.id)
+                })
+                setNewName('')
+                setNaming(false)
+              }
             }}
           >
-            Delete list
-          </ConfirmButton>
-        )}
+            <label htmlFor="another-list" className="visually-hidden">New watchlist name</label>
+            <input
+              id="another-list"
+              className="sys-input"
+              placeholder="New list name"
+              value={newName}
+              // Opened by the button beside it, so the field takes the focus it was opened for.
+              autoFocus
+              onChange={(event) => setNewName(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Escape') { setNaming(false); setNewName('') } }}
+            />
+            <button type="submit" className="sys-btn" disabled={!newName.trim()}>Create</button>
+            <button type="button" className="sys-btn sys-btn--ghost" onClick={() => { setNaming(false); setNewName('') }}>Cancel</button>
+          </form>
+        ) : null}
       </Toolbar>
+      ) : null}
 
       {active && (
         <Panel
           title={active.name}
           subtitle={`${rows.length} ${rows.length === 1 ? 'company' : 'companies'}, ranked by signal then confidence`}
           flush
+          actions={
+            <>
+              <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => setNaming(true)} disabled={naming}>
+                New list
+              </button>
+              <ConfirmButton
+                className="sys-btn sys-btn--ghost sys-btn--xs"
+                description={`Delete the watchlist ${active.name} and all ${active.tickers.length} of its tickers`}
+                confirmLabel="Delete list?"
+                onConfirm={() => {
+                  deleteWatchlist(active.id)
+                  setActiveId(null)
+                }}
+              >
+                Delete list
+              </ConfirmButton>
+            </>
+          }
         >
           <form
             className="wl-bar"
@@ -438,8 +456,7 @@ export default function PortfolioView() {
                     <SortHeader col="change_1w" sort={sort} onSort={setSort} num>1W</SortHeader>
                     <th scope="col">3 months</th>
                     <SortHeader col="verdict" sort={sort} onSort={setSort}>Signal</SortHeader>
-                    <th scope="col">Previous</th>
-                    <th scope="col">Change</th>
+                    <th scope="col">Since last run</th>
                     <SortHeader col="confidence" sort={sort} onSort={setSort} num>Confidence</SortHeader>
                     <th scope="col">Risk</th>
                     <SortHeader col="analyzed" sort={sort} onSort={setSort}>Last research</SortHeader>
@@ -478,14 +495,14 @@ export default function PortfolioView() {
                           {latest ? <SignalWord signal={plainWords(latest.verdict)} /> : <span className="wl-dim">not researched</span>}
                         </td>
                         <td>
-                          {previous ? <SignalWord signal={plainWords(previous.verdict)} /> : <span className="sys-null">—</span>}
-                        </td>
-                        <td>
-                          {diff?.verdictChanged ? (
+                          {/* Against the run before it. With no earlier run there
+                              is nothing to compare, which is a dash, not "unchanged". */}
+                          {diff?.verdictChanged && previous ? (
                             <span className="wl-change">
                               <Badge tone={diff.direction === 'upgrade' ? 'pass' : 'fail'}>
                                 {diff.direction === 'upgrade' ? 'Upgrade' : 'Downgrade'}
                               </Badge>
+                              <span className="wl-dim">from {plainWords(previous.verdict).toLowerCase()}</span>
                               <Tooltip label={`Why ${ticker} changed`}>{why}</Tooltip>
                             </span>
                           ) : moved && diff ? (
@@ -493,9 +510,11 @@ export default function PortfolioView() {
                               <Badge>{`Confidence ${fmtSigned(diff.confidenceDelta, 0)}`}</Badge>
                               <Tooltip label={`Why ${ticker} changed`}>{why}</Tooltip>
                             </span>
-                          ) : latest ? (
+                          ) : diff ? (
                             <span className="wl-dim">unchanged</span>
-                          ) : null}
+                          ) : (
+                            <span className="sys-null" title={latest ? 'Only one research run on record in this browser' : 'Not researched'}>—</span>
+                          )}
                         </td>
                         <td className="num">
                           <ConfidenceBar value={latest?.confidence} />
@@ -513,6 +532,10 @@ export default function PortfolioView() {
                           )}
                         </td>
                         <td className="num">
+                          {/* Shown with the row under the pointer or in focus, as a
+                              table's row actions are, so five rows are not five
+                              "Remove" words. */}
+                          <span className="sys-row-actions">
                           <ConfirmButton
                             className="sys-btn sys-btn--ghost sys-btn--xs"
                             description={`Remove ${ticker} from ${active.name}`}
@@ -524,6 +547,7 @@ export default function PortfolioView() {
                           >
                             Remove
                           </ConfirmButton>
+                          </span>
                         </td>
                       </tr>
                     )
@@ -534,7 +558,7 @@ export default function PortfolioView() {
           )}
           <p className="wl-note">
             Signal, confidence and risk come from your latest research run: the newer of the one saved
-            to your account and the one opened in this browser. The change columns compare the last two
+            to your account and the one opened in this browser. Since last run compares the last two
             runs opened in this browser. Trends are three months of daily closes.
           </p>
         </Panel>
