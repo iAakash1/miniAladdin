@@ -26,7 +26,7 @@ import { Relations } from '@/components/system/Relations'
 import { plainWords } from '@/components/system/state-meaning'
 import { readerError } from '@/lib/failure'
 import {
-  columnDigits, columnsOf, fieldLabel, gatesOf, kindLabel, NAMED_VALUES, pickEntry, planFields, stageName,
+  columnDigits, columnsOf, eligibleText, fieldLabel, gatesOf, kindLabel, NAMED_VALUES, pickEntry, planFields, recorded, stageName,
   tidyDigits, WORD_VALUES, type Field, type RegistryEntry,
 } from '@/lib/provenance'
 import { format, formatMoment } from '@/lib/quantity'
@@ -76,6 +76,7 @@ const isRecordList = (v: unknown): v is Record<string, unknown>[] =>
 /** A short line beside a stage's name, so the chain reads without opening it. */
 function stageSummary(s: Stage): string | null {
   const ev = s.evidence
+  if (!recorded(ev)) return 'Nothing recorded'
   if (Array.isArray(ev)) return `${ev.length} ${ev.length === 1 ? 'dataset' : 'datasets'}`
   if (!isRecord(ev)) return null
   if (s.stage === 'features' && Array.isArray(ev.features)) return `${ev.features.length} features`
@@ -102,8 +103,11 @@ export default function Lineage({ label, model }: { label: string; model: string
       readResource<Chain>(`/api/ml/provenance/${encodeURIComponent(label)}/${encodeURIComponent(model)}`, 'artifact'),
       // The gates are read from the registry. If it fails the chain still
       // draws, and the gates panel says the registry could not be read.
-      readResource<{ entries?: RegistryEntry[] }>('/api/ml/registry', 'artifact')
-        .then((r) => ({ entries: r.entries ?? [], registryError: null as string | null }))
+      // A 200 can still say the registry is unavailable; that is not an empty registry.
+      readResource<{ status?: string; reason?: string; entries?: RegistryEntry[] }>('/api/ml/registry', 'artifact')
+        .then((r) => (r.status === 'available' && Array.isArray(r.entries)
+          ? { entries: r.entries, registryError: null as string | null }
+          : { entries: null, registryError: r.reason ?? 'The registry answered without entries' }))
         .catch((e: Error) => ({ entries: null, registryError: e.message })),
     ])
       .then(([chain, registry]) => { if (alive) setData({ chain, ...registry }) })
@@ -159,7 +163,7 @@ export default function Lineage({ label, model }: { label: string; model: string
             const expanded = open.has(s.stage)
             const id = `lin-evidence-${s.stage}`
             const summary = stageSummary(s)
-            const hasEvidence = s.evidence !== null && s.evidence !== undefined
+            const hasEvidence = recorded(s.evidence)
             return (
               <li key={s.stage} className="lin-row">
                 <div className="lin-spine" aria-hidden>
@@ -239,11 +243,10 @@ function Gates({ entry, registryError }: { entry: RegistryEntry | null; registry
   const gates = gatesOf(entry)
   const missed = gates.filter((g) => g.measured).length
   const unmeasured = gates.length - missed
-  const eligible = entry.eligible_for?.length ? entry.eligible_for.map((s) => plainWords(s)).join(', ') : null
   const subtitle = [
     entry.version ? `Version ${entry.version}` : null,
     entry.status ? plainWords(entry.status) : null,
-    eligible ? `eligible for ${eligible.toLowerCase()}` : null,
+    eligibleText(entry.eligible_for),
   ].filter(Boolean).join(' · ')
 
   if (!gates.length) {
@@ -274,7 +277,7 @@ function Gates({ entry, registryError }: { entry: RegistryEntry | null; registry
               <th scope="col">Result</th>
               <th scope="col" className="num">Measured</th>
               <th scope="col" className="num">Needs</th>
-              <th scope="col">Checked on</th>
+              <th scope="col">Applies to</th>
             </tr>
           </thead>
           <tbody>
@@ -287,7 +290,7 @@ function Gates({ entry, registryError }: { entry: RegistryEntry | null; registry
                 <td className="num">
                   {typeof g.value === 'boolean'
                     ? (g.value ? 'Yes' : 'No')
-                    : <Value value={g.value} kind={g.kind} tone={false} />}
+                    : <Value value={g.value} kind={g.kind} signed={g.absolute ? false : undefined} tone={false} />}
                 </td>
                 <td className="num">{g.bar ?? '—'}</td>
                 <td>{g.on}</td>
@@ -306,7 +309,7 @@ function Gates({ entry, registryError }: { entry: RegistryEntry | null; registry
       <p className="wl-note">
         {missed ? `${missed} ${missed === 1 ? 'gate was' : 'gates were'} measured and missed. ` : ''}
         {unmeasured
-          ? `${unmeasured} ${unmeasured === 1 ? 'was' : 'were'} never measured, and an unmeasured gate stays unmet: it needs a measurement, not a better model. `
+          ? `${unmeasured} ${unmeasured === 1 ? 'gate was' : 'gates were'} never measured, and an unmeasured gate stays unmet: it needs a measurement, not a better model. `
           : ''}
         Clearing every gate still is not promotion, which is a separate, deliberate step.
       </p>
@@ -397,7 +400,6 @@ function Cell({ record, field, digits }: { record: Record<string, unknown>; fiel
     if (blank(value) && blank(to)) return <span className="sys-null">—</span>
     return <><Plain value={value} field={field.key} /> – <Plain value={to} field={field.end} /></>
   }
-  if (field.key === 'index' && typeof value === 'number') return <>{value + 1}</>
   if (Array.isArray(value)) {
     if (!value.length) return <span className="sys-null">None</span>
     const long = value.some((v) => typeof v === 'string' && v.length > 80)
@@ -410,6 +412,7 @@ function Cell({ record, field, digits }: { record: Record<string, unknown>; fiel
     }
     return <>{value.map((v, i) => <span key={i}>{i ? ', ' : ''}<Plain value={v} field={field.key} /></span>)}</>
   }
+  if (isRecord(value) && !Object.keys(value).length) return <span className="sys-null">Not recorded</span>
   return <Plain value={value} field={field.key} digits={digits} />
 }
 
@@ -469,8 +472,10 @@ function Fields({ record, depth }: { record: Record<string, unknown>; depth: num
   const plan = planFields(keys)
   const simple = plan.filter((f) => {
     const v = record[f.key]
-    return f.end || isPrimitive(v) || (Array.isArray(v) && v.every(isPrimitive))
+    // An empty group reads as one row that says so, not a heading over nothing.
+    return f.end || isPrimitive(v) || (Array.isArray(v) && v.every(isPrimitive)) || (isRecord(v) && !Object.keys(v).length)
   })
+  const Heading = depth === 0 ? 'h3' : 'h4'
   const nested = plan.filter((f) => !simple.includes(f))
 
   // Pair nested records of numbers that share their keys.
@@ -515,7 +520,7 @@ function Fields({ record, depth }: { record: Record<string, unknown>; depth: num
           const places = fields.map((f) => columnDigits(Object.values(record[f.key] as Record<string, unknown>)))
           return (
             <section key={head.key} className="lin-group">
-              <h4 className="lin-group__title">{head.key === 'betas' ? 'Factor loadings' : head.label}</h4>
+              <Heading className="lin-group__title">{head.key === 'betas' ? 'Factor loadings' : head.label}</Heading>
               <table className="sys-table sys-table--compact">
                 <thead>
                   <tr>
@@ -539,7 +544,7 @@ function Fields({ record, depth }: { record: Record<string, unknown>; depth: num
         }
         return (
           <section key={head.key} className="lin-group">
-            <h4 className="lin-group__title">{head.label}</h4>
+            <Heading className="lin-group__title">{head.label}</Heading>
             <Nested value={value} depth={depth} />
           </section>
         )

@@ -109,6 +109,8 @@ export interface Gate {
   measured: boolean
   bar: string | null
   kind: Kind
+  /** The registry stores |t| for these, so the figure carries no sign. */
+  absolute: boolean
 }
 
 export function gatesOf(entry: RegistryEntry): Gate[] {
@@ -123,6 +125,7 @@ export function gatesOf(entry: RegistryEntry): Gate[] {
         measured,
         bar: GATE_BARS[id] ?? null,
         kind: GATE_KINDS[id] ?? 'ratio',
+        absolute: (GATE_BARS[id] ?? '').startsWith('|'),
       }
     })
   const all = [
@@ -132,6 +135,25 @@ export function gatesOf(entry: RegistryEntry): Gate[] {
   // A measured miss is the finding; a gate nobody measured is a gap. The miss
   // goes first so it is not buried under the gaps.
   return [...all.filter((g) => g.measured), ...all.filter((g) => !g.measured)]
+}
+
+/** What each status in eligible_for lets the next promotion step do. */
+const ELIGIBLE: Record<string, string> = {
+  validated: 'can be marked validated',
+  production_candidate: 'can be made a production candidate',
+  production: 'can be promoted to production',
+}
+
+export function eligibleText(statuses: string[] | undefined): string | null {
+  if (!statuses?.length) return null
+  return statuses.map((s) => ELIGIBLE[s] ?? `can move to ${s.replace(/_/g, ' ')}`).join(', ')
+}
+
+/** Evidence counts as recorded only when it holds something. */
+export function recorded(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0
+  if (typeof value === 'object' && value !== null) return Object.keys(value).length > 0
+  return value !== null && value !== undefined && value !== ''
 }
 
 /* ── evidence fields ────────────────────────────────────────────────────── */

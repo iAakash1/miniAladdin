@@ -3,7 +3,7 @@
 import { Badge, Panel, StateBlock, Status, Strip, Value } from '@/components/system'
 import { Segmented, Toolbar } from '@/components/system/composition'
 import { plainWords } from '@/components/system/state-meaning'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Skeleton from '@/components/ui/Skeleton'
 import { FACTOR_NAMES } from '@/lib/factorGlossary'
 import { diffSnapshots, useAllHistory } from '@/lib/history'
@@ -175,6 +175,14 @@ export default function PortfolioView() {
   // Naming a new list opens from one button, so an empty field and a greyed
   // Create button are not the first thing on the page.
   const [naming, setNaming] = useState(false)
+  // Closing the name field returns focus to the button that opened it, rather
+  // than dropping it to the page when the field unmounts.
+  const newListRef = useRef<HTMLButtonElement>(null)
+  const wasNaming = useRef(false)
+  useEffect(() => {
+    if (wasNaming.current && !naming) newListRef.current?.focus()
+    wasNaming.current = naming
+  }, [naming])
   const [addSymbol, setAddSymbol] = useState('')
   const [sort, setSort] = useState<SortState>({ key: null, dir: 'desc' })
 
@@ -214,7 +222,7 @@ export default function PortfolioView() {
         const latest = local && (!recordedView || Date.parse(local.ts) >= Date.parse(recordedView.ts))
           ? { ts: local.ts, verdict: local.verdict, confidence: local.confidence as number | null, riskLevel: local.riskLevel }
           : recordedView
-        return { ticker, quote: quotes[ticker], latest, previous, diff }
+        return { ticker, quote: quotes[ticker], latest, previous, diff, runsHere: timeline.length }
       })
       .sort((a, b) => {
         const aRank = a.latest ? VERDICT_ORDER.indexOf(a.latest.verdict) : -1
@@ -373,7 +381,7 @@ export default function PortfolioView() {
           flush
           actions={
             <>
-              <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => setNaming(true)} disabled={naming}>
+              <button ref={newListRef} type="button" className="sys-btn sys-btn--ghost sys-btn--xs" onClick={() => setNaming(true)} disabled={naming}>
                 New list
               </button>
               <ConfirmButton
@@ -466,7 +474,7 @@ export default function PortfolioView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedRows.map(({ ticker, quote, latest, previous, diff }) => {
+                  {sortedRows.map(({ ticker, quote, latest, previous, diff, runsHere }) => {
                     const moved = diff && (diff.verdictChanged || Math.abs(diff.confidenceDelta) >= 3)
                     // Why the run changed, in words: the confidence move, the
                     // composite move and the factors that moved most.
@@ -515,7 +523,10 @@ export default function PortfolioView() {
                           ) : diff ? (
                             <span className="wl-dim">unchanged</span>
                           ) : (
-                            <span className="sys-null" title={latest ? 'Only one research run on record in this browser' : 'Not researched'}>—</span>
+                            <span
+                              className="sys-null"
+                              title={!latest ? 'Not researched' : runsHere ? 'Only one research run opened in this browser' : 'No research run opened in this browser yet'}
+                            >—</span>
                           )}
                         </td>
                         <td className="num">

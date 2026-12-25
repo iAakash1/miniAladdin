@@ -105,8 +105,20 @@ export function studySummary(s: Study): string {
     const title = /[.?!]$/.test(h.title) ? h.title : `${h.title}.`
     return `${title} ${h.summary}${h.caveat ? ` Caveat: ${h.caveat.replace(/\.$/, '')}.` : ''}`
   }
-  const text = plainHead(s.reg?.void_reason ?? s.reg?.detail ?? s.reg?.objective ?? '')
-  return text.charAt(0).toUpperCase() + text.slice(1)
+  const reg = s.reg
+  // A study whose results file is missing has no finding to show.
+  if (reg?.status === 'unreadable') return 'Its results file could not be read.'
+  const finding = reg?.void_reason ?? reg?.detail
+  if (finding) {
+    const text = plainHead(finding)
+    return text.charAt(0).toUpperCase() + text.slice(1)
+  }
+  // An aim is not a result, so it is marked as one.
+  if (reg?.objective) {
+    const aim = plainHead(reg.objective)
+    return `Aim: ${aim.charAt(0).toUpperCase()}${aim.slice(1)}`
+  }
+  return ''
 }
 
 export default function ExperimentRegistry({ linked }: { linked?: string }) {
@@ -231,7 +243,7 @@ export default function ExperimentRegistry({ linked }: { linked?: string }) {
         <Panel title="Experiment" subtitle={selected}>
           <StateBlock
             state="unknown"
-            title="Nothing was recorded"
+            title={studies.find((s) => s.id === selected)?.hist ? 'No run was recorded' : 'Nothing was recorded'}
             detail={`${selected} is ${(() => { const h = studies.find((s) => s.id === selected)?.hist; return h ? runStateLabel(h.status).replace(' · ', ' and ') : 'not in the registry' })()}, so it has no dataset sources, features or folds to read.`}
           />
         </Panel>

@@ -19,6 +19,13 @@ const CASES: Array<[id: string, shown: string]> = [
   ['ft_transformer', 'FT-Transformer'],
   ['lambdamart_date_query_v2', 'LambdaMART date query v2'],
   ['linear_oof_stacker', 'Linear out-of-fold stacker'],
+  ['ols', 'OLS'],
+  ['baseline_iv_premium', 'IV premium baseline'],
+  ['baseline_zero', 'Zero baseline'],
+  ['baseline_low_volatility', 'Low volatility baseline'],
+  ['baseline_mom_252_21_xs', 'Cross-sectional momentum baseline (252/21 sessions)'],
+  ['baseline_reversal_5_xs', 'Cross-sectional reversal baseline (5 sessions)'],
+  ['baseline_vol_63_xs', 'Cross-sectional volatility baseline (63 sessions)'],
 ]
 
 test('model ids read as model names', () => {

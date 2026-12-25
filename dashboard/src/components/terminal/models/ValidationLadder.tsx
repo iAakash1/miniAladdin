@@ -19,6 +19,7 @@ import { TableSkeleton } from '@/components/system/composition'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
 import { researchLabel } from '@/lib/researchLabels'
+import { modelName } from '@/lib/text'
 
 interface Entry {
   key: string
@@ -120,14 +121,7 @@ export default function ValidationLadder() {
                       <div className="sys-label" style={{ marginBottom: 'var(--d-1)' }}>
                         Eligible but not there
                       </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--d-1) var(--d-3)' }}>
-                        {rung.eligible.slice(0, 12).map((e) => (
-                          <span key={e.key} className="sys-meta sys-meta--strong sys-mono" title={`${e.model_id} · ${e.label}`}>
-                            {e.model_id.length > 22 ? `${e.model_id.slice(0, 21)}…` : e.model_id}
-                          </span>
-                        ))}
-                        {rung.eligible.length > 12 ? <span className="sys-meta">+{rung.eligible.length - 12} more</span> : null}
-                      </div>
+                      <EligibleModels ids={rung.eligible.map((e) => e.model_id)} versions={rung.eligible.length} />
                     </div>
                   ) : null}
                 </div>
@@ -151,5 +145,18 @@ export default function ValidationLadder() {
         </p>
       </Panel>
     </>
+  )
+}
+
+/** The models behind a rung's eligible versions, each named once. */
+function EligibleModels({ ids, versions }: { ids: string[]; versions: number }) {
+  const models = [...new Set(ids)]
+  const named = models.slice(0, 8).map(modelName)
+  const rest = models.length - named.length
+  return (
+    <p className="sys-caption" style={{ marginTop: 0 }}>
+      {models.length} {models.length === 1 ? 'model' : 'models'} across {versions} registered {versions === 1 ? 'version' : 'versions'}:{' '}
+      {named.join(', ')}{rest > 0 ? `, and ${rest} more` : ''}.
+    </p>
   )
 }

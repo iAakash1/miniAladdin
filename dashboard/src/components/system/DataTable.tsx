@@ -93,6 +93,7 @@ export function DataTable<T>({
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [openedFor, setOpenedFor] = useState<string | undefined>(undefined)
+  const [seenKey, setSeenKey] = useState<string | undefined>(selectedKey)
   const cursor = useChartCursor()
   const [sort, setSort] = useState<{ key: string; direction: Direction } | null>(initialSort ?? null)
   const [hidden, setHidden] = useState<Set<string>>(
@@ -137,7 +138,12 @@ export function DataTable<T>({
   // A row selected past the cap opens the table, and it stays open. Deriving
   // the cap from the selection instead collapsed the table under the pointer
   // as soon as a row near the top was clicked next. It opens once per
-  // selection, so "Show the first" still closes it.
+  // selection, so "Show the first" still closes it. A new selection forgets
+  // the last one, so coming back to a row past the cap opens the table again.
+  if (seenKey !== selectedKey) {
+    setSeenKey(selectedKey)
+    setOpenedFor(undefined)
+  }
   if (capped && selectedIndex >= limit && !expanded && openedFor !== selectedKey) {
     setOpenedFor(selectedKey)
     setExpanded(true)

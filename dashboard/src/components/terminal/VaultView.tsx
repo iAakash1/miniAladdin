@@ -293,17 +293,19 @@ function HistoryBrowser({ onOpen }: { onOpen: (mode: Mode) => void }) {
       </Toolbar>
 
       {failed ? (
-        <StateBlock
-          state="unavailable"
-          title="Your research log could not be loaded"
-          detail="Nothing is lost: your runs are saved on the server. Try again in a moment."
-        >
-          <div>
-            <button type="button" className="sys-btn" onClick={() => setReloadKey((k) => k + 1)}>
-              Try again
-            </button>
-          </div>
-        </StateBlock>
+        <Panel title="Analyses" state="unavailable">
+          <StateBlock
+            state="unavailable"
+            title="Your research log could not be loaded"
+            detail="Nothing is lost: your runs are saved on the server. Try again in a moment."
+          >
+            <div>
+              <button type="button" className="sys-btn" onClick={() => setReloadKey((k) => k + 1)}>
+                Try again
+              </button>
+            </div>
+          </StateBlock>
+        </Panel>
       ) : page === null ? (
         <Panel title="Analyses">
           <TableSkeleton rows={3} columns={6} />
@@ -537,17 +539,19 @@ function SavedBrowser({ onOpen }: { onOpen: (mode: Mode) => void }) {
 
   if (failed) {
     return (
-      <StateBlock
-        state="unavailable"
-        title="Saved reports could not be loaded"
-        detail="Your bookmarks are safe on the server. Try again in a moment."
-      >
-        <div>
-          <button type="button" className="sys-btn" onClick={() => setReloadKey((k) => k + 1)}>
-            Try again
-          </button>
-        </div>
-      </StateBlock>
+      <Panel title="Saved reports" state="unavailable">
+        <StateBlock
+          state="unavailable"
+          title="Saved reports could not be loaded"
+          detail="Your bookmarks are safe on the server. Try again in a moment."
+        >
+          <div>
+            <button type="button" className="sys-btn" onClick={() => setReloadKey((k) => k + 1)}>
+              Try again
+            </button>
+          </div>
+        </StateBlock>
+      </Panel>
     )
   }
   if (saved === null) {
@@ -720,20 +724,24 @@ function DetailView({ id, onBack }: { id: string; onBack: () => void }) {
       </Toolbar>
 
       {failed && (
-        <StateBlock
-          state="unavailable"
-          title="This analysis could not be opened"
-          detail="It may have been deleted, or the server did not answer. Try again in a moment."
-        >
-          <div>
-            <button type="button" className="sys-btn" onClick={onBack}>
-              Back to Research log
-            </button>
-          </div>
-        </StateBlock>
+        <Panel title="Analysis" state="unavailable">
+          <StateBlock
+            state="unavailable"
+            title="This analysis could not be opened"
+            detail="It may have been deleted, or the server did not answer. Try again in a moment."
+          >
+            <div>
+              <button type="button" className="sys-btn" onClick={onBack}>
+                Back to Research log
+              </button>
+            </div>
+          </StateBlock>
+        </Panel>
       )}
       {!failed && analysis === null && (
-        <StateBlock state="waking" title="Opening the saved report" />
+        <Panel title="Analysis" state="waking">
+          <StateBlock state="waking" title="Opening the saved report" />
+        </Panel>
       )}
       {analysis !== null && (
         <>
@@ -802,19 +810,25 @@ function CompareView({ a, b, onBack }: { a: string; b: string; onBack: () => voi
       </Toolbar>
 
       {failed && (
-        <StateBlock
-          state="unavailable"
-          title="These runs could not be compared"
-          detail="One of them may have been deleted, or the server did not answer. Try again in a moment."
-        >
-          <div>
-            <button type="button" className="sys-btn" onClick={onBack}>
-              Back to Research log
-            </button>
-          </div>
-        </StateBlock>
+        <Panel title="Run comparison" state="unavailable">
+          <StateBlock
+            state="unavailable"
+            title="These runs could not be compared"
+            detail="One of them may have been deleted, or the server did not answer. Try again in a moment."
+          >
+            <div>
+              <button type="button" className="sys-btn" onClick={onBack}>
+                Back to Research log
+              </button>
+            </div>
+          </StateBlock>
+        </Panel>
       )}
-      {!failed && result === null && <StateBlock state="waking" title="Comparing the two runs" />}
+      {!failed && result === null && (
+        <Panel title="Run comparison" state="waking">
+          <StateBlock state="waking" title="Comparing the two runs" />
+        </Panel>
+      )}
 
       {result !== null && (
         <>

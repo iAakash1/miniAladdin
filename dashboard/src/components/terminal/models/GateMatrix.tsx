@@ -11,7 +11,7 @@
  */
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
 import { Panel, Prose, StateBlock, Strip } from '@/components/system'
@@ -20,10 +20,12 @@ import { Segmented, StripSkeleton, TableSkeleton } from '@/components/system/com
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
 import { researchLabel } from '@/lib/researchLabels'
+import { modelName, targetName } from '@/lib/text'
 
 interface Entry {
   key: string
   model_id: string
+  version?: string
   label: string
   status: string
   thresholds_not_met?: Record<string, unknown>
@@ -59,6 +61,13 @@ export default function GateMatrix() {
   }, [])
 
   const entries = useMemo(() => registry?.entries ?? [], [registry])
+  // The matrix reads one target at a time: the same model fitted for two
+  // targets is two rows, and without the heading they look like a repeat.
+  const byTarget = useMemo(() => {
+    const groups = new Map<string, Entry[]>()
+    for (const e of entries) groups.set(e.label, [...(groups.get(e.label) ?? []), e])
+    return [...groups.entries()]
+  }, [entries])
 
   const gates = useMemo(() => {
     const seen = new Set<string>()
@@ -127,7 +136,7 @@ export default function GateMatrix() {
       {/* The program's counts lead the page; the gates nothing has cleared
           come straight after, because they are the answer the page exists for. */}
       <Strip metrics={[
-        { label: 'Registered models', value: entries.length, digits: 0, kind: 'count' },
+        { label: 'Registered versions', value: entries.length, digits: 0, kind: 'count', title: 'Each model fitted for each target, every version kept' },
         { label: 'Gates', value: gates.length, digits: 0, kind: 'count' },
         { label: 'Cleared by none', value: universal.length, digits: 0, kind: 'count' },
         { label: 'Eligible for a next step', value: eligible, digits: 0, kind: 'count' },
@@ -174,7 +183,7 @@ export default function GateMatrix() {
 
       <Panel
         title="Matrix"
-        subtitle={`${entries.length} models × ${gates.length} gates`}
+        subtitle={`${entries.length} registered versions × ${gates.length} gates`}
         flush
         actions={
           <>
@@ -188,7 +197,7 @@ export default function GateMatrix() {
           <table className="sys-table sys-table--compact">
             <thead>
               <tr>
-                <th scope="col" style={{ position: 'sticky', left: 0, zIndex: 3, background: 'var(--p-sunken)', minWidth: 190 }}>Model</th>
+                <th scope="col" style={{ position: 'sticky', left: 0, zIndex: 3, background: 'var(--p-sunken)', minWidth: 240 }}>Model</th>
                 {gates.map((g) => (
                   <th scope="col" key={g} className="num" style={{ minWidth: 84, whiteSpace: 'normal' }} title={g}>
                     {researchLabel(g)}
@@ -197,15 +206,24 @@ export default function GateMatrix() {
               </tr>
             </thead>
             <tbody>
-              {entries.map((e) => (
+              {byTarget.map(([label, list]) => (
+                <Fragment key={label}>
+                  <tr className="gm-group">
+                    <th scope="rowgroup" colSpan={gates.length + 1}>
+                      <span>{targetName(label)}</span>
+                      <span className="sys-meta">{list.length} {list.length === 1 ? 'version' : 'versions'}</span>
+                    </th>
+                  </tr>
+                  {list.map((e) => (
                 <tr key={e.key}>
-                  <td style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--p-panel)', fontFamily: 'var(--font-mono)' }} title={e.key}>
-                    {e.model_id.length > 24 ? `${e.model_id.slice(0, 23)}…` : e.model_id}
+                  <td style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--p-panel)', whiteSpace: 'nowrap' }} title={e.key}>
+                    {modelName(e.model_id)}
+                    {e.version ? <span className="sys-meta"> v{e.version}</span> : null}
                   </td>
                   {gates.map((g) => {
                     const c = cellFor(e, g, scope)
                     return (
-                      <td key={g} className="num" title={`${e.model_id} · ${researchLabel(g)}: ${c === 'met' ? 'met' : c === 'unrecorded' ? 'never measured' : 'failed on a recorded value'}`}>
+                      <td key={g} className="num" title={`${modelName(e.model_id)} · ${researchLabel(g)}: ${c === 'met' ? 'met' : c === 'unrecorded' ? 'never measured' : 'failed on a recorded value'}`}>
                         {c === 'met'
                           ? <span className="sys-pos">✓</span>
                           : c === 'failed'
@@ -215,6 +233,8 @@ export default function GateMatrix() {
                     )
                   })}
                 </tr>
+                  ))}
+                </Fragment>
               ))}
             </tbody>
           </table>

@@ -184,10 +184,26 @@ const MODEL_WHOLE: Record<string, string> = { ft_transformer: 'FT-Transformer' }
 const MODEL_WORDS: Record<string, string> = {
   xgboost: 'XGBoost', lightgbm: 'LightGBM', catboost: 'CatBoost', lambdamart: 'LambdaMART',
   pca: 'PCA', pls: 'PLS', sgd: 'SGD', mlp: 'MLP', huber: 'Huber', hist: 'histogram', oof: 'out-of-fold',
+  ols: 'OLS', iv: 'IV', mom: 'momentum', vol: 'volatility',
+}
+
+/**
+ * A rule baseline reads as what it ranks by: baseline_iv_premium is the "IV
+ * premium baseline", and baseline_mom_252_21_xs the "Cross-sectional momentum
+ * baseline (252/21 sessions)", its lookbacks kept so two of them stay apart.
+ */
+function baselineName(rest: string): string {
+  const parts = rest.split('_').filter(Boolean)
+  const across = parts[parts.length - 1] === 'xs'
+  const words = parts.filter((p) => p !== 'xs' && !/^\d+$/.test(p)).map((p) => MODEL_WORDS[p] ?? p)
+  const spans = parts.filter((p) => /^\d+$/.test(p))
+  const text = `${across ? 'cross-sectional ' : ''}${words.join(' ')} baseline${spans.length ? ` (${spans.join('/')} sessions)` : ''}`
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export function modelName(id: string): string {
   if (MODEL_WHOLE[id]) return MODEL_WHOLE[id]
+  if (id.startsWith('baseline_') && id.length > 9) return baselineName(id.slice(9))
   const text = id.split('_').filter(Boolean).map((word) => MODEL_WORDS[word] ?? word).join(' ')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }

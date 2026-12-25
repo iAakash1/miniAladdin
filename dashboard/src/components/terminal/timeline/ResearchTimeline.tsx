@@ -77,10 +77,13 @@ function Records({ events, target }: { events: Event[]; target?: string }) {
           <Link href={objectHref({ kind: e.kind, id: e.id, label: e.label })} className="tl-name">{e.label}</Link>
         </Fragment>
       ))}
-      {events.length > shown.length ? (
+      {/* The button stays where it was, so the focus it holds is not lost. */}
+      {events.length > 6 ? (
         <>
           {' '}
-          <button type="button" className="tl-more" onClick={() => setAll(true)}>and {events.length - shown.length} more</button>
+          <button type="button" className="tl-more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+            {all ? 'show fewer' : `and ${events.length - 6} more`}
+          </button>
         </>
       ) : null}
     </p>
