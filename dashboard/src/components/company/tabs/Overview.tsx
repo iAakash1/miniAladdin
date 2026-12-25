@@ -81,7 +81,7 @@ function Macro({ a }: { a: Analysis }) {
   return (
     <Card title="Macro context" sub={m.source ? `${sourceName(m.source)}${m.stale ? ' · stale' : ''}` : undefined} more={{ href: companyHref(a.ticker, 'macro'), label: 'Macro' }}>
       <dl className="cw-kv cw-kv--tight">
-        <div><dt>Regime</dt><dd>{m.status === 'UNAVAILABLE' ? <span className="sys-null">unavailable</span> : m.status.toLowerCase()}</dd></div>
+        <div><dt>Regime</dt><dd>{m.status === 'UNAVAILABLE' ? <span className="sys-null">Unavailable</span> : m.status.charAt(0) + m.status.slice(1).toLowerCase()}</dd></div>
         <div><dt>Risk multiplier</dt><dd className="sys-num">{m.srm === null ? '—' : m.srm.toFixed(2)}</dd></div>
         <div><dt>10y–2y spread</dt><dd className="sys-num">{m.yieldSpread === null ? '—' : `${m.yieldSpread.toFixed(2)}%`}</dd></div>
         <div><dt>CPI (YoY)</dt><dd className="sys-num">{m.cpi === null ? '—' : `${m.cpi.toFixed(2)}%`}</dd></div>

@@ -5,6 +5,7 @@ import MetricExplainer from './MetricExplainer'
 import { TECHNICAL_GLOSSARY } from '@/lib/technicalGlossary'
 import { fmtPrice } from '@/lib/format'
 import type { TechnicalIntelligence as TechBlock, TechRegime, TechTone } from '@/lib/types'
+import { plainWords } from '@/components/system/state-meaning'
 
 const TONE_BADGE: Record<TechTone, Tone> = {
   pos: 'pass',
@@ -80,7 +81,7 @@ export default function TechnicalIntelligence({ block }: { block: TechBlock | nu
                   <td className="ti-name" title={entry?.short}>{row.label}</td>
                   <td className="num">{row.value}</td>
                   <td className="ti-detail" title={row.detail}>{row.detail}</td>
-                  <td className={TONE_CLASS[row.tone]}>{row.state}</td>
+                  <td className={TONE_CLASS[row.tone]}>{plainWords(row.state)}</td>
                 </tr>
               )
             })}

@@ -11,6 +11,7 @@ import DataQuality from '@/components/terminal/security/DataQuality'
 import ModelValidation from '@/components/terminal/security/ModelValidation'
 import { Badge, Grid, Panel, Status, type Tone } from '@/components/system'
 import { Segmented } from '@/components/system/composition'
+import { plainWords } from '@/components/system/state-meaning'
 import { inputNote, sanitizeError } from '@/lib/providerHealth'
 import { outcomeLabel } from '@/lib/providerRegistry'
 import { quantFetch } from '@/lib/quantApi'
@@ -240,9 +241,12 @@ function Ledger({ a }: { a: Analysis }) {
                   <tr key={e.id}>
                     <td className="num">{n ?? <span className="ev-dim">·</span>}</td>
                     <td className="ev-mono">{e.id}</td>
-                    <td className="ev-dim">{sourceLabel(e.source)}</td>
-                    <td className="num ev-value" title={String(e.value)}>{String(e.value ?? '—')}{e.unit ? ` ${e.unit}` : ''}</td>
-                    <td className="ev-dim ev-mono">{e.observed_at ? e.observed_at.slice(0, 10) : e.freshness ?? '—'}</td>
+                    <td className="ev-dim ev-src">{sourceLabel(e.source)}</td>
+                    <td className="num ev-value" title={String(e.value)}>{typeof e.value === 'boolean' ? (e.value ? 'Yes' : 'No') : typeof e.value === 'string' && /^[A-Z_]+$/.test(e.value) ? plainWords(e.value) : String(e.value ?? '—')}{e.unit ? ` ${e.unit}` : ''}</td>
+                    {/* A date in figures; a value the engine computed in this run says so in words. */}
+                    <td className={e.observed_at ? 'ev-dim ev-mono' : 'ev-dim ev-src'}>
+                      {e.observed_at ? e.observed_at.slice(0, 10) : e.freshness === 'current_request' ? 'This run' : e.freshness ? plainWords(e.freshness) : '—'}
+                    </td>
                     <td><StateTag value={e.validation} /></td>
                     <td><StateTag value={e.reconciliation} /></td>
                   </tr>

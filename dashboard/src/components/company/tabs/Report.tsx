@@ -13,6 +13,7 @@ import { Diverging } from '../Panels'
 import { FAMILY_LABEL, FAMILY_ORDER, familyScore, providerSet } from '../derive'
 import { usePriceSeries } from '../useCompany'
 import { Panel } from '@/components/system'
+import { plainWords } from '@/components/system/state-meaning'
 import { useEntitlement } from '@/components/system/Entitlement'
 import Timeline from '@/components/visual/Timeline'
 import { READING_GAP, currentSectionId, pinnedSection, scrollToSection, stickyInset, workspaceRoot } from '@/lib/section-nav'
@@ -400,7 +401,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
             </ul>
             <Table
               head={['Indicator', 'Reading', 'Detail', 'State']}
-              rows={a.technicalIntelligence.indicators.map((i) => [i.label, <span key="v" className="sys-num">{i.value}</span>, i.detail, i.state])}
+              rows={a.technicalIntelligence.indicators.map((i) => [i.label, <span key="v" className="sys-num">{i.value}</span>, i.detail, plainWords(i.state)])}
             />
             {gen && ai?.technicalReasoning ? <Written><p className="rp-prose">{ai.technicalReasoning}<Cites ids={one('technical_reasoning')} index={index} symbol={a.ticker} /></p></Written> : null}
           </Section>
@@ -519,7 +520,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
                 {index.items.map(({ n, id, item }) => (
                   <li key={id} value={n}>
                     {depth !== 'beginner' ? <code>{id}</code> : null}
-                    {item ? <>{depth !== 'beginner' ? ' — ' : ''}{sourceLabel(item.source)} · <span className="sys-num">{String(item.value)}</span>{item.unit ? ` ${item.unit}` : ''}{item.validation ? ` · ${item.validation.toLowerCase()}` : ''}</> : ' — not in the evidence envelope'}
+                    {item ? <>{depth !== 'beginner' ? ' — ' : ''}{sourceLabel(item.source)} · <span className="sys-num">{typeof item.value === 'string' && /^[A-Z_]+$/.test(item.value) ? plainWords(item.value) : String(item.value)}</span>{item.unit ? ` ${item.unit}` : ''}{item.validation ? ` · ${item.validation.toLowerCase()}` : ''}</> : ' — not in the evidence envelope'}
                   </li>
                 ))}
               </ol>

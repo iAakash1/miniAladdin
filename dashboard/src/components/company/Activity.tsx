@@ -61,6 +61,8 @@ export function newsItem(h: Headline, { linked = false, thumbs = true }: { linke
   }
 }
 
+const NO_CHANGE = 'no material change from the previous run'
+
 function runDetail(run: AnalysisSnapshot, older: AnalysisSnapshot | undefined): string {
   if (!older) return 'first run recorded in this browser'
   const d = diffSnapshots(older, run)
@@ -72,20 +74,38 @@ function runDetail(run: AnalysisSnapshot, older: AnalysisSnapshot | undefined): 
     parts.push(`${factorName(top.name)} ${top.delta > 0 ? 'strengthened' : 'weakened'} ${fmtSigned(top.delta, 3)}`)
   }
   for (const r of d.regimesEntered) parts.push(`entered ${r.replace(/_/g, ' ')}`)
-  return parts.length ? parts.join(' · ') : 'no material change from the previous run'
+  return parts.length ? parts.join(' · ') : NO_CHANGE
 }
 
-function runItems(runs: AnalysisSnapshot[]): TimelineItem[] {
-  // Stored oldest first.
-  return runs.map((run, i) => ({
-    id: `r-${run.ts}`,
-    date: run.ts,
-    kind: 'research' as const,
-    tag: 'RUN',
-    title: `${run.verdict} · confidence ${run.confidence}${run.riskLevel ? ` · ${run.riskLevel.toLowerCase()} risk` : ''}`,
-    detail: runDetail(run, runs[i - 1]),
-    tone: /buy/i.test(run.verdict) ? 'pos' as const : /sell/i.test(run.verdict) ? 'neg' as const : 'muted' as const,
-  }))
+/**
+ * This browser's runs, oldest first in storage. Runs in a row that changed
+ * nothing are one line, dated at the latest of them: six identical lines say
+ * less than "6 runs in a row, no material change".
+ */
+export function runItems(runs: AnalysisSnapshot[]): TimelineItem[] {
+  const items: TimelineItem[] = []
+  let quietRun = 0
+  runs.forEach((run, i) => {
+    const detail = runDetail(run, runs[i - 1])
+    const item: TimelineItem = {
+      id: `r-${run.ts}`,
+      date: run.ts,
+      kind: 'research',
+      tag: 'Run',
+      title: `${run.verdict} · confidence ${run.confidence}${run.riskLevel ? ` · ${run.riskLevel.toLowerCase()} risk` : ''}`,
+      detail,
+      tone: /buy/i.test(run.verdict) ? 'pos' : /sell/i.test(run.verdict) ? 'neg' : 'muted',
+    }
+    const last = items[items.length - 1]
+    if (detail === NO_CHANGE && quietRun > 0 && last?.title === item.title) {
+      quietRun += 1
+      items[items.length - 1] = { ...item, id: last.id, detail: `${quietRun} runs in a row, no material change` }
+      return
+    }
+    quietRun = detail === NO_CHANGE ? 1 : 0
+    items.push(item)
+  })
+  return items
 }
 
 export function activityItems(a: Analysis, runs: AnalysisSnapshot[], linked = false): TimelineItem[] {

@@ -32,7 +32,8 @@ const TONE: Record<EvidenceState, 'pos' | 'info' | 'warn' | 'neg' | 'muted'> = {
 }
 
 function State({ value }: { value: EvidenceState }) {
-  return <span className="ev-tag" data-tone={TONE[value]}>{value.replace(/_/g, ' ').toLowerCase()}</span>
+  const words = value.replace(/_/g, ' ').toLowerCase()
+  return <span className="ev-tag" data-tone={TONE[value]}>{words.charAt(0).toUpperCase() + words.slice(1)}</span>
 }
 
 /**
