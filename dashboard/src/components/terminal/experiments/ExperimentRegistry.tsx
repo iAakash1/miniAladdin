@@ -27,6 +27,7 @@ import { readResource } from '@/lib/resource'
 import { formatMoment } from '@/lib/quantity'
 import { plainHead } from '@/lib/researchLabels'
 import { runStateLabel, type HistoryPayload, type HistoryRow } from './ResearchHistory'
+import EngineText from '@/components/system/EngineText'
 
 export interface Row {
   experiment_id: string
@@ -167,7 +168,7 @@ export default function ExperimentRegistry({ linked }: { linked?: string }) {
     {
       key: 'summary', header: 'What it found', text: studySummary,
       // Shown whole: a finding cut before its caveat reads better than it was.
-      render: (r) => { const t = studySummary(r); return t ? <span className="sys-meta sys-note">{t}</span> : <span className="sys-null">—</span> },
+      render: (r) => { const t = studySummary(r); return t ? <span className="sys-meta sys-note"><EngineText text={t} /></span> : <span className="sys-null">—</span> },
     },
     {
       key: 'holdout', header: 'Holdout', width: '10%', sort: (r) => studyHoldout(r) ?? '', text: (r) => studyHoldout(r) ?? '',

@@ -117,7 +117,7 @@ export default function ResearchContext({ experiment = 'EXP-006' }: { experiment
 
       <Panel
         title="Universe"
-        subtitle={universe?.name}
+        subtitle={universe?.name ? plainWords(universe.name) : undefined}
         state={universe?.point_in_time === undefined ? 'unavailable' : universe.point_in_time ? 'recorded' : 'blocked'}
       >
         <table className="sys-table">

@@ -21,7 +21,8 @@ import { yesNo } from '@/lib/format'
 import { recordVisit } from '@/lib/research/history'
 import { ObjectHeader, TableSkeleton } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
-import { formatTimestamp } from '@/lib/quantity'
+import { formatMoment } from '@/lib/quantity'
+import { targetName } from '@/lib/text'
 
 interface Detail {
   experiment_id?: string
@@ -51,6 +52,9 @@ interface Row {
   b: string
   change: Change
   note?: string
+  /** The values are identifiers (features, datasets, commits), set in the
+   *  code face so they read as names. */
+  code?: boolean
 }
 
 const CHANGE_STATE: Record<Change, 'recorded' | 'experimental' | 'candidate' | 'unavailable' | 'blocked'> = {
@@ -139,32 +143,32 @@ export default function ExperimentDiff() {
     return [
       compareValues('Experiment', 'Identity', a.experiment_id, b.experiment_id),
       compareValues('Void', 'Identity', yesNo(a.void ?? false), yesNo(b.void ?? false)),
-      compareValues('Generated', 'Identity', a.generated_at && formatTimestamp(a.generated_at), b.generated_at && formatTimestamp(b.generated_at)),
-      compareValues('Commit', 'Identity', a.git_commit?.slice(0, 10), b.git_commit?.slice(0, 10)),
-      compareValues('Fingerprint', 'Identity', a.fingerprint?.slice(0, 14), b.fingerprint?.slice(0, 14)),
+      compareValues('Generated', 'Identity', a.generated_at && formatMoment(a.generated_at), b.generated_at && formatMoment(b.generated_at)),
+      { ...compareValues('Commit', 'Identity', a.git_commit?.slice(0, 10), b.git_commit?.slice(0, 10)), code: true },
+      { ...compareValues('Fingerprint', 'Identity', a.fingerprint?.slice(0, 14), b.fingerprint?.slice(0, 14)), code: true },
 
-      compareValues('Primary target', 'Design', a.primary_target, b.primary_target),
+      compareValues('Primary target', 'Design', a.primary_target && targetName(a.primary_target), b.primary_target && targetName(b.primary_target)),
       compareValues('Features used', 'Design', a.features_used?.length, b.features_used?.length),
       {
         label: 'Features added', group: 'Design',
         a: '—', b: featureAdds.length ? featureAdds.join(', ') : '—',
-        change: featureAdds.length ? 'added' : 'same',
+        change: featureAdds.length ? 'added' : 'same', code: featureAdds.length > 0,
       },
       {
         label: 'Features removed', group: 'Design',
         a: featureDrops.length ? featureDrops.join(', ') : '—', b: '—',
-        change: featureDrops.length ? 'removed' : 'same',
+        change: featureDrops.length ? 'removed' : 'same', code: featureDrops.length > 0,
       },
       compareValues('Dataset sources', 'Design', sourcesA.size, sourcesB.size),
       {
         label: 'Sources added', group: 'Design',
         a: '—', b: sourceAdds.length ? sourceAdds.join(', ') : '—',
-        change: sourceAdds.length ? 'added' : 'same',
+        change: sourceAdds.length ? 'added' : 'same', code: sourceAdds.length > 0,
       },
       {
         label: 'Sources removed', group: 'Design',
         a: sourceDrops.length ? sourceDrops.join(', ') : '—', b: '—',
-        change: sourceDrops.length ? 'removed' : 'same',
+        change: sourceDrops.length ? 'removed' : 'same', code: sourceDrops.length > 0,
       },
 
       compareValues('Models evaluated', 'Scale', a.leaderboard?.length, b.leaderboard?.length),
@@ -258,8 +262,8 @@ export default function ExperimentDiff() {
                     {rows.filter((r) => r.group === group).map((r) => (
                       <tr key={r.label}>
                         <td title={r.note}>{r.label}</td>
-                        <td className="num" style={{ textAlign: 'left', whiteSpace: 'normal' }}>{r.a}</td>
-                        <td className="num" style={{ textAlign: 'left', whiteSpace: 'normal' }}>{r.b}</td>
+                        <td className={r.code ? 'sys-mono xd-code' : 'num'} style={{ textAlign: 'left', whiteSpace: 'normal' }}>{r.code && r.a === '—' ? <span className="sys-null">—</span> : r.a}</td>
+                        <td className={r.code ? 'sys-mono xd-code' : 'num'} style={{ textAlign: 'left', whiteSpace: 'normal' }}>{r.code && r.b === '—' ? <span className="sys-null">—</span> : r.b}</td>
                         <td><Status state={CHANGE_STATE[r.change]} label={CHANGE_LABEL[r.change]} /></td>
                       </tr>
                     ))}

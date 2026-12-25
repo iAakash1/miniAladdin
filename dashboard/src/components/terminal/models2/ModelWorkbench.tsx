@@ -164,7 +164,7 @@ export default function ModelWorkbench() {
                 <tbody>
                   <tr><td>Deflated Sharpe probability</td><td className="num"><Value value={n(row.deflated_sharpe_probability)} digits={4} /></td></tr>
                   <tr><td>Alpha significant</td><td className="num">{yesNo(row.alpha_significant)}</td></tr>
-                  <tr><td>Experiments on this label</td><td className="num"><Value value={n(row.experiments)} kind="count" /></td></tr>
+                  <tr><td>Experiments on this target</td><td className="num"><Value value={n(row.experiments)} kind="count" /></td></tr>
                 </tbody>
               </table>
             </Section>

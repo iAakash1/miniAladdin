@@ -26,6 +26,7 @@ import { Panel, Prose, Section, StateBlock, Status, Strip, Value, type ResearchS
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 
 import { useChartCursor } from '@/components/system/ChartCursor'
+import EngineText from '@/components/system/EngineText'
 
 interface Control {
   control: string
@@ -291,7 +292,7 @@ export default function ExperimentEvidence({
             </Section>
             <Section title="What it measures">
               <Prose>
-                {pbo.interpretation}
+                <EngineText text={pbo.interpretation ?? ''} />
               </Prose>
               <Prose size="tight">
                 This is the one measurement the leaderboard cannot make. A ranking

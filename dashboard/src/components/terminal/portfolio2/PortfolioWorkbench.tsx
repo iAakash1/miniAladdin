@@ -121,7 +121,7 @@ export default function PortfolioWorkbench() {
           requires={data.required_artifact ? [data.required_artifact] : undefined}
         >
           {data.remedy ? <Prose size="tight">{data.remedy}</Prose> : null}
-          {data.reason ? <p className="sys-meta">Reason: {data.reason}</p> : null}
+          {data.reason ? <p className="sys-meta">Reason: <EngineText text={data.reason} /></p> : null}
         </StateBlock>
       </Panel>
     )

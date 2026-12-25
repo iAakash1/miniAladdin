@@ -31,6 +31,7 @@ import Inspector from '@/components/system/Inspector'
 import type { ResearchObject } from '@/lib/research/objects'
 import { readResource } from '@/lib/resource'
 import { researchLabel } from '@/lib/researchLabels'
+import { targetName } from '@/lib/text'
 
 interface LeaderboardRow {
   key: string
@@ -159,7 +160,7 @@ export default function EvidenceChain({ linked }: { linked?: string }) {
 
   const columns: DataColumn<LeaderboardRow>[] = useMemo(() => [
     { key: 'model', header: 'Model', width: '26%', sort: (r) => r.model_id, text: (r) => r.model_id, render: (r) => <span className="sys-mono">{r.model_id}</span> },
-    { key: 'label', header: 'Label', width: '14%', sort: (r) => r.label, text: (r) => r.label, render: (r) => <span className="sys-meta sys-meta--strong">{r.label}</span> },
+    { key: 'label', header: 'Target', width: '14%', sort: (r) => r.label, text: (r) => `${targetName(r.label)} ${r.label}`, render: (r) => <span className="sys-meta sys-meta--strong" title={r.label}>{targetName(r.label)}</span> },
     { key: 'status', header: 'Status', width: '14%', sort: (r) => r.status, text: (r) => r.status, render: (r) => <Status state={statusState(r.status)} label={r.status} /> },
     { key: 'ic', header: 'Mean IC', unit: 'rank corr.', numeric: true, sort: (r) => r.mean_ic, render: (r) => <Value measure="mean_ic" kind="ic" value={r.mean_ic} digits={4} signed tone /> },
     { key: 't', header: 'IC t-stat', unit: 'Newey-West', numeric: true, sort: (r) => r.ic_t_stat, render: (r) => <Value measure="ic_t_stat" kind="tstat" value={r.ic_t_stat} digits={2} signed /> },
@@ -250,7 +251,7 @@ export default function EvidenceChain({ linked }: { linked?: string }) {
 
       <Panel
         title="Registry"
-        subtitle={`${registry.leaderboard.length} entries · ${by.experimental ?? 0} experimental · ${registry.summary.labels.join(', ')}`}
+        subtitle={`${registry.leaderboard.length} entries · ${by.experimental ?? 0} experimental · ${registry.summary.labels.map(targetName).join(', ')}`}
         flush
         source={registry.summary.path}
         actions={

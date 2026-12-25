@@ -27,6 +27,7 @@ import { StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
 import { sourceName } from '@/lib/sources'
 import { researchLabel } from '@/lib/researchLabels'
+import EngineText from '@/components/system/EngineText'
 
 interface Finalist {
   config_id: string
@@ -168,7 +169,7 @@ export default function SignalLab({ linked }: { linked?: string }) {
 
       {mt.interpretation ? (
         <Panel title="Multiple testing" subtitle={data.experiment} state="recorded">
-          <Prose>{mt.interpretation}</Prose>
+          <Prose><EngineText text={mt.interpretation} /></Prose>
         </Panel>
       ) : null}
 

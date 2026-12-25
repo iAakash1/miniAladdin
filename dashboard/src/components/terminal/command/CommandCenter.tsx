@@ -23,6 +23,7 @@ import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
 import { readResource } from '@/lib/resource'
 import { plainHead, researchLabel } from '@/lib/researchLabels'
+import EngineText from '@/components/system/EngineText'
 
 interface Status_ {
   deployment_status?: string
@@ -108,7 +109,7 @@ export default function CommandCenter() {
     },
     {
       key: 'detail', header: 'Detail', text: (r) => `${r.detail ?? ''} ${r.void_reason ?? ''}`,
-      render: (r) => <span className="sys-meta sys-meta--strong sys-note">{plainHead(r.detail ?? r.void_reason ?? '—')}</span>,
+      render: (r) => <span className="sys-meta sys-meta--strong sys-note"><EngineText text={plainHead(r.detail ?? r.void_reason ?? '—')} /></span>,
     },
   ]
 
@@ -175,7 +176,7 @@ export default function CommandCenter() {
           ? `${selection.experiment ?? 'EXP-007'} · ${failedGates.length} of ${selection.verdict.gates.length} gates unmet`
           : selection?.experiment ?? 'EXP-007'}
         state={verdictState}
-        badge={selection?.verdict?.status}
+        badge={selection?.verdict?.status ? plainWords(selection.verdict.status) : undefined}
         badgeTone={selection?.verdict?.passed ? 'pass' : 'fail'}
       >
         {selection?.verdict ? (
@@ -196,9 +197,11 @@ export default function CommandCenter() {
             ) : (
               <StateBlock state="candidate" title="Every gate passed" detail={selection.verdict.note} />
             )}
-            <p style={{ marginTop: 'var(--d-3)', marginBottom: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '82ch' }}>
-              {selection.verdict.note}
-            </p>
+            {selection.verdict.note ? (
+              <p style={{ marginTop: 'var(--d-3)', marginBottom: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '82ch' }}>
+                <EngineText text={selection.verdict.note} />
+              </p>
+            ) : null}
             <p style={{ marginTop: 'var(--d-2)', marginBottom: 0 }}>
               <Link href="/terminal/evidence" className="sys-meta sys-meta--strong">Inspect the evidence chain →</Link>
             </p>

@@ -34,6 +34,7 @@ import { plainWords } from '@/components/system/state-meaning'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { BarRows } from '@/components/system/charts'
 import type { ResearchState } from '@/components/system'
+import EngineText from '@/components/system/EngineText'
 
 interface ConfigRow {
   config_id: string
@@ -252,8 +253,8 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
             { label: 'Expected under null', value: mt.expected_max_abs_t_under_null, kind: 'tstat', signed: false },
             { label: 'Bonferroni 5%', value: mt.bonferroni_threshold_5pct ?? null, kind: 'tstat', signed: false },
           ]} />
-          {mt.interpretation ? <Prose>{mt.interpretation}</Prose> : null}
-          {mt.caveat ? <Prose caution>{mt.caveat}</Prose> : null}
+          {mt.interpretation ? <Prose><EngineText text={mt.interpretation} /></Prose> : null}
+          {mt.caveat ? <Prose caution><EngineText text={mt.caveat} /></Prose> : null}
         </Panel>
       ) : null}
 

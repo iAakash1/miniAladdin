@@ -33,6 +33,8 @@ import { Grid, Panel, Prose, StateBlock, Status, Value } from '@/components/syst
 import { BarRows } from '@/components/system/charts'
 import { readerError } from '@/lib/failure'
 import { readResource } from '@/lib/resource'
+import EngineText from '@/components/system/EngineText'
+import { plainWords } from '@/components/system/state-meaning'
 
 interface ArmRow {
   arm: string
@@ -125,7 +127,7 @@ export default function Ablation({ experimentId = 'EXP-005' }: { experimentId?: 
         title="Feature-family ablation"
         subtitle={`${arms.length} pre-registered arms`}
         state="recorded"
-        badge="HYPOTHESIS — NOT A RESULT"
+        badge="Hypothesis, not a result"
         badgeTone="warn"
       >
         <Prose tone="strong">
@@ -192,7 +194,7 @@ export default function Ablation({ experimentId = 'EXP-005' }: { experimentId?: 
                   <td className="num">
                     {a.skipped ? <span className="sys-meta">—</span> : <Value value={a.best_t} kind="tstat" />}
                   </td>
-                  <td><span className="sys-meta">{a.skipped ? a.reason : a.hypothesis}</span></td>
+                  <td><span className="sys-meta">{a.skipped ? (a.reason ? <EngineText text={a.reason} /> : '—') : <EngineText text={a.hypothesis ?? ''} />}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -207,10 +209,12 @@ export default function Ablation({ experimentId = 'EXP-005' }: { experimentId?: 
             return (
               <div key={c.arm} className="sys-panel-inset" data-tone={helps ? 'pass' : 'fail'}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--d-2)' }}>
-                  <strong>{c.families_added.join(', ') || c.arm}</strong>
+                  {c.families_added.length
+                    ? <strong>{plainWords(c.families_added.join(', '))}</strong>
+                    : <strong className="sys-mono">{c.arm}</strong>}
                   <Status
                     state={helps ? 'recorded' : 'blocked'}
-                    label={helps ? 'ADDS INFORMATION' : 'NO IMPROVEMENT'}
+                    label={helps ? 'Adds information' : 'No improvement'}
                   />
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--d-4)', marginTop: 'var(--d-2)', flexWrap: 'wrap' }}>
@@ -225,7 +229,7 @@ export default function Ablation({ experimentId = 'EXP-005' }: { experimentId?: 
           })}
         </Grid>
         {/* The study's own words, not a paraphrase of them. */}
-        {ablation.interpretation ? <Prose tone="strong">{ablation.interpretation}</Prose> : null}
+        {ablation.interpretation ? <Prose tone="strong"><EngineText text={ablation.interpretation} /></Prose> : null}
         <Prose caution>
           <strong>Models improved over models compared</strong> is the honest
           headline. A best-of comparison is a maximum over as many draws as there

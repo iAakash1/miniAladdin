@@ -3,8 +3,13 @@ import { Fragment } from 'react'
 import { capitalised } from '@/lib/text'
 
 /** An identifier inside a sentence: a field such as inner_cv_scheme or
- *  fwd_rank_21, or a protocol name such as MODEL-LAB. */
-const IDENT = /(\b[a-z]+(?:_[a-z0-9]+)+\b|\b[A-Z]+(?:-[A-Z]+)+\b)/
+ *  fwd_rank_21, a dotted one such as pandas.merge_asof, or a protocol name
+ *  such as MODEL-LAB. */
+const IDENT = /(\b[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)*(?:_[a-z0-9]+)+(?:\.[a-z][a-z0-9_]*)*\b|\b[A-Z]+(?:-[A-Z]+)+\b)/
+
+/** States the engine writes in capitals for emphasis. Inside a sentence they
+ *  read as shouting, so they are set in lower case like any other word. */
+const SHOUTED = /\b(DEVELOPMENT|PRODUCTION|CANDIDATE|UNQUANTIFIED|PARTIAL|EXPERIMENTAL|VALIDATED|INVALID|FAILED|RANK|RETURN)\b/g
 
 /**
  * A sentence the engine wrote, as a person reads it: a capital at the front
@@ -12,8 +17,14 @@ const IDENT = /(\b[a-z]+(?:_[a-z0-9]+)+\b|\b[A-Z]+(?:-[A-Z]+)+\b)/
  * in backticks, or any identifier it names, set in the code face so it reads
  * as a name rather than as a misspelt word.
  */
+/** A float printed at full machine precision, -0.2466730604817871, rounded
+ *  to the four places every other figure on the page carries. */
+const RAW_FLOAT = /-?\b\d+\.\d{5,}\b/g
+
 export default function EngineText({ text }: { text: string }) {
-  const sentence = capitalised(text)
+  const sentence = capitalised(text
+    .replace(SHOUTED, (word) => word.toLowerCase())
+    .replace(RAW_FLOAT, (n) => Number(n).toFixed(4)))
   return (
     <>
       {sentence.split('`').map((part, i) => (i % 2

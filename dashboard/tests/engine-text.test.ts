@@ -26,3 +26,11 @@ test('identifiers and protocol names inside a sentence are set as code', () => {
 test('backticks become code without the backticks', () => {
   assert.equal(html('set `alpha` higher'), 'Set <span class="sys-mono">alpha</span> higher')
 })
+
+test('full-precision floats are rounded to four places', () => {
+  assert.equal(html('gross Sharpe -0.2466730604817871, net 0.14'), 'Gross Sharpe -0.2467, net 0.14')
+})
+
+test('a state shouted in capitals reads as an ordinary word', () => {
+  assert.equal(html('this makes it a DEVELOPMENT candidate'), 'This makes it a development candidate')
+})

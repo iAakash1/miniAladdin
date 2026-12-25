@@ -17,6 +17,7 @@ import { Panel, Prose, StateBlock } from '@/components/system'
 import { KINDS } from '@/lib/research/objects'
 import { experimentRelations, type ExperimentEdges, type Relation } from '@/lib/research/relations'
 import { readResource } from '@/lib/resource'
+import { modelName } from '@/lib/text'
 
 type State =
   | { status: 'reading' }
@@ -69,8 +70,8 @@ export default function ExperimentRelations({ experimentId = 'EXP-006' }: { expe
                   <span className="sys-related__verb">{r.verb}</span>
                 </Link>
                 {r.sample.length ? (
-                  <span className="sys-related__sample">
-                    {r.sample.join(', ')}
+                  <span className={r.kind === 'feature' || r.kind === 'dataset' ? 'sys-related__sample sys-mono' : 'sys-related__sample'}>
+                    {(r.kind === 'model' ? r.sample.map(modelName) : r.sample).join(', ')}
                     {r.count > r.sample.length ? `, and ${r.count - r.sample.length} more` : ''}
                   </span>
                 ) : null}

@@ -850,13 +850,15 @@ export function BarRows({
       {/* One grid for every row, so the value column fits the widest value
           ("+0.0290 rank corr.") and each bar track keeps the same width —
           bars on different tracks could not be compared by length. */}
-      <div style={{ display: 'grid', gridTemplateColumns: '108px minmax(0, 1fr) auto', gridAutoRows: 'var(--row-compact)', alignItems: 'center', columnGap: 'var(--d-2)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(108px, max-content) minmax(0, 1fr) auto', gridAutoRows: 'var(--row-compact)', alignItems: 'center', columnGap: 'var(--d-2)' }}>
         {rows.map((r) => {
           const v = r.value
           const pct = v === null ? 0 : (Math.abs(v) / bound) * (hasNegative ? 50 : 100)
           return (
             <Fragment key={r.label}>
-              <span className="sys-meta" style={{ color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.note ?? r.label}>
+              {/* The label column fits the longest label, up to 200px, so a
+                  name such as F_base_fundamentals is not cut short. */}
+              <span className="sys-meta" style={{ color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }} title={r.note ?? r.label}>
                 {r.label}
               </span>
               <div style={{ position: 'relative', height: 9, background: 'var(--p-sunken)', border: '1px solid var(--rule)' }}>

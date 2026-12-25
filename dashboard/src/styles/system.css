@@ -2772,6 +2772,8 @@ a.tape:hover .tape__sym { color: var(--ink); }
 .xp__filters + div > .sys-dt-bar { padding-top: var(--d-3); }
 .xp__field { display: flex; align-items: center; gap: var(--d-2); }
 .xp__versions { display: block; margin-top: var(--d-1); }
+/* Identifier lists in the experiment difference: the code face, a size down. */
+.xd-code { font-size: var(--t-small); line-height: 1.5; overflow-wrap: anywhere; color: var(--ink-muted); }
 .xp__field input { width: 72px; }
 
 .xp__empty { padding: var(--d-3); }

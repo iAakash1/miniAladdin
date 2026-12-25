@@ -26,6 +26,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { readerError } from '@/lib/failure'
 import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
+import { targetName } from '@/lib/text'
+import EngineText from '@/components/system/EngineText'
 
 interface ModelRow {
   model_id: string
@@ -117,7 +119,7 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
 
   if (error) {
     return (
-      <Panel title="Experiments on this label" state="unavailable">
+      <Panel title="Experiments on this target" state="unavailable">
         <StateBlock
           state="unavailable"
           title="The label report could not be read"
@@ -129,7 +131,7 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
   if (!data) return null
   if (data.status !== 'available') {
     return (
-      <Panel title="Experiments on this label" state="unavailable">
+      <Panel title="Experiments on this target" state="unavailable">
         <StateBlock
           state="unavailable"
           title={`Nothing was evaluated for ${label}`}
@@ -152,8 +154,8 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
   return (
     <>
       <Panel
-        title="Experiments on this label"
-        subtitle={`${data.label} · the spread the best result was picked from`}
+        title="Experiments on this target"
+        subtitle={`${targetName(data.label ?? label)} · the spread the best result was picked from`}
         state="recorded"
       >
         {dist ? (
@@ -193,7 +195,7 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
               { label: 'Configurations', value: pbo.configurations ?? null, kind: 'count' },
               { label: 'Splits evaluated', value: pbo.splits_evaluated ?? null, kind: 'count' },
             ]} />
-            {pbo.interpretation ? <Prose size="tight">{pbo.interpretation}</Prose> : null}
+            {pbo.interpretation ? <Prose size="tight"><EngineText text={pbo.interpretation} /></Prose> : null}
           </div>
         ) : null}
       </Panel>

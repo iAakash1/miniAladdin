@@ -29,6 +29,7 @@ import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, Tool
 import CrossSection, { type Attribution, type RankRow, type ScreenRow } from './CrossSection'
 import FactorDetail, { type Portfolio, type Stability } from './FactorDetail'
 import { Compare, CompareLegend, type CompareField, type CompareSubject } from '@/components/system/Compare'
+import EngineText from '@/components/system/EngineText'
 
 interface FactorEvaluation {
   factor: string
@@ -241,7 +242,7 @@ export default function FactorWorkbench({ linked }: { linked?: string }) {
               {lab.degraded.map((d) => (
                 <tr key={d.estimator}>
                   <td style={{ fontFamily: 'var(--font-mono)' }}>{d.estimator}</td>
-                  <td><span className="sys-meta sys-meta--strong">{d.reason}</span></td>
+                  <td><span className="sys-meta sys-meta--strong"><EngineText text={d.reason} /></span></td>
                 </tr>
               ))}
             </tbody>
