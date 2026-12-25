@@ -254,7 +254,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
   const many = (k: string) => (Array.isArray(links[k]) && Array.isArray((links[k] as unknown[])[0]) ? links[k] as string[][] : undefined)
   const q = a.quant
   const gen = status.generated && ai !== null
-  const { stories } = companyNews(a.headlines)
+  const { stories, listings } = companyNews(a.headlines)
   const depth = ai?.depth ?? 'intermediate'
   const primaryDocs = (a.filings?.filings ?? []).filter((f) => groupOf(f.form) !== 'ownership')
   const ownershipCount = (a.filings?.filings.length ?? 0) - primaryDocs.length
@@ -434,6 +434,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
               <p className="rp-src">
                 {stories.length} {stories.length === 1 ? 'story' : 'stories'} from {spokenList(a.newsStream.providers.map((p) => sourceName(p)))}
                 {a.newsStream.corroborated ? `, ${a.newsStream.corroborated} carried by more than one` : ''}.
+                {listings.length ? ` The vendors also returned ${listings.length} package ${listings.length === 1 ? 'listing' : 'listings'} matching the ticker, not shown here.` : ''}
               </p>
             ) : null}
           </Section>
