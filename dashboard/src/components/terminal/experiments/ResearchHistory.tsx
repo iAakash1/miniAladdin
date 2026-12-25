@@ -33,9 +33,6 @@ export interface HistoryPayload {
   holdout: { window: string; state: string; note: string }
 }
 
-/** Long text in a table cell stays on one line; the full text is its title. */
-const CLIP = { maxWidth: '72ch' } as const
-
 /** The label a reader sees for a row's run state. Not-run studies are never dressed as results. */
 export function runStateLabel(status: HistoryRow['status']): string {
   if (status === 'COMPLETE') return 'complete'
@@ -56,7 +53,7 @@ export default function ResearchHistory() {
   }, [])
 
   const columns: DataColumn<HistoryRow>[] = useMemo(() => [
-    { key: 'id', header: 'Study', width: '11%', sort: (r) => r.id, text: (r) => r.id, render: (r) => <span className="sys-mono">{r.id}</span> },
+    { key: 'id', header: 'Study', width: '11%', sort: (r) => r.id, text: (r) => r.id, render: (r) => <span className="sys-mono" style={{ whiteSpace: 'nowrap' }}>{r.id}</span> },
     {
       key: 'state', header: 'Run state', width: '16%', sort: (r) => r.status, text: (r) => runStateLabel(r.status),
       render: (r) => <Status state={r.status === 'COMPLETE' ? 'recorded' : 'unknown'} label={runStateLabel(r.status)} />,
@@ -69,11 +66,12 @@ export default function ResearchHistory() {
     },
     {
       key: 'summary', header: 'What it found', text: (r) => `${r.title} ${r.summary} ${r.caveat ?? ''}`,
-      // One line per study: the finding is clipped here and read in full on hover.
-      render: (r) => {
-        const found = `${r.title}. ${r.summary}${r.caveat ? ` Caveat: ${r.caveat}.` : ''}`
-        return <span className="sys-meta sys-clip" style={CLIP} title={found}>{found}</span>
-      },
+      // Shown whole: a finding cut before its caveat reads better than it was.
+      render: (r) => (
+        <span className="sys-meta sys-note">
+          {r.title}. {r.summary}{r.caveat ? ` Caveat: ${r.caveat.replace(/\.$/, '')}.` : ''}
+        </span>
+      ),
     },
     { key: 'holdout', header: 'Holdout', width: '10%', text: (r) => (r.holdout_touched ? 'spent' : 'untouched'), render: (r) => <span className="sys-meta sys-meta--strong">{r.holdout_touched ? 'spent' : 'untouched'}</span> },
   ], [])

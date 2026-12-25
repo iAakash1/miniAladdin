@@ -20,6 +20,9 @@ export interface LayoutNode {
   y: number
   depth: number
   degree: number
+  /** Direction the node was placed in, from the node it hangs off. Its name is
+   *  written along it. */
+  degrees: number
 }
 
 export interface LayoutEdge {
@@ -62,6 +65,7 @@ const ROOT_SPREAD = 260    // distance between multiple roots
 // blank space.
 const GROUP_GAP_RATIO = 1.9
 const MIN_ARC = 0.28       // radians — keeps labels from colliding
+const NAME_ROOM = 17       // distance between two names written along their spokes
 
 /** Stable hash → the same label always sorts to the same angle bucket,
  *  so a node keeps its place even as siblings are added or removed. */
@@ -96,17 +100,17 @@ export function computeLayout(input: GraphInput): Layout {
     degree.set(edge.target_id, (degree.get(edge.target_id) ?? 0) + 1)
   }
 
-  const placed = new Map<string, { x: number; y: number; depth: number }>()
+  const placed = new Map<string, { x: number; y: number; depth: number; heading: number }>()
   const presentRoots = roots.filter((r) => byId.has(r))
   const rootList = presentRoots.length > 0 ? presentRoots : [nodes[0].id]
 
   // Roots: centred when single, evenly spaced on a horizontal axis otherwise.
   rootList.forEach((rootId, index) => {
     if (rootList.length === 1) {
-      placed.set(rootId, { x: 0, y: 0, depth: 0 })
+      placed.set(rootId, { x: 0, y: 0, depth: 0, heading: 0 })
     } else {
       const offset = (index - (rootList.length - 1) / 2) * ROOT_SPREAD
-      placed.set(rootId, { x: offset, y: 0, depth: 0 })
+      placed.set(rootId, { x: offset, y: 0, depth: 0, heading: 0 })
     }
   })
 
@@ -151,10 +155,6 @@ export function computeLayout(input: GraphInput): Layout {
     }
 
     const total = groupNames.reduce((sum, name) => sum + groups.get(name)!.length, 0)
-    // Dense fans push outward. At 20+ neighbours a fixed radius puts labels
-    // on top of each other no matter how the angles are allocated.
-    const crowding = 1 + Math.max(0, total - 8) * 0.045
-    const radius = RING_STEP * (parent.depth + 1) * Math.min(crowding, 2.1)
     const arc = Math.max(MIN_ARC * total, Math.PI * 0.9)
     const span = Math.min(arc, Math.PI * 1.9)
 
@@ -171,6 +171,10 @@ export function computeLayout(input: GraphInput): Layout {
     //     span = (total − groups)·spacing + (groups − 1)·ratio·spacing
     const steps = (total - groupNames.length) + (groupNames.length - 1) * GROUP_GAP_RATIO
     const spacing = steps > 0 ? span / steps : 0
+    // Dense fans push outward, but only as far as their names need. Names run
+    // along the spokes, so what matters is the arc between two of them; any
+    // further and the whole picture shrinks until none can be read.
+    const radius = Math.max(RING_STEP * (parent.depth + 1), spacing > 0 ? NAME_ROOM / spacing : 0)
     const gap = spacing * GROUP_GAP_RATIO
     let cursor = current.heading - span / 2
 
@@ -182,6 +186,7 @@ export function computeLayout(input: GraphInput): Layout {
           x: parent.x + Math.cos(angle) * radius,
           y: parent.y + Math.sin(angle) * radius,
           depth: parent.depth + 1,
+          heading: angle,
         })
         queue.push({ id: childId, heading: angle })
       })
@@ -198,6 +203,7 @@ export function computeLayout(input: GraphInput): Layout {
       x: Math.cos(angle) * RING_STEP * 4,
       y: Math.sin(angle) * RING_STEP * 4,
       depth: 4,
+      heading: angle,
     })
   })
 
@@ -212,6 +218,7 @@ export function computeLayout(input: GraphInput): Layout {
       y: position.y,
       depth: position.depth,
       degree: degree.get(node.id) ?? 0,
+      degrees: (position.heading * 180) / Math.PI,
     }
   })
 
@@ -233,7 +240,7 @@ export function computeLayout(input: GraphInput): Layout {
 
   const xs = layoutNodes.map((n) => n.x)
   const ys = layoutNodes.map((n) => n.y)
-  const pad = 120
+  const pad = 124
   return {
     nodes: layoutNodes,
     edges: layoutEdges,
@@ -247,7 +254,7 @@ export function viewBoxFor(layout: Layout): string {
   if (layout.nodes.length === 0) return '-400 -300 800 600'
   const xs = layout.nodes.map((n) => n.x)
   const ys = layout.nodes.map((n) => n.y)
-  const pad = 120
+  const pad = 124
   const minX = Math.min(...xs) - pad
   const minY = Math.min(...ys) - pad
   return `${minX} ${minY} ${Math.max(...xs) - minX + pad} ${Math.max(...ys) - minY + pad}`

@@ -28,22 +28,28 @@
  * often present in the second, so one 404 is not evidence that a company has
  * no logo. The monogram is only *revealed* once every provider has answered.
  *
- * ## Why the plate is only painted once a logo resolves
+ * ## Why the tile is only painted once a logo resolves
  *
- * Provider marks are mostly dark-on-transparent and need a light plate to
- * stay legible on the terminal's dark surface — but painting that plate
- * before the image loads produces a white square, which is what a broken
- * mark looks like. `data-state` gates it: the plate arrives with the pixels.
+ * A logo needs a tile it shows up on: light behind dark artwork, dark behind
+ * white artwork, which is what `logoArt` reads from the pixels. Painting a tile
+ * before the image loads produces an empty square, which is what a broken mark
+ * looks like. `data-state` gates it: the tile arrives with the pixels.
  *
  * A plain <img> rather than next/image on purpose: this needs no optimizer,
  * no `remotePatterns` entry, and no layout negotiation — it is a fixed-size
  * square that must fail silently.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { logoSources } from '@/lib/identity'
+import { logoArt, readable, type LogoArt } from '@/lib/logoArt'
 import { settledImage } from '@/lib/settledImage'
+
+/** The corner token nearest a fifth of the edge. */
+function corner(size: number): string {
+  return `var(--r-${size >= 48 ? 'lg' : size >= 32 ? 'md' : size >= 20 ? 'sm' : 'xs'})`
+}
 
 /** Stable index into the token tints, from the ticker itself. */
 function tint(ticker: string): number {
@@ -70,20 +76,33 @@ export default function CompanyMark({
      answered and the monogram is the final word. */
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState(false)
+  const [art, setArt] = useState<LogoArt | null>(null)
 
   const src = sources[attempt]
   const state = loaded ? 'ready' : src ? 'loading' : 'none'
   const img = useRef<HTMLImageElement>(null)
+  const show = useCallback(() => {
+    if (img.current && readable(img.current.src)) setArt(logoArt(img.current))
+    setLoaded(true)
+  }, [])
   useEffect(
-    () => settledImage(img.current, () => setLoaded(true), () => setAttempt(attempt + 1)),
-    [attempt],
+    () => settledImage(img.current, show, () => setAttempt(attempt + 1)),
+    [attempt, show],
   )
 
   return (
     <span
       className={`cmark cmark--t${tint(symbol)}`}
       data-state={state}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}
+      data-plate={loaded ? art?.plate ?? 'outline' : undefined}
+      data-bleed={loaded && art?.bleed ? '' : undefined}
+      style={{
+        width: size,
+        height: size,
+        fontSize: Math.round(size * 0.4),
+        '--cmark-r': corner(size),
+        ...(art ? { '--logo-x': `${art.x}%`, '--logo-y': `${art.y}%`, '--logo-scale': art.scale } : null),
+      } as CSSProperties}
       title={name ? `${symbol} · ${name}` : undefined}
       aria-hidden
     >
@@ -101,11 +120,13 @@ export default function CompanyMark({
           key={src}
           ref={img}
           className="cmark__img"
+          /* Before `src`: set after it, the browser would fetch twice. */
+          crossOrigin={readable(src) ? 'anonymous' : undefined}
           src={src}
           alt=""
           loading="lazy"
           decoding="async"
-          onLoad={() => setLoaded(true)}
+          onLoad={show}
           onError={() => setAttempt(attempt + 1)}
         />
       )}

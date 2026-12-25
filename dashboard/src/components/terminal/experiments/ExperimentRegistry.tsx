@@ -22,9 +22,6 @@ import ExperimentEvidence from './ExperimentEvidence'
 import { readResource } from '@/lib/resource'
 import { plainHead } from '@/lib/researchLabels'
 
-/** Long text in a table cell stays on one line; the full text is its title. */
-const CLIP = { maxWidth: '72ch' } as const
-
 interface Row {
   experiment_id: string
   void: boolean
@@ -55,10 +52,10 @@ interface Detail {
   fingerprint?: string
 }
 
-export default function ExperimentRegistry() {
+export default function ExperimentRegistry({ linked }: { linked?: string }) {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(linked ?? null)
   // The fetched detail is tagged with the id it was fetched for, so a stale
   // response is filtered at render rather than cleared inside the effect. The
   // clear-then-refetch shape drops a render with neither the old nor the new
@@ -85,7 +82,7 @@ export default function ExperimentRegistry() {
   }, [selected])
 
   const columns: DataColumn<Row>[] = useMemo(() => [
-    { key: 'id', header: 'Experiment', width: '18%', sort: (r) => r.experiment_id, text: (r) => r.experiment_id, render: (r) => <span className="sys-mono">{r.experiment_id}</span> },
+    { key: 'id', header: 'Experiment', width: '18%', sort: (r) => r.experiment_id, text: (r) => r.experiment_id, render: (r) => <span className="sys-mono" style={{ whiteSpace: 'nowrap' }}>{r.experiment_id}</span> },
     { key: 'state', header: 'State', width: '14%', sort: (r) => (r.void ? 'void' : r.status ?? ''), text: (r) => (r.void ? 'void' : r.status ?? ''), render: (r) => <Status state={r.void ? 'unavailable' : 'recorded'} label={r.void ? 'void' : (r.status ?? 'recorded')} /> },
     /* The recorded gate verdict, beside the state rather than a click away.
        EXP-007 completed and did not produce a candidate, and those are two
@@ -115,8 +112,7 @@ export default function ExperimentRegistry() {
     },
     {
       key: 'detail', header: 'Detail', text: (r) => `${r.detail ?? ''} ${r.void_reason ?? ''}`,
-      // One line per experiment: a long note is clipped here and read in full on hover.
-      render: (r) => <span className="sys-meta sys-meta--strong sys-clip" style={CLIP} title={r.detail ?? r.void_reason ?? undefined}>{plainHead(r.detail ?? r.void_reason ?? '—')}</span>,
+      render: (r) => <span className="sys-meta sys-meta--strong sys-note">{plainHead(r.detail ?? r.void_reason ?? '—')}</span>,
     },
   ], [])
 
@@ -142,6 +138,7 @@ export default function ExperimentRegistry() {
           columns={columns} rows={rows} rowKey={(r) => r.experiment_id}
           density="compact" filterPlaceholder="Filter experiments"
           selectedKey={selected ?? undefined}
+          revealed={Boolean(linked)}
           onSelect={(r) => {
             setSelected(r.experiment_id)
             recordVisit({ kind: 'experiment', id: r.experiment_id, label: r.experiment_id, detail: r.void ? 'void' : r.status })

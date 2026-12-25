@@ -58,9 +58,6 @@ function n(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
 }
 
-/** A long guard detail stays on one line; the full text is its title. */
-const CLIP = { maxWidth: '48ch' } as const
-
 export default function ModelWorkbench() {
   const [data, setData] = useState<Overview | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -183,7 +180,7 @@ export default function ModelWorkbench() {
                     <tr key={c.check}>
                       <td style={{ fontFamily: 'var(--font-mono)' }}>{c.check}</td>
                       <td><Status state={c.passed ? 'recorded' : 'blocked'} label={c.passed ? 'Pass' : 'Fail'} /></td>
-                      <td><span className="sys-meta sys-meta--strong sys-clip" style={CLIP} title={c.detail ?? undefined}>{c.detail ?? '—'}</span></td>
+                      <td><span className="sys-meta sys-meta--strong sys-note">{c.detail ?? '—'}</span></td>
                     </tr>
                   ))}
                 </tbody>

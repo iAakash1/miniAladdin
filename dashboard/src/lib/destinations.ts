@@ -40,7 +40,7 @@ export const DESTINATIONS: DestinationGroup[] = [
   {
     group: 'Research',
     items: [
-      { href: '/terminal/command', label: 'Home', icon: 'home', key: 'h', answers: 'market state, your lists and recent research' },
+      { href: '/terminal/command', label: 'Home', icon: 'home', key: 'h', answers: 'the market, your lists and the ranked companies' },
       { href: '/explore', label: 'Screener', icon: 'screen', key: 's', answers: 'rank and filter the covered universe' },
       { href: '/terminal/market', label: 'Markets', icon: 'market', key: 'm', answers: 'indices, breadth, sectors and scheduled events' },
       {

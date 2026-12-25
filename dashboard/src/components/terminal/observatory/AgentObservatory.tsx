@@ -203,7 +203,8 @@ export default function AgentObservatory({ initialSymbol = '' }: { initialSymbol
                         <td>
                           {agent?.missing.length
                             ? plainWords(agent.missing.join(', '))
-                            : agent ? 'Nothing' : <span className="sys-null">—</span>}
+                            /* A specialist that failed lists nothing missing, which is not the same. */
+                            : agent?.status === 'ok' ? 'Nothing' : <span className="sys-null">—</span>}
                         </td>
                       </tr>
                     )

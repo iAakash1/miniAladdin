@@ -10,7 +10,8 @@ export const metadata: Metadata = {
   description: 'Factor evaluations with the overlap correction made visible, and redundancy reported with its pair coverage.',
 }
 
-export default function FactorLabPage() {
+export default async function FactorLabPage({ searchParams }: { searchParams: Promise<{ factor?: string }> }) {
+  const params = await searchParams
   return (
     <Workbench
       title="Factor lab"
@@ -43,7 +44,7 @@ export default function FactorLabPage() {
         </>
       }
     >
-      <FactorWorkbench />
+      <FactorWorkbench key={params.factor} linked={params.factor} />
       {/* Which data families earn their place. The answer this study reached is
           that none of the added ones did, which is the most commercially
           inconvenient result in it and therefore the one that gets a panel

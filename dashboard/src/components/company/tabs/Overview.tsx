@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import { Activity, Profile } from '../Activity'
 import ChartPanel from '../ChartPanel'
 import { Card, Drivers, EvidenceCondition, Pending } from '../Panels'
@@ -91,12 +93,22 @@ function Macro({ a }: { a: Analysis }) {
   )
 }
 
-export default function Overview({ symbol, analysis, isPro, requestUpgrade }: {
+export default function Overview({ symbol, analysis, noRun, isPro, requestUpgrade }: {
   symbol: string
   analysis: Analysis | null
+  /** What to say when no analysis is coming: the limit is used, or it failed. */
+  noRun: ReactNode
   isPro: boolean
   requestUpgrade: (reason?: 'limit' | 'feature') => void
 }) {
+  if (!analysis && noRun) {
+    return (
+      <>
+        <ChartPanel symbol={symbol} isPro={isPro} requestUpgrade={requestUpgrade} />
+        {noRun}
+      </>
+    )
+  }
   return (
     <>
       <Grid variant="wide">

@@ -10,7 +10,8 @@ export const metadata: Metadata = {
   description: 'Does the idea work: the multiple-testing account, the finalists that survived the search, and their deflated Sharpe.',
 }
 
-export default function SignalsPage() {
+export default async function SignalsPage({ searchParams }: { searchParams: Promise<{ config?: string }> }) {
+  const params = await searchParams
   return (
     <Workbench
       title="Signals"
@@ -41,7 +42,7 @@ export default function SignalsPage() {
         </>
       }
     >
-      <SignalLab />
+      <SignalLab key={params.config} linked={params.config} />
       <SignalDiagnostics experiment="EXP-006" model="gradient_boosting" />
     </Workbench>
   )

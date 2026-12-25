@@ -32,7 +32,7 @@ export function SourceMark({ url, name }: { url?: string | null; name?: string |
   const letter = (name ?? host ?? '?').trim().charAt(0).toUpperCase() || '?'
 
   return (
-    <span className="smark" title={host || name || undefined} aria-hidden>
+    <span className="srcmark" title={host || name || undefined} aria-hidden>
       {letter}
       {/* Intentionally not next/image: a fixed-size third-party mark that
           must be allowed to fail silently. Routing it through the optimizer
@@ -41,7 +41,7 @@ export function SourceMark({ url, name }: { url?: string | null; name?: string |
       {host && !failed && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          className="smark__img"
+          className="srcmark__img"
           src={faviconFor(host, 32)}
           alt=""
           loading="lazy"

@@ -21,6 +21,7 @@ import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import type { Envelope } from '@/components/system/EnvelopeMetric'
 import { readerError } from '@/lib/failure'
 import { yesNo } from '@/lib/format'
+import type { Kind } from '@/lib/quantity'
 import { recordVisit } from '@/lib/research/history'
 import { StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
@@ -80,24 +81,21 @@ function num(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
 }
 
-/** Long text in a table cell stays on one line; the full text is its title. */
-const CLIP = { maxWidth: '48ch' } as const
-
 const ENVELOPE_STATE: Record<string, ResearchState> = {
   live: 'live', recorded: 'recorded', stale: 'stale', waking: 'waking', unavailable: 'unavailable', unknown: 'unknown',
 }
 
 /** The six figures a promotion decision turns on, in the order they are read. */
-const DECISION: { key: string; label: string; digits: number; signed?: boolean; tone?: boolean; method?: string }[] = [
-  { key: 'ic_t_stat', label: 'IC t-stat', digits: 3, signed: true, method: 'ic_t_stat' },
+const DECISION: { key: string; label: string; digits: number; signed?: boolean; tone?: boolean; method?: string; kind?: Kind }[] = [
+  { key: 'ic_t_stat', label: 'IC t-stat', digits: 3, signed: true, method: 'ic_t_stat', kind: 'tstat' },
   { key: 'gross_sharpe', label: 'Gross Sharpe', digits: 4, signed: true, tone: true, method: 'sharpe' },
   { key: 'net_sharpe', label: 'Net Sharpe', digits: 4, signed: true, tone: true, method: 'net_sharpe' },
-  { key: 'alpha_t_stat', label: 'Alpha t-stat', digits: 3, signed: true },
-  { key: 'deflated_sharpe_probability', label: 'Deflated Sharpe', digits: 4 },
-  { key: 'pbo', label: 'Overfitting probability', digits: 4, method: 'pbo' },
+  { key: 'alpha_t_stat', label: 'Alpha t-stat', digits: 3, signed: true, kind: 'tstat' },
+  { key: 'deflated_sharpe_probability', label: 'Deflated Sharpe probability', digits: 4, kind: 'probability' },
+  { key: 'pbo', label: 'Overfitting probability', digits: 4, method: 'pbo', kind: 'probability' },
 ]
 
-export default function SignalLab() {
+export default function SignalLab({ linked }: { linked?: string }) {
   const [data, setData] = useState<Selection | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -108,12 +106,12 @@ export default function SignalLab() {
       .then((d) => {
         if (!alive) return
         setData(d)
-        const first = d.finalists?.[0]?.config_id ?? null
-        setSelected(first)
+        const named = d.finalists?.find((f) => f.config_id === linked)
+        setSelected((named ?? d.finalists?.[0])?.config_id ?? null)
       })
       .catch((e: Error) => { if (alive) setError(e.message) })
     return () => { alive = false }
-  }, [])
+  }, [linked])
 
   const finalists = useMemo(() => data?.finalists ?? [], [data])
 
@@ -203,19 +201,16 @@ export default function SignalLab() {
                       <td className="num">
                         {env && value === null && env.value !== null
                           ? <span className="sys-num">{String(env.value)}</span>
-                          : <Value value={value} digits={d.digits} signed={d.signed} tone={d.tone} unit={env?.unit ?? undefined} measure={d.method} />}
+                          : <Value value={value} kind={d.kind} digits={d.digits} signed={d.signed} tone={d.tone} unit={env?.unit ?? undefined} measure={d.method} />}
                       </td>
                       <td>{env ? <Status state={ENVELOPE_STATE[env.status ?? 'unknown'] ?? 'unknown'} /> : <span className="sys-null">—</span>}</td>
-                      <td><span className="sys-meta sys-clip" style={CLIP} title={env?.method ?? undefined}>{env?.method ?? '—'}</span></td>
+                      <td><span className="sys-meta sys-note">{env?.method ?? '—'}{env?.detail ? `. ${env.detail}` : ''}</span></td>
                       <td>
-                        <span
-                          className="sys-meta sys-mono sys-clip" style={CLIP}
-                          title={env ? `${sourceName(env.source) ?? 'no source recorded'} · ${env.as_of ? `as of ${env.as_of}` : 'not dated'}${env.detail ? ` · ${env.detail}` : ''}` : undefined}
-                        >
-                          {sourceName(env?.source) ?? '—'}
+                        <span className="sys-meta sys-note">
+                          {sourceName(env?.source) ?? '—'}{env?.as_of ? `, as of ${env.as_of}` : ''}
                         </span>
                       </td>
-                      <td><span className="sys-meta">{env?.retrieved_at?.slice(0, 10) ?? '—'}</span></td>
+                      <td style={{ whiteSpace: 'nowrap' }}><span className="sys-meta">{env?.retrieved_at?.slice(0, 10) ?? '—'}</span></td>
                     </tr>
                   )
                 })}
@@ -231,6 +226,7 @@ export default function SignalLab() {
           density="compact" filterPlaceholder="Filter configurations"
           initialSort={{ key: 'ic', direction: 'desc' }}
           selectedKey={selected ?? undefined}
+          revealed={Boolean(linked)}
           onSelect={(f) => {
             setSelected(f.config_id)
             recordVisit({ kind: 'signal', id: f.config_id, label: f.config_id, detail: f.family })
@@ -263,7 +259,7 @@ export default function SignalLab() {
                 <tbody>
                   <tr><td>Observed Sharpe</td><td className="num"><Value value={num(dsr.observed_sharpe)} digits={4} signed /></td></tr>
                   <tr><td>Expected max under null</td><td className="num"><Value value={num(dsr.expected_max_sharpe_under_null)} digits={4} /></td></tr>
-                  <tr><td>Deflated probability</td><td className="num"><Value value={num(dsr.deflated_probability)} digits={4} /></td></tr>
+                  <tr><td>Deflated probability</td><td className="num"><Value value={num(dsr.deflated_probability)} kind="probability" /></td></tr>
                   <tr><td>Trials</td><td className="num"><Value value={num(dsr.trials)} kind="count" /></td></tr>
                   <tr><td>Observations</td><td className="num"><Value value={num(dsr.observations)} kind="count" /></td></tr>
                   <tr><td>Skew</td><td className="num"><Value value={num(dsr.skew)} digits={3} signed /></td></tr>
@@ -289,7 +285,7 @@ export default function SignalLab() {
                   {Object.entries(finalists.find((f) => f.config_id === selected)!.params ?? {}).map(([k, v]) => (
                     <tr key={k}>
                       <td title={k}>{researchLabel(k)}</td>
-                      <td className="num">{typeof v === 'number' ? <Value value={v} kind="count" /> : String(v)}</td>
+                      <td className="num">{typeof v === 'number' ? <Value value={v} kind="count" digits={Number.isInteger(v) ? 0 : 6} /> : String(v)}</td>
                     </tr>
                   ))}
                 </tbody>

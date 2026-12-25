@@ -10,7 +10,8 @@ export const metadata: Metadata = {
   description: 'Dataset and feature contracts: point-in-time classification, survivorship, lookback and availability lag.',
 }
 
-export default function DataPage() {
+export default async function DataPage({ searchParams }: { searchParams: Promise<{ dataset?: string; feature?: string }> }) {
+  const params = await searchParams
   return (
     <Workbench
       title="Datasets"
@@ -57,7 +58,7 @@ export default function DataPage() {
         </>
       }
     >
-      <DataWorkbench />
+      <DataWorkbench key={params.feature ?? params.dataset} dataset={params.dataset} feature={params.feature} />
       <Coverage />
     </Workbench>
   )

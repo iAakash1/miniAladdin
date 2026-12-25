@@ -20,7 +20,7 @@ import { Grid, Panel, Prose, Section, StateBlock, Strip, Value } from '@/compone
 import { ChartSkeleton, Segmented, StripSkeleton, Toolbar, ToolbarGroup } from '@/components/system/composition'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
-import { EDGE_LABELS } from '@/lib/knowledge'
+import { EDGE_LABELS, edgePhrase } from '@/lib/knowledge'
 import { recordVisit } from '@/lib/research/history'
 import { readResource } from '@/lib/resource'
 import { sourceName } from '@/lib/sources'
@@ -140,7 +140,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
     const label = (id: string) => allNodes.find((x) => x.id === id)?.label ?? id
     return [
       { key: 'src', header: 'From', width: '22%', sort: (e) => label(e.source_id), text: (e) => label(e.source_id), render: (e) => <span className="sys-mono">{label(e.source_id)}</span> },
-      { key: 'type', header: 'Relationship', width: '18%', sort: (e) => relationName(e.type), text: (e) => `${relationName(e.type)} ${e.type}`, render: (e) => <span className="sys-meta sys-meta--strong" title={e.type}>{relationName(e.type)}</span> },
+      { key: 'type', header: 'Relationship', width: '18%', sort: (e) => edgePhrase(e.type), text: (e) => `${edgePhrase(e.type)} ${relationName(e.type)} ${e.type}`, render: (e) => <span className="sys-meta sys-meta--strong" title={e.type}>{edgePhrase(e.type)}</span> },
       { key: 'tgt', header: 'To', width: '22%', sort: (e) => label(e.target_id), text: (e) => label(e.target_id), render: (e) => <span className="sys-mono">{label(e.target_id)}</span> },
       {
         key: 'conf', header: 'Confidence', unit: '0 to 1', numeric: true, sort: (e) => n(e.confidence),
@@ -159,8 +159,6 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
   )
 
   const a = data?.analytics ?? {}
-
-  const edgeType = edgeTypes.size === 1 ? [...edgeTypes][0] : ''
 
   return (
     <>
@@ -197,15 +195,22 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
         </ToolbarGroup>
         {availableEdgeTypes.length ? (
           <ToolbarGroup label="Relationship">
-            <Segmented
-              label="Relationship type"
-              options={[
-                { value: '', label: 'All' },
-                ...availableEdgeTypes.slice(0, 8).map((t) => ({ value: t, label: relationName(t), title: t })),
-              ]}
-              value={edgeType}
-              onChange={(v) => setEdgeTypes(v ? new Set([v]) : new Set())}
-            />
+            {/* Any number of types at once, so this is a row of toggles. */}
+            <div className="sys-seg" role="group" aria-label="Relationship types">
+              <button type="button" className="sys-btn" aria-pressed={edgeTypes.size === 0} onClick={() => setEdgeTypes(new Set())}>All</button>
+              {availableEdgeTypes.map((t) => (
+                <button
+                  key={t} type="button" className="sys-btn" title={t} aria-pressed={edgeTypes.has(t)}
+                  onClick={() => setEdgeTypes((prev) => {
+                    const next = new Set(prev)
+                    if (!next.delete(t)) next.add(t)
+                    return next
+                  })}
+                >
+                  {relationName(t)}
+                </button>
+              ))}
+            </div>
           </ToolbarGroup>
         ) : null}
       </Toolbar>
@@ -288,7 +293,6 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                       <table className="sys-table sys-table--compact">
                         <thead>
                           <tr>
-                            <th scope="col">Direction</th>
                             <th scope="col">Relationship</th>
                             <th scope="col">Entity</th>
                             <th scope="col" className="num">Confidence</th>
@@ -302,8 +306,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                             const outgoing = e.source_id === selected.id
                             return (
                               <tr key={`${e.source_id}-${e.target_id}-${i}`}>
-                                <td className="sys-meta">{outgoing ? 'To' : 'From'}</td>
-                                <td><span className="sys-meta sys-meta--strong" title={e.type}>{relationName(e.type)}</span></td>
+                                <td><span className="sys-meta sys-meta--strong" title={e.type}>{edgePhrase(e.type, outgoing)}</span></td>
                                 <td>
                                   <button
                                     type="button"

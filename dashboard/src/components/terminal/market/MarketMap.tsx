@@ -239,8 +239,8 @@ function SectorMap({ sectors, horizon, active, onActive }: {
             <th scope="col" className="mm-t__spark">90 trading days</th>
             <th scope="col" className="num">21 days</th>
             <th scope="col" className="num">63 days</th>
-            <th scope="col" className="num mm-t__opt">Volatility</th>
-            <th scope="col" className="mm-t__opt">50-day average</th>
+            <th scope="col" className="num">Volatility</th>
+            <th scope="col">50-day average</th>
           </tr>
         </thead>
         <tbody>
@@ -256,14 +256,17 @@ function SectorMap({ sectors, horizon, active, onActive }: {
                   data-selected={isOpen ? 'true' : undefined}
                   onMouseEnter={() => onActive(s.symbol)}
                   onMouseLeave={() => onActive(null)}
+                  // For a pointer only: the keyboard has the button inside.
+                  tabIndex={-1}
+                  onClick={() => setOpen(isOpen ? null : s.symbol)}
                 >
                   <td>
-                    {/* The row's one control, reading as its first cell. */}
+                    {/* The row's one control, reading as its first cell. Its click
+                        reaches the row, which opens wherever it is pressed. */}
                     <button
                       type="button"
                       className="sys-focusable mm-t__open"
                       aria-expanded={isOpen}
-                      onClick={() => setOpen(isOpen ? null : s.symbol)}
                       aria-label={`${s.name}, ${signed(s.strength_21d)} over 21 days, ${s.above_50d ? 'above' : 'below'} its 50-day average`}
                       onFocus={() => onActive(s.symbol)}
                       onBlur={() => onActive(null)}
@@ -279,8 +282,8 @@ function SectorMap({ sectors, horizon, active, onActive }: {
                   </td>
                   <td className="num"><Value value={s.strength_21d} kind="percent" digits={1} signed tone /></td>
                   <td className="num"><Value value={s.momentum_63d} kind="percent" digits={1} signed tone /></td>
-                  <td className="num mm-t__opt"><Value value={s.volatility} kind="percent" digits={0} /></td>
-                  <td className="mm-t__opt mm-t__side">{s.above_50d ? 'Above' : 'Below'}</td>
+                  <td className="num"><Value value={s.volatility} kind="percent" digits={0} /></td>
+                  <td className="mm-t__side">{s.above_50d ? 'Above' : 'Below'}</td>
                 </tr>
                 {/* Opening a sector turns a reading into a next step. The row
                     carries no constituent list — the dashboard payload does not

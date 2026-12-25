@@ -53,6 +53,16 @@ function Section({ id, title, kind, subtitle, actions, children }: {
   )
 }
 
+/** A passage a language model wrote, inside a section the engine computed. */
+function Written({ children }: { children: ReactNode }) {
+  return (
+    <div className="rp-written">
+      <p className="sys-meta">Written by a language model from the cited evidence</p>
+      {children}
+    </div>
+  )
+}
+
 /** The reading line: just below where a picked heading arrives. */
 const readingLine = () => anchorOffset() + 24
 
@@ -303,7 +313,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
             {q ? <> (composite score <span className="sys-num">{signed(q.rawScore, 2)}</span>)</> : null}
             {a.price !== null ? <>, analyzing the {a.technicalIntelligence?.as_of ? `${a.technicalIntelligence.as_of} ` : ''}close of <span className="sys-num">{a.price.toFixed(2)}</span></> : null}.
             {a.verdict !== a.riskAdjusted ? <> The raw signal was {a.verdict}; the macro regime dampened it.</> : null}
-            {' '}The signal, confidence and risk are the engine&apos;s; sections written by a language model say so under their titles.
+            {' '}The signal, confidence and risk are the engine&apos;s; every passage a language model wrote says so above it.
           </p>
           {gen && ai ? (
             <div className="rp-generated">
@@ -392,7 +402,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
               head={['Indicator', 'Reading', 'Detail', 'State']}
               rows={a.technicalIntelligence.indicators.map((i) => [i.label, <span key="v" className="sys-num">{i.value}</span>, i.detail, i.state])}
             />
-            {gen && ai?.technicalReasoning ? <p className="rp-prose rp-prose--gen">{ai.technicalReasoning}<Cites ids={one('technical_reasoning')} index={index} symbol={a.ticker} /></p> : null}
+            {gen && ai?.technicalReasoning ? <Written><p className="rp-prose">{ai.technicalReasoning}<Cites ids={one('technical_reasoning')} index={index} symbol={a.ticker} /></p></Written> : null}
           </Section>
         ) : null}
 
@@ -410,12 +420,12 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
               rows={a.macroContext.rates.map((m) => [m.label, `${m.value.toFixed(2)}${m.unit}`, m.change === null ? '—' : `${fmtSigned(m.change, 2)}`, m.as_of, m.why])}
             />
           ) : null}
-          {gen && ai?.macroReasoning ? <p className="rp-prose rp-prose--gen">{ai.macroReasoning}<Cites ids={one('macro_reasoning')} index={index} symbol={a.ticker} /></p> : null}
+          {gen && ai?.macroReasoning ? <Written><p className="rp-prose">{ai.macroReasoning}<Cites ids={one('macro_reasoning')} index={index} symbol={a.ticker} /></p></Written> : null}
         </Section>
 
         {a.headlines.length ? (
           <Section id="news" title="News and events">
-            {gen && ai?.newsReasoning ? <p className="rp-prose rp-prose--gen">{ai.newsReasoning}<Cites ids={one('news_reasoning')} index={index} symbol={a.ticker} /></p> : null}
+            {gen && ai?.newsReasoning ? <Written><p className="rp-prose">{ai.newsReasoning}<Cites ids={one('news_reasoning')} index={index} symbol={a.ticker} /></p></Written> : null}
             <Timeline items={a.headlines.map((h) => newsItem(h, { linked: isPro }))} limit={8} />
             {a.newsStream ? <p className="rp-src">{a.newsStream.unique} distinct stories from {a.newsStream.providers.map((p) => sourceName(p)).join(', ')} · {a.newsStream.corroborated} corroborated by more than one vendor.</p> : null}
           </Section>
@@ -452,13 +462,15 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
               The engine&apos;s risk score is <strong>{q?.riskScore}/100</strong>; its largest components are {riskRows.slice(0, 3).map((c) => `${c.name.replace(/_/g, ' ')} (${ordinal(c.percentile)} percentile)`).join(', ')}.
             </p>
           ) : null}
-          {gen && ai?.riskReasoning ? <p className="rp-prose rp-prose--gen">{ai.riskReasoning}<Cites ids={one('risk_reasoning')} index={index} symbol={a.ticker} /></p> : null}
+          {gen && ai?.riskReasoning ? <Written><p className="rp-prose">{ai.riskReasoning}<Cites ids={one('risk_reasoning')} index={index} symbol={a.ticker} /></p></Written> : null}
           {gen && ai?.keyRisks.length ? (
             /* Model-written, under the engine's own risk sentence: marked as
                generated like every narrative paragraph outside the synthesis. */
-            <ul className="rp-list rp-list--gen">
-              {ai.keyRisks.map((k, i) => <li key={k}>{k}<Cites ids={many('key_risks')?.[i]} index={index} symbol={a.ticker} /></li>)}
-            </ul>
+            <Written>
+              <ul className="rp-list">
+                {ai.keyRisks.map((k, i) => <li key={k}>{k}<Cites ids={many('key_risks')?.[i]} index={index} symbol={a.ticker} /></li>)}
+              </ul>
+            </Written>
           ) : null}
         </Section>
 

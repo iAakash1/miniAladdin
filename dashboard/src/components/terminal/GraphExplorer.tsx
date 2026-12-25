@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { Grid, Panel, StateBlock, Strip } from '@/components/system'
 import { StripSkeleton, Toolbar } from '@/components/system/composition'
+import SpokeLabel from '@/components/system/SpokeLabel'
+import { plainWords } from '@/components/system/state-meaning'
 import { EDGE_LABELS } from '@/lib/knowledge'
 import { emptySnapshot, recentSnapshot, subscribeSymbols } from '@/lib/symbols'
 import { sourceName } from '@/lib/sources'
@@ -117,7 +119,7 @@ export default function GraphExplorer() {
   const recenter = useCallback(
     (node: GraphNodeRef) => {
       router.push(
-        `/terminal/graph?node=${encodeURIComponent(node.id)}&label=${encodeURIComponent(node.label)}`,
+        `/terminal/graph/explore?node=${encodeURIComponent(node.id)}&label=${encodeURIComponent(node.label)}`,
       )
     },
     [router],
@@ -125,7 +127,7 @@ export default function GraphExplorer() {
 
   // Memoised so the empty-array fallback is not a fresh identity each
   // render, which would invalidate the layout memo below on every pass.
-  const edges = useMemo(() => slice?.edges ?? [], [slice])
+  const found = useMemo(() => slice?.edges ?? [], [slice])
 
   /* Radial layout **grouped by relationship type**, each type given its own
      contiguous arc.
@@ -141,8 +143,8 @@ export default function GraphExplorer() {
    * the shape itself carries the classification the sidebar was already
    * reporting. */
   const { positioned, groups } = useMemo(() => {
-    const buckets = new Map<string, typeof edges>()
-    for (const edge of edges) {
+    const buckets = new Map<string, typeof found>()
+    for (const edge of found) {
       const key = edge.types[0] ?? 'related'
       const bucket = buckets.get(key)
       if (bucket) bucket.push(edge)
@@ -150,14 +152,14 @@ export default function GraphExplorer() {
     }
     // Largest families first, so the dominant relationship reads at the top.
     const ordered = [...buckets.entries()].sort((a, b) => b[1].length - a[1].length)
-    const total = edges.length || 1
+    const total = found.length || 1
 
     // A gap between sectors is what makes the grouping visible at a glance;
     // without it adjacent families merge back into one ring.
     const GAP = 0.16
     const usable = 2 * Math.PI - GAP * ordered.length
 
-    const laid: Array<{ edge: (typeof edges)[number]; x: number; y: number }> = []
+    const laid: Array<{ edge: (typeof found)[number]; x: number; y: number; degrees: number }> = []
     const legend: Array<{ type: string; count: number; midAngle: number }> = []
     let cursor = -Math.PI / 2
 
@@ -166,14 +168,16 @@ export default function GraphExplorer() {
       members.forEach((edge, index) => {
         // Centre each member in its own slot inside the sector.
         const angle = cursor + (span * (index + 0.5)) / members.length
-        const radius = RADIUS + (index % 2 === 0 ? 0 : 46)
-        laid.push({ edge, x: Math.cos(angle) * radius, y: Math.sin(angle) * radius })
+        laid.push({ edge, x: Math.cos(angle) * RADIUS, y: Math.sin(angle) * RADIUS, degrees: (angle * 180) / Math.PI })
       })
       legend.push({ type, count: members.length, midAngle: cursor + span / 2 })
       cursor += span + GAP
     }
     return { positioned: laid, groups: legend }
-  }, [edges])
+  }, [found])
+
+  // In the order they are drawn, so the one highlighted is the one described.
+  const edges = useMemo(() => positioned.map((p) => p.edge), [positioned])
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (edges.length === 0) return
@@ -265,40 +269,20 @@ export default function GraphExplorer() {
                 No connections are recorded for {slice?.center.label ?? nodeId}. It is in the graph, but no
                 provider has asserted a relationship for it yet. Open a company to explore a fuller one.
               </p>
-              <Link href="/terminal/graph?node=company:NVDA&label=NVDA" className="sys-btn">
+              <Link href="/terminal/graph/explore?node=company:NVDA&label=NVDA" className="sys-btn">
                 Explore NVDA
               </Link>
             </div>
           ) : (
             <svg
               ref={svgRef}
-              viewBox="-320 -230 640 460"
+              viewBox="-300 -290 600 580"
               role="application"
               aria-label={`Knowledge graph centered on ${slice?.center.label}`}
               tabIndex={0}
               onKeyDown={onKeyDown}
-              style={{ width: '100%', height: 'auto', maxHeight: 480, outline: 'none' }}
+              style={{ width: '100%', height: 'auto', maxHeight: 620, outline: 'none' }}
             >
-              {/* Sector labels — the grouping is only useful if it is named.
-                  Placed outside the node ring at each family's mid-angle. */}
-              {groups.length > 1 && groups.map((group) => {
-                const r = RADIUS + 96
-                const x = Math.cos(group.midAngle) * r
-                const y = Math.sin(group.midAngle) * r
-                return (
-                  <text
-                    key={`sector-${group.type}`}
-                    x={x} y={y}
-                    textAnchor={Math.abs(Math.cos(group.midAngle)) < 0.3
-                      ? 'middle'
-                      : Math.cos(group.midAngle) > 0 ? 'start' : 'end'}
-                    style={{ fontSize: 'var(--t-micro)', fill: 'var(--ink-faint)' }}
-                  >
-                    {EDGE_LABELS[group.type] ?? group.type} ({group.count})
-                  </text>
-                )
-              })}
-
               {/* Edges first so nodes paint above them */}
               {positioned.map(({ edge, x, y }, index) => (
                 <line
@@ -309,17 +293,29 @@ export default function GraphExplorer() {
                 />
               ))}
 
+              {/* Each family of links is named on its own lines, inside the ring:
+                  the grouping is only useful if it is named. */}
+              {groups.length > 1 && groups.map((group) => (
+                <SpokeLabel
+                  key={`sector-${group.type}`}
+                  text={`${EDGE_LABELS[group.type] ?? group.type} ${group.count}`}
+                  degrees={(group.midAngle * 180) / Math.PI}
+                  gap={58}
+                  quiet
+                />
+              ))}
+
               {/* Center */}
               <circle r={NODE_R + 3} fill={nodeColor(slice?.center.type ?? 'company')} />
               <text
-                y={-16} textAnchor="middle"
-                style={{ fontSize: 'var(--t-body)', fontWeight: 600, fill: 'var(--ink)' }}
+                y={24} textAnchor="middle" fontSize={13} fontWeight={600} fill="var(--ink)"
+                stroke="var(--p-panel)" strokeWidth={4} paintOrder="stroke"
               >
                 {slice?.center.label}
               </text>
 
               {/* Neighbours */}
-              {positioned.map(({ edge, x, y }, index) => {
+              {positioned.map(({ edge, x, y, degrees }, index) => {
                 const isActive = index === active
                 return (
                   <g
@@ -336,17 +332,7 @@ export default function GraphExplorer() {
                       fill={nodeColor(edge.node.type)}
                       opacity={isActive ? 1 : 0.85}
                     />
-                    <text
-                      y={y > 0 ? 20 : -13}
-                      textAnchor="middle"
-                      style={{
-                        fontSize: 'var(--t-meta)',
-                        fill: isActive ? 'var(--ink)' : 'var(--ink-muted)',
-                        fontWeight: isActive ? 600 : 400,
-                      }}
-                    >
-                      {edge.node.label.length > 22 ? `${edge.node.label.slice(0, 21)}…` : edge.node.label}
-                    </text>
+                    <SpokeLabel text={edge.node.label} degrees={degrees} gap={NODE_R + 5} strong={isActive} />
                   </g>
                 )
               })}
@@ -365,7 +351,7 @@ export default function GraphExplorer() {
               <div>
                 <p className="sys-label" style={{ margin: '0 0 4px' }}>Entity</p>
                 <p style={{ margin: 0, fontSize: 'var(--t-value)', fontWeight: 600 }}>{edges[active].node.label}</p>
-                <p style={{ margin: 0, fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>{edges[active].node.type}</p>
+                <p style={{ margin: 0, fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>{plainWords(edges[active].node.type)}</p>
               </div>
               <div>
                 <p className="sys-label" style={{ margin: '0 0 4px' }}>Connection</p>

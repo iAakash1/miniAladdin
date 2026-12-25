@@ -116,6 +116,7 @@ export default function DeployedModel() {
 
   const model = status?.model
   const live = Boolean(status?.configured && status?.health?.model_loaded)
+  const waking = status?.health?.status === 'waking'
   const spec = model?.specification_metrics
 
   return (
@@ -181,8 +182,8 @@ export default function DeployedModel() {
         {!live ? (
           <StateBlock
             state="unavailable"
-            title="No prediction is produced"
-            detail={status?.health?.error ? `${readerError(status.health.error)}.` : `${readerError(status?.health?.detail ?? 'The inference service is not configured')}.`}
+            title={waking ? 'The model service is starting' : 'No prediction is produced'}
+            detail={waking ? 'It sleeps when nobody has used it for a while. Try again in about a minute.' : status?.health?.error ? `${readerError(status.health.error)}.` : `${readerError(status?.health?.detail ?? 'The inference service is not configured')}.`}
           >
             <Prose size="tight">
               The research evidence elsewhere on this page is read from local
@@ -212,7 +213,7 @@ export default function DeployedModel() {
                 {result.predictions.map((p) => (
                   <div key={p.symbol} style={{ marginTop: 'var(--d-3)' }}>
                     <Strip metrics={[
-                      { label: `Rank, ${p.symbol}`, value: p.prediction, kind: 'rank', title: '21-session cross-sectional rank' },
+                      { label: `Predicted rank, ${p.symbol}`, value: p.prediction, kind: 'score' },
                       { label: 'Model', value: `${result.model_id ?? '—'}@4.0` },
                       { label: 'Experiment', value: result.experiment_id ?? null },
                       { label: 'Features as of', value: result.feature_as_of ?? null },
@@ -225,7 +226,7 @@ export default function DeployedModel() {
                 <Prose size="tight" caution>
                   <strong>This is not a buy or sell signal.</strong> The output is a
                   rank relative to the other 249 names in the universe over a
-                  21-session horizon — not a return, not a price target, not
+                  21-session horizon, from −1 (lowest) to 1 (highest) — not a return, not a price target, not
                   investment advice. It comes from a model whose net Sharpe is
                   negative at the assumed cost and which the registry refuses to
                   promote. Features are a frozen snapshot dated{' '}

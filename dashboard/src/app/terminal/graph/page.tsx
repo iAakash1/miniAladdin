@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 
 import Workbench from '@/components/system/Workbench'
 import GraphWorkspace from '@/components/terminal/GraphWorkspace'
@@ -9,7 +10,10 @@ export const metadata: Metadata = {
   description: 'The relationship graph: what connects to what, and on whose authority.',
 }
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ node?: string; label?: string }> }) {
+  // The server's links name one entity here; the path explorer is the page that opens it.
+  const { node, label } = await searchParams
+  if (node) redirect(`/terminal/graph/explore?${new URLSearchParams(label ? { node, label } : { node })}`)
   return (
     <Workbench title="Knowledge graph" subtitle="How companies, people and products are linked, and who says so"
       context={

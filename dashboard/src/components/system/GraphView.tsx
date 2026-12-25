@@ -13,7 +13,11 @@
  */
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+
+import SpokeLabel from './SpokeLabel'
+import { edgePhrase } from '@/lib/knowledge'
+import { sourceName } from '@/lib/sources'
 
 export interface GraphNode {
   id: string
@@ -50,17 +54,31 @@ interface Placed extends GraphNode {
   x: number
   y: number
   ring: number
+  /** Direction from the centre, in degrees: its name is written along it. */
+  angle: number
+  /** Whether its ring has room for names; the rest are named when connected. */
+  named: boolean
 }
 
+/** The drawing's own units. The outer ring leaves room for the names around it. */
+const WIDTH = 1000
+const HEIGHT = 560
+const OUTER = { rx: 330, ry: 150 }
+/** Names closer than this overlap. */
+const NAME_ROOM = { outer: 80, inner: 12 }
+
+/** A type key as a reader writes it: `company` → "Company". */
+const typeWord = (type: string) => type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, ' ')
+
+
 export function GraphView({
-  nodes, edges, roots, selectedId, onSelect, height = 520,
+  nodes, edges, roots, selectedId, onSelect,
 }: {
   nodes: GraphNode[]
   edges: GraphEdge[]
   roots: string[]
   selectedId?: string | null
   onSelect?: (node: GraphNode) => void
-  height?: number
 }) {
   const [hovered, setHovered] = useState<string | null>(null)
 
@@ -104,10 +122,9 @@ export function GraphView({
       rings.set(d, list)
     }
 
-    const cx = 500
-    const cy = height / 2
+    const cx = WIDTH / 2
+    const cy = HEIGHT / 2
     const maxDepth = Math.max(...rings.keys())
-    const step = maxDepth > 0 ? (Math.min(cx, cy) - 40) / maxDepth : 0
 
     const out: Placed[] = []
     for (const [depth, group] of [...rings.entries()].sort((a, b) => a[0] - b[0])) {
@@ -117,18 +134,21 @@ export function GraphView({
       if (depth === 0) {
         ordered.forEach((n, i) => {
           const spread = ordered.length > 1 ? (i - (ordered.length - 1) / 2) * 60 : 0
-          out.push({ ...n, x: cx + spread, y: cy, ring: 0 })
+          out.push({ ...n, x: cx + spread, y: cy, ring: 0, angle: 0, named: true })
         })
         continue
       }
-      const radius = step * depth
+      const share = depth / maxDepth
+      const named = ordered.length <= (depth === maxDepth ? NAME_ROOM.outer : NAME_ROOM.inner)
       ordered.forEach((n, i) => {
-        const angle = (i / ordered.length) * Math.PI * 2 - Math.PI / 2
-        out.push({ ...n, x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) * 0.62, ring: depth })
+        const turn = (i / ordered.length) * Math.PI * 2 - Math.PI / 2
+        const dx = OUTER.rx * share * Math.cos(turn)
+        const dy = OUTER.ry * share * Math.sin(turn)
+        out.push({ ...n, x: cx + dx, y: cy + dy, ring: depth, angle: (Math.atan2(dy, dx) * 180) / Math.PI, named })
       })
     }
     return out
-  }, [nodes, edges, roots, height])
+  }, [nodes, edges, roots])
 
   const position = useMemo(() => new Map(placed.map((p) => [p.id, p])), [placed])
 
@@ -143,10 +163,15 @@ export function GraphView({
     return set
   }, [active, edges])
 
+  // Where the drawing is wider than its panel, it opens on the centre.
+  const centre = useCallback((box: HTMLDivElement | null) => {
+    if (box) box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2
+  }, [])
+
   if (!placed.length) {
     return (
-      <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed var(--rule)', color: 'var(--ink-faint)', fontFamily: 'var(--font-mono)', fontSize: 'var(--t-meta)' }}>
-        no nodes
+      <div style={{ height: HEIGHT, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed var(--rule)', color: 'var(--ink-faint)', fontFamily: 'var(--font-mono)', fontSize: 'var(--t-meta)' }}>
+        Nothing matches these filters
       </div>
     )
   }
@@ -154,26 +179,25 @@ export function GraphView({
   const maxRing = Math.max(...placed.map((p) => p.ring))
 
   return (
-    <div className="sys-scroll-x">
+    <div>
+      <div className="sys-scroll-x" ref={centre}>
       <svg
-        viewBox={`0 0 1000 ${height}`}
-        width="100%"
-        height={height}
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label="relationship graph"
-        // Scales to its container rather than forcing a scroll: a graph is
-        // readable at any width, unlike a table, so it should shrink.
-        style={{ display: 'block', minWidth: 0 }}
+        aria-label="Relationship graph"
+        // Shrinks with its panel until the names would stop being readable,
+        // and scrolls sideways after that.
+        style={{ display: 'block', width: '100%', minWidth: 760, height: 'auto' }}
         onMouseLeave={() => setHovered(null)}
       >
         {/* Hop rings, so distance from the query is legible as geometry. */}
         {Array.from({ length: maxRing }, (_, i) => i + 1).map((r) => {
-          const step = maxRing > 0 ? (Math.min(500, height / 2) - 40) / maxRing : 0
+          const share = r / maxRing
           return (
             <ellipse
               key={r}
-              cx={500} cy={height / 2}
-              rx={step * r} ry={step * r * 0.62}
+              cx={WIDTH / 2} cy={HEIGHT / 2}
+              rx={OUTER.rx * share} ry={OUTER.ry * share}
               fill="none" stroke="var(--rule)" strokeDasharray="2 4"
             />
           )
@@ -193,7 +217,7 @@ export function GraphView({
               strokeWidth={0.4 + confidence * 1.1}
               opacity={dim ? 0.06 : 0.3 + confidence * 0.3}
             >
-              <title>{`${e.type} · ${e.provider ?? 'unknown provider'} · confidence ${confidence.toFixed(2)}`}</title>
+              <title>{`${edgePhrase(e.type)} · ${sourceName(e.provider) ?? 'source not named'} · confidence ${confidence.toFixed(2)}`}</title>
             </line>
           )
         })}
@@ -225,30 +249,33 @@ export function GraphView({
                 strokeWidth={isSelected ? 2 : 0}
                 transform={isRoot ? 'scale(1.5)' : undefined}
               />
-              <text
-                x={0} y={isRoot ? 18 : 14}
-                textAnchor="middle"
-                fontSize={isRoot ? 11 : 10}
-                fontFamily="var(--font-mono)"
-                fill={isSelected || isRoot ? 'var(--ink)' : 'var(--ink-muted)'}
-              >
-                {p.label.length > 18 ? `${p.label.slice(0, 17)}…` : p.label}
-              </text>
-              <title>{`${p.label}\n${p.type}\nhop ${p.ring}${p.description ? `\n${p.description}` : ''}`}</title>
+              {isRoot ? (
+                <text
+                  y={22} textAnchor="middle" fontSize={13} fontWeight={600}
+                  fontFamily="var(--font-sans)" fill="var(--ink)"
+                  stroke="var(--p-panel)" strokeWidth={4} paintOrder="stroke"
+                >
+                  {p.label}
+                </text>
+              ) : p.named || connected?.has(p.id) ? (
+                <SpokeLabel text={p.label} degrees={p.angle} strong={isSelected} wide />
+              ) : null}
+              <title>{`${p.label}\n${typeWord(p.type)}${p.description ? `\n${p.description}` : ''}`}</title>
             </g>
           )
         })}
       </svg>
+      </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--d-3)', padding: 'var(--d-2) var(--d-3)', borderTop: '1px solid var(--rule)' }}>
         {types.map((t) => (
           <span key={t} className="sys-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <span style={{ width: 7, height: 7, background: typeTone(t, types) }} />
-            {t}
+            {typeWord(t)}
           </span>
         ))}
         <span className="sys-meta" style={{ marginLeft: 'auto' }}>
-          rings are hop distance from the query · edge weight is confidence
+          Each ring is one step further away. A thicker line is a surer link.
         </span>
       </div>
     </div>

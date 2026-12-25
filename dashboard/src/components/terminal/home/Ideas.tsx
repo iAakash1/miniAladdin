@@ -103,6 +103,10 @@ export default function Ideas() {
         ) : answer.error ? (
           <StateBlock state="unavailable" title="Rankings could not be loaded" detail={`${readerError(answer.error)}.`} />
         ) : rows.length ? (
+          <>
+          {d?.stale ? (
+            <StateBlock state="stale" title="This ranking is not current" detail={d.stale_reason ?? 'The last refresh did not complete'} />
+          ) : null}
           <div className="sys-scroll-x">
             <table className="sys-table home-ideas__t">
               <thead>
@@ -137,6 +141,7 @@ export default function Ideas() {
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <p className="sys-empty home-ideas__empty">
             {view === 'conviction'
@@ -144,7 +149,7 @@ export default function Ideas() {
               : 'Nothing to list here right now.'}
           </p>
         )}
-        <p className="home-ideas__note">{note}</p>
+        <p className="home-ideas__note">{note} Not personalised advice.</p>
       </div>
     </Panel>
   )

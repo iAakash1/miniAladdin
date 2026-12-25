@@ -225,7 +225,7 @@ export function Review({
         <span className="ticket__qty">{preview.qty}</span>
         <span className="ticket__sym">{symbol}</span>
         <span className="ticket__meta">
-          {plainWords(preview.order_type)} order · {preview.time_in_force === 'gtc' ? 'until cancelled' : preview.time_in_force === 'day' ? 'today only' : preview.time_in_force}
+          {plainWords(preview.order_type)} order · {preview.time_in_force === 'gtc' ? 'until cancelled' : preview.time_in_force === 'day' ? 'good for one trading day' : preview.time_in_force}
         </span>
       </div>
 
@@ -237,7 +237,7 @@ export function Review({
 
       {/* Never dropped. The number above is an estimate and this says why. */}
       <p className="ticket__basis">
-        {preview.estimate.basis}
+        {preview.estimate.basis.charAt(0).toUpperCase() + preview.estimate.basis.slice(1)}
         {preview.estimate.source ? ` · via ${sourceName(preview.estimate.source)}` : ''}
       </p>
 

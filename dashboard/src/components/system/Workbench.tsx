@@ -32,6 +32,7 @@ import { recentSnapshot } from '@/lib/symbols'
 
 export default function Workbench({
   title,
+  mark,
   subtitle,
   actions,
   context,
@@ -42,6 +43,8 @@ export default function Workbench({
   width = 'default',
 }: {
   title: string
+  /** The logo of the one thing the page is about, beside its name. */
+  mark?: ReactNode
   subtitle?: ReactNode
   actions?: ReactNode
   /** Explanatory content for this view, shown in the About drawer. */
@@ -135,9 +138,12 @@ export default function Workbench({
             <div className="ws" id="workspace" data-scroll-root="">
               {header ? (
                 <header className="ws-head" data-width={width}>
-                  <div className="ws-head__title">
-                    <h1 className="ws-head__h1">{heading}</h1>
-                    {subtitle ? <p className="ws-head__sub">{subtitle}</p> : null}
+                  <div className="ws-head__lead">
+                    {mark}
+                    <div className="ws-head__title">
+                      <h1 className="ws-head__h1">{heading}</h1>
+                      {subtitle ? <p className="ws-head__sub">{subtitle}</p> : null}
+                    </div>
                   </div>
                   {actions || context ? (
                     <div className="ws-head__actions">

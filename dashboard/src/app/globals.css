@@ -354,7 +354,6 @@ img { max-width: 100%; display: block; }
 @media (max-width: 900px) {
   .mm-body { grid-template-columns: 1fr; }
   .mm-read { border-right: none; border-bottom: 1px solid var(--rule); }
-  .mm-t__opt { display: none; }
 }
 
 /* ---------- Auth shell (login/signup) ---------- */
@@ -1096,7 +1095,8 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border-radius: var(--r-sm);
+  /* The mark names the corner that suits its size, so 16 px and 52 px read as one shape. */
+  border-radius: var(--cmark-r, var(--r-sm));
   overflow: hidden;
   border: 1px solid var(--rule);
   background: var(--p-raised);
@@ -1109,23 +1109,16 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   color: var(--cmark-ink, var(--ink-muted));
   transition: opacity var(--t-fast) var(--ease);
 }
-/* ── The plate, and why it lives on the parent ──────────────────────────────
-   Provider marks are transparent PNGs and mostly dark ink, so they need a
-   light plate to survive the terminal's near-black surface. But a *white
-   logo* on a white plate disappears, and that is not a hypothetical: of the
-   eleven sector ETFs on the Market map, XLK's mark is 88% near-white and
-   XLE's is 93% transparent, so both rendered as blank squares.
-
-   The fix is to trace the ink. `filter: drop-shadow` follows an element's
-   alpha channel, so a hairline shadow outlines a white logo and is hidden
-   behind a dark one — one rule that resolves both cases. That only works if
-   the image itself is transparent, which is why the plate moved to the
-   parent: with `background` on the <img>, drop-shadow would trace the
-   square rather than the mark inside it. */
-.cmark[data-state='ready'] {
-  background: var(--plate);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
-}
+/* ── The tile a logo sits on ───────────────────────────────────────────────
+   Logo files are drawn for one background and do not say which, so the mark
+   reads the pixels (lib/logoArt) and asks for the tile its artwork shows up
+   on: `light` behind dark or coloured ink, `dark` behind white ink. When a
+   host does not let its pixels be read the tile is `outline`: light, with a
+   hairline shadow that follows the artwork's edge, so white ink on it is at
+   least traced. The tile is on the parent because a shadow on an image that
+   had its own background would trace the square instead of the mark. */
+.cmark[data-state='ready'] { background: var(--plate); }
+.cmark[data-plate='dark'] { background: var(--plate-dark); border-color: var(--plate-dark-edge); }
 /* With the plate painted, the monogram beneath would show through the
    logo's transparent regions as a ghost. */
 .cmark[data-state='ready'] .cmark__mono { opacity: 0; }
@@ -1135,8 +1128,9 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 2px;
-  filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.5)) brightness(var(--plate-dim));
+  padding: 10%;
+  filter: brightness(var(--plate-dim));
+  transform: translate(var(--logo-x, 0), var(--logo-y, 0)) scale(var(--logo-scale, 1));
   /* Hidden until it has pixels. An <img> whose src is still in flight — or
      is about to 404 into the next provider — would otherwise paint as a bare
      square, which is precisely what a broken mark looks like. `data-state`
@@ -1145,6 +1139,9 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   transition: opacity var(--t-fast) var(--ease);
 }
 .cmark[data-state='ready'] .cmark__img { opacity: 1; }
+.cmark[data-plate='dark'] .cmark__img { filter: none; }
+.cmark[data-plate='outline'] .cmark__img { filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.5)) brightness(var(--plate-dim)); }
+.cmark[data-bleed] .cmark__img { padding: 0; }
 /* While a logo is being fetched the monogram simply stays: it is real content,
    not a placeholder, so it does not need to pulse to say it is there. */
 @media (prefers-reduced-motion: reduce) {
@@ -1166,7 +1163,7 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
 /* ── Source mark ───────────────────────────────────────────────────────────
    A favicon for an evidence source. Same failure posture as the company
    mark: the letter is the floor, the icon is the bonus. */
-.smark {
+.srcmark {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1181,7 +1178,7 @@ th[aria-sort]:not([aria-sort='none']) { background: color-mix(in srgb, var(--acc
   font-weight: 700;
   color: var(--ink-faint);
 }
-.smark__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--plate); filter: brightness(var(--plate-dim)); }
+.srcmark__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--plate); filter: brightness(var(--plate-dim)); }
 
 /* ── Confidence bar ────────────────────────────────────────────────────────
    A number the payload already reports, given a length so a column of them

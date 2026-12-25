@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   description: 'The research record: every experiment, its dataset sources and their point-in-time classification.',
 }
 
-export default function ExperimentsPage() {
+export default async function ExperimentsPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+  const params = await searchParams
   return (
     <Workbench
       title="Experiments"
@@ -35,7 +36,7 @@ export default function ExperimentsPage() {
       }
     >
       <ResearchHistory />
-      <ExperimentRegistry />
+      <ExperimentRegistry key={params.id} linked={params.id} />
       {/* The search that produced the candidates above: 873 configurations of
           worker time, and what spending them cost the study in significance.
           A wide search always finds an impressive statistic; the only question

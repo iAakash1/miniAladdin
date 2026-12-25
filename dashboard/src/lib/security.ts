@@ -141,7 +141,7 @@ export async function searchSecurities(
     .filter((x): x is ScreenResult & { symbol: string } => Boolean(x.symbol))
     .map((x) => ({
       symbol: x.symbol.toUpperCase(),
-      name: x.name ? titleCase(x.name) : null,
+      name: x.name ? titleCase(x.name, x.symbol) : null,
       via: x.via ?? null,
     }))
 
@@ -193,7 +193,7 @@ export async function screenQuery(query: string, signal: AbortSignal): Promise<S
   } = await r.json()
   const identity = (x: ScreenResult) => ({
     symbol: (x.symbol ?? '').toUpperCase(),
-    name: x.name ? titleCase(x.name) : null,
+    name: x.name ? titleCase(x.name, x.symbol ?? '') : null,
     via: x.via ?? null,
   })
   const byId = new Map<string, ScreenAnswer['results'][number]>()

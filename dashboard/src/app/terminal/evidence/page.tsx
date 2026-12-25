@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   description: 'The model registry as an evidence chain: validation geometry, costs, multiple-testing correction and the gates standing between a model and promotion.',
 }
 
-export default function EvidencePage() {
+export default async function EvidencePage({ searchParams }: { searchParams: Promise<{ entry?: string; model?: string }> }) {
+  const params = await searchParams
   return (
     <Workbench
       title="Governance"
@@ -65,7 +66,7 @@ export default function EvidencePage() {
       {/* What the research was run against: universe, point-in-time status,
           coverage. */}
       <ResearchContext />
-      <EvidenceChain />
+      <EvidenceChain key={params.entry ?? params.model} linked={params.entry ?? params.model} />
       {/* Whether the winner is skill or selection. A sorted leaderboard read
           on its own is an argument for its own top row, so the losers and the
           distribution the winner was drawn from go on the same page. */}

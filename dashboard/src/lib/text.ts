@@ -30,12 +30,18 @@ const STYLED: Record<string, string> = {
   ISHARES: 'iShares', ETRADE: 'E*TRADE', EBAY: 'eBay', PAYPAL: 'PayPal',
 }
 
+/** Abbreviations with no vowel that are still read as words. Anything else
+ *  without one is spelled out letter by letter: CVS, TJX, KKR, HP. */
+const CLIPPED = new Set([
+  'BLDG', 'DR', 'FT', 'GRP', 'HLDG', 'HLDGS', 'JR', 'MFG', 'MR', 'MT', 'SR', 'ST', 'SVCS', 'TR',
+])
+
 /** Suffixes that read better abbreviated with a stop. */
 const SUFFIX: Record<string, string> = {
   INC: 'Inc.', CORP: 'Corp.', LTD: 'Ltd.', CO: 'Co.',
 }
 
-function word(raw: string, index: number, total: number): string {
+function word(raw: string, index: number, total: number, symbol: string): string {
   const bare = raw.replace(/[.,]$/, '')
   const trail = raw.slice(bare.length)
 
@@ -50,6 +56,15 @@ function word(raw: string, index: number, total: number): string {
   // A token carrying digits or an ampersand is a styling — 3M, AT&T, S&P.
   if (/[0-9&]/.test(bare)) return bare + trail
 
+  // Initials keep their capitals, and so does a short name that is its own
+  // ticker: J.M. Smucker, SAP SE, IBM. A longer one is a word: Ball Corp.
+  if (/^[A-Z](?:\.[A-Z])+$/.test(bare)) return bare + trail
+  if (index === 0 && bare.length <= 3 && bare === symbol) return bare + trail
+  if (bare.length > 1 && !/[AEIOUY']/.test(bare) && !CLIPPED.has(bare)) return bare + trail
+
+  // McDonald's, Lowe's: the name, then its possessive.
+  if (bare.length > 3 && bare.endsWith("'S")) return `${word(bare.slice(0, -2), index, total + 1, symbol)}'s${trail}`
+
   /* A lone letter is a share class, not a word. "APPLOVIN CORP-CLASS A" came
      back as "Applovin Corp-Class a", because the minor-word list contains the
      article "a" — and a lowercase class letter reads as a typo in a list
@@ -59,8 +74,9 @@ function word(raw: string, index: number, total: number): string {
   const lower = bare.toLowerCase()
   if (index > 0 && MINOR.has(lower)) return lower + trail
 
-  // Hyphenated and slashed names capitalise on both sides of the separator.
-  const cased = lower.replace(/(^|[-/'])([a-z])/g, (_m, sep: string, ch: string) => sep + ch.toUpperCase())
+  // Hyphenated and slashed names capitalise on both sides of the separator, and
+  // O'Reilly after its apostrophe; a single letter there is an ending, not a name.
+  const cased = lower.replace(/(^|[-/]|'(?=[a-z]{2}))([a-z])/g, (_m, sep: string, ch: string) => sep + ch.toUpperCase())
   return cased + trail
 }
 
@@ -69,9 +85,10 @@ function word(raw: string, index: number, total: number): string {
  *
  * Only applied to names that arrive shouting. A name already in mixed case is
  * returned untouched, because the provider that bothered to case it knows
- * better than this function does.
+ * better than this function does. Given the ticker, a word that is the ticker
+ * keeps its capitals.
  */
-export function titleCase(name: string): string {
+export function titleCase(name: string, symbol = ''): string {
   const trimmed = name.trim()
   if (!trimmed) return trimmed
   if (!/[A-Z]/.test(trimmed)) return trimmed
@@ -79,7 +96,8 @@ export function titleCase(name: string): string {
   if (/[a-z]/.test(trimmed)) return trimmed
 
   const parts = trimmed.split(/\s+/)
-  return parts.map((w, i) => word(w, i, parts.length)).join(' ')
+  const own = symbol.trim().toUpperCase()
+  return parts.map((w, i) => word(w, i, parts.length, own)).join(' ')
 }
 
 /**

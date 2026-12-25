@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react'
 import Icon from '@/components/shell/Icon'
 import { Panel } from '@/components/system'
 import { openPalette } from '@/components/system/Palette'
+import CompanyMark from '@/components/ui/CompanyMark'
 import { emptySnapshot, recentSnapshot, subscribeSymbols } from '@/lib/symbols'
 
 /* Shortcuts only: large, well-known companies across sectors, so a first visit
@@ -47,7 +48,7 @@ export default function ResearchStart() {
       <p className="hs-picks">
         <span className="hs-picks__k">{recent.length ? 'Recent' : 'Try'}</span>
         {picks.map((s) => (
-          <Link key={s} href={`/company/${encodeURIComponent(s)}`} className="hs-pick">{s}</Link>
+          <Link key={s} href={`/company/${encodeURIComponent(s)}`} className="hs-pick"><CompanyMark ticker={s} size={18} />{s}</Link>
         ))}
       </p>
     </Panel>

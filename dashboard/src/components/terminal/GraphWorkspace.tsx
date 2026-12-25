@@ -1,6 +1,7 @@
 'use client'
 
 import { Grid, Panel, StateBlock, Strip } from '@/components/system'
+import SpokeLabel from '@/components/system/SpokeLabel'
 import { Segmented, StripSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import CompanyMark from '@/components/ui/CompanyMark'
 import WorkBoot from '@/components/ui/WorkBoot'
@@ -426,7 +427,7 @@ export default function GraphWorkspace() {
               role="application"
               className={`gfocus${related ? ' is-focusing' : ''}`}
               aria-label={`Knowledge graph for ${symbols}`}
-              style={{ width: '100%', height: 'auto', maxHeight: 520 }}
+              style={{ display: 'block', width: '100%', height: 'auto', maxHeight: 620 }}
             >
               {layout.edges.map((edge, i) => {
                 const active = edge.source === selected || edge.target === selected
@@ -446,9 +447,9 @@ export default function GraphWorkspace() {
                     strokeWidth={active ? 1.8 : 1}
                     opacity={active ? 1 : 0.75}
                   />
-                  {/* The relationship is named on the selected node's edges
-                      only; naming every edge at once is unreadable. */}
-                  {active && EDGE_LABELS[edge.type] ? (
+                  {/* Named on the selected node's edges only, and only when there
+                      are few enough to read; the table beside names the rest. */}
+                  {active && selectedEdges.length <= 8 && EDGE_LABELS[edge.type] ? (
                     <text
                       className="gfocus__edge-label"
                       x={(edge.x1 + edge.x2) / 2}
@@ -465,7 +466,7 @@ export default function GraphWorkspace() {
                 const isSelected = node.id === selected
                 const isPinned = pinned.includes(node.id)
                 const isRoot = data?.roots.includes(node.id)
-                const radius = isRoot ? 9 : Math.min(7, 3 + node.degree * 0.35)
+                const radius = isRoot ? 14 : Math.min(7, 3 + node.degree * 0.35)
                 return (
                   <g key={node.id} transform={`translate(${node.x},${node.y})`}
                      className={`gfocus__node${!related || related.has(node.id) ? ' is-related' : ''}`}
@@ -515,13 +516,14 @@ export default function GraphWorkspace() {
                         />
                       </>
                     )}
-                    {(isRoot || isSelected || node.degree > 3 || node.depth <= 1) && (
-                      <text y={-radius - 5} textAnchor="middle"
-                            style={{ fontSize: isRoot ? 11 : 10, fontWeight: isRoot || isSelected ? 600 : 400,
-                                     fill: isSelected ? 'var(--ink)' : 'var(--ink-muted)' }}>
-                        {node.label.length > 20 ? `${node.label.slice(0, 19)}…` : node.label}
+                    {isRoot ? (
+                      <text y={radius + 14} textAnchor="middle" fontSize={13} fontWeight={600} fill="var(--ink)"
+                            stroke="var(--p-panel)" strokeWidth={4} paintOrder="stroke">
+                        {node.label}
                       </text>
-                    )}
+                    ) : isSelected || node.degree > 3 || node.depth <= 1 ? (
+                      <SpokeLabel text={node.label} degrees={node.degrees} gap={radius + 6} strong={isSelected} />
+                    ) : null}
                   </g>
                 )
               })}

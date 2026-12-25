@@ -27,15 +27,15 @@ test.describe('signed-in critical journeys', () => {
     await page.goto('/start')
     await page.getByRole('button', { name: 'Use Simple Mode' }).click()
     await expect(page).toHaveURL(/\/beginner$/)
-    await expect(page.getByRole('heading', { name: 'Top Ranked Ideas' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Top ranked ideas' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Switch to Intermediate' }).click()
     await expect(page).toHaveURL(/\/intermediate$/)
-    await expect(page.getByRole('heading', { name: 'Analyze a company' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Look up a company' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Switch to Advanced' }).click()
     await expect(page).toHaveURL(/\/terminal\/command$/)
-    await expect(page.getByRole('heading', { name: 'Terminal' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
   })
 
   test('company analysis exposes evidence, agents, compare, watch and paper preview', async ({ page }) => {
@@ -57,14 +57,14 @@ test.describe('signed-in critical journeys', () => {
   test('compare, watchlist, portfolio and experience-aware explore are routable', async ({ page }) => {
     await page.goto('/intermediate/compare?a=AAPL&b=MSFT')
     await expect(page.getByRole('heading', { name: 'Compare' })).toBeVisible()
-    await expect(page.getByText('AAPL against MSFT')).toBeVisible({ timeout: 120_000 })
+    await expect(page.getByText('AAPL against MSFT, measure by measure')).toBeVisible({ timeout: 120_000 })
 
     await page.goto('/intermediate/watchlist')
     await expect(page.getByRole('heading', { name: 'Watchlist' })).toBeVisible()
     await page.goto('/intermediate/portfolio')
     await expect(page.getByRole('heading', { name: 'Portfolio' })).toBeVisible()
     await page.goto('/explore?category=quality')
-    await expect(page.getByRole('button', { name: 'Quality' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('tab', { name: 'Quality' })).toHaveAttribute('aria-selected', 'true')
   })
 
   test('ordinary accounts are denied operator diagnostics by the backend', async ({ page }) => {

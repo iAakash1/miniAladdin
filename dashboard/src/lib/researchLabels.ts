@@ -50,7 +50,7 @@ const LABELS: Record<string, string> = {
   beats_best_baseline: 'Beats the best baseline',
   cost_share_of_gross: 'Cost share of gross',
   deflated_sharpe: 'Deflated Sharpe',
-  deflated_sharpe_probability: 'Deflated Sharpe',
+  deflated_sharpe_probability: 'Deflated Sharpe probability',
   gross_sharpe: 'Gross Sharpe',
   holdout_ic_t_stat: 'Holdout IC t-stat',
   holdout_net_sharpe: 'Holdout net Sharpe',

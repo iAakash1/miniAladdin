@@ -107,10 +107,10 @@ const COMPARE_FIELDS: CompareField[] = [
   { key: 'names_median', label: 'Median names', group: 'Coverage', direction: 'none', value: (r) => num(r.names_median), digits: 0, kind: 'count' },
 ]
 
-export default function FactorWorkbench() {
+export default function FactorWorkbench({ linked }: { linked?: string }) {
   const [lab, setLab] = useState<Lab | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(linked ?? null)
   const [picked, setPicked] = useState<string[]>([])
   // Factor research is built offline. A page load performs one immutable
   // artifact read and never polls a web-process research worker.
@@ -255,6 +255,7 @@ export default function FactorWorkbench() {
           density="compact" filterPlaceholder="Filter factors"
           initialSort={{ key: 't', direction: 'desc' }}
           selectedKey={selected ?? undefined}
+          revealed={Boolean(linked)}
           onSelect={(f) => {
             setSelected(f.factor)
             recordVisit({ kind: 'factor', id: f.factor, label: f.factor, detail: f.significant ? 'significant' : 'not significant' })

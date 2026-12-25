@@ -83,12 +83,12 @@ function pitState(value: string): ResearchState {
   return 'stale'
 }
 
-export default function DataWorkbench() {
+export default function DataWorkbench({ dataset, feature }: { dataset?: string; feature?: string }) {
   const [features, setFeatures] = useState<FeatureCatalog | null>(null)
   const [datasets, setDatasets] = useState<DatasetCatalog | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('datasets')
-  const [selected, setSelected] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>(feature ? 'features' : 'datasets')
+  const [selected, setSelected] = useState<string | null>(feature ?? dataset ?? null)
   // The inspector opens over the workspace rather than navigating away, so
   // following a reference does not cost the reader the table they were reading.
   const [inspecting, setInspecting] = useState<ResearchObject | null>(null)
@@ -279,6 +279,7 @@ export default function DataWorkbench() {
             density="normal"
             filterPlaceholder="Filter datasets"
             selectedKey={selected ?? undefined}
+            revealed={Boolean(feature ?? dataset)}
             onSelect={(d) => {
               setSelected(d.dataset_id)
               const obj = { kind: 'dataset' as const, id: d.dataset_id, label: d.dataset_id, detail: d.source }
@@ -295,6 +296,7 @@ export default function DataWorkbench() {
             filterPlaceholder="Filter features"
             initialSort={{ key: 'lookback', direction: 'desc' }}
             selectedKey={selected ?? undefined}
+            revealed={Boolean(feature ?? dataset)}
             onSelect={(f) => {
               setSelected(f.name)
               const obj = { kind: 'feature' as const, id: f.name, label: f.name, detail: f.group }

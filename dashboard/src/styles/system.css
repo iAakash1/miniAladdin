@@ -147,6 +147,8 @@
 /* A long note takes one line in a table and is read in full on hover. A phone
    has no hover, so there it wraps. */
 .sys-clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A sentence a decision rests on wraps instead, so it is read without a mouse. */
+.sys-table tbody .sys-note { display: block; min-width: 30ch; max-width: 72ch; padding: 6px 0; line-height: 1.5; white-space: normal; }
 span.sys-clip { display: block; }
 @media (max-width: 640px) {
   .sys-table tbody .sys-clip { min-width: 30ch; white-space: normal; }
@@ -405,6 +407,7 @@ a.sys-btn, a.sys-relation, a.sys-method { text-decoration: none; }
    rather than spilling past the page edge. */
 .sys-seg { display: inline-flex; max-width: 100%; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .sys-seg::-webkit-scrollbar { display: none; }
+.sys-seg > .sys-btn:focus-visible, .sys-tabs > .sys-tab:focus-visible, .ws-tabs > .ws-tab:focus-visible { outline-offset: -2px; }
 .sys-seg > .sys-btn { flex: none; border: 0; border-radius: 0; height: 26px; background: transparent; color: var(--ink-muted); }
 .sys-seg > .sys-btn + .sys-btn { border-left: 1px solid var(--rule); }
 .sys-seg > .sys-btn[aria-pressed='true'], .sys-seg > .sys-btn.is-active { background: var(--accent-wash); color: var(--ink); }
@@ -462,6 +465,12 @@ select.sys-input {
   scrollbar-width: none;
 }
 .sys-tabs::-webkit-scrollbar { display: none; }
+/* A mouse has no sideways swipe, so every option wraps into view; a phone
+   keeps one row and swipes. */
+.sys-tabs, .sys-seg { flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .sys-tabs, .sys-seg { flex-wrap: nowrap; }
+}
 
 .sys-tab,
 .ws-tab {
@@ -767,6 +776,7 @@ select.sys-input {
   gap: var(--d-4);
   padding: 18px var(--workspace-pad) 14px;
 }
+.ws-head__lead { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .ws-head__title { min-width: 0; }
 .ws-head__h1 {
   margin: 0;
@@ -883,6 +893,9 @@ a.status-key-link:hover { color: var(--ink); }
   font: 400 var(--t-value) / 1 var(--font-sans);
 }
 .pal-input::placeholder { color: var(--ink-faint); }
+/* The field fills its row, so the row shows the focus. */
+.pal-input-row .pal-input:focus-visible { outline: none; }
+.pal-input-row:focus-within { box-shadow: inset 0 -1px 0 var(--accent); }
 
 .pal-body { flex: 1; overflow-y: auto; padding: 4px 0 8px; scrollbar-width: thin; }
 .pal-section {
@@ -1032,7 +1045,9 @@ a.status-key-link:hover { color: var(--ink); }
 
 @media print {
   .shell { display: block; height: auto; overflow: visible; }
-  .shell-top, .shell-rail, .shell-status, .ws-tabs, .ws-head__actions, .sys-toolbar, .sys-row-actions { display: none; }
+  .shell-top, .shell-rail, .shell-status, .ws-tabs, .sys-toolbar, .sys-row-actions { display: none; }
+  /* The controls go; a company's price is in the same place and stays. */
+  .ws-head__actions > :not(.cw-quote) { display: none; }
   .ws { height: auto; overflow: visible; }
   .sys-panel { break-inside: avoid; }
   :root {
@@ -3165,9 +3180,41 @@ a.tape:hover .tape__sym { color: var(--ink); }
   word-break: break-word;
 }
 
+.sig-source { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.sig-source p { margin: 0; }
+.sig-why summary { cursor: pointer; }
+.sig-why[open] { flex-basis: 100%; }
+.sig-why dl { display: grid; gap: 4px; margin: 8px 0 2px; font-size: var(--t-small); line-height: 1.5; }
+.sig-why dl > div { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 12px; }
+.sig-why dt { color: var(--ink-faint); }
+.sig-why dd { margin: 0; color: var(--ink-muted); }
+
 /* Section tabs: the Workbench view tabs, drawn inside the body, so they start
    at its edge instead of carrying the workspace padding. */
 .cw-tabs { padding: 0; }
+/* Once the head has scrolled away the bar says which company this is, and
+   keeps its price and signal in view. */
+.cw-tabs__id {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  font-size: var(--t-small);
+  color: var(--ink);
+  background: var(--p-base);
+  transition: max-width var(--t-med) var(--ease), opacity var(--t-med) var(--ease);
+}
+.cw-tabs__id[data-visible] { max-width: 320px; opacity: 1; padding-right: 12px; margin-right: 6px; border-right: 1px solid var(--rule); }
+.cw-tabs__id b { font-weight: 600; }
+@media (max-width: 640px) { .cw-tabs__id .sig-word { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cw-tabs__id { transition: none; } }
 .sys-tab[aria-current='page'] { color: var(--ink); border-bottom-color: var(--accent); }
 .cw-stack { display: flex; flex-direction: column; gap: var(--d-3); min-width: 0; }
 .cw-grid { display: grid; gap: 12px; align-items: start; min-width: 0; }
@@ -3293,7 +3340,9 @@ a.tape:hover .tape__sym { color: var(--ink); }
 .rp-text { max-width: 84ch; margin: 0 0 12px; font-size: var(--t-body); line-height: 1.6; color: var(--ink); }
 .rp-lede strong { font-weight: 600; }
 .rp-prose { max-width: 74ch; margin: 0 0 12px; font: 400 var(--t-value) / 1.65 var(--font-serif); color: var(--ink); }
-.rp-prose--gen { padding-left: 12px; box-shadow: inset 2px 0 0 var(--rule-strong); }
+.rp-written { margin: 12px 0; padding-left: 12px; box-shadow: inset 2px 0 0 var(--rule-strong); }
+.rp-written > .sys-meta { margin: 0 0 4px; }
+.rp-written > :last-child { margin-bottom: 0; }
 .rp-generated__label { margin: 0 0 8px; }
 .rp-note { max-width: 84ch; margin: 10px 0 12px; font-size: var(--t-small); line-height: 1.55; color: var(--ink-faint); }
 .rp-src { margin: 8px 0 12px; font: 400 var(--t-meta) / 1.45 var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink-faint); }
@@ -3308,7 +3357,6 @@ a.tape:hover .tape__sym { color: var(--ink); }
 .rp-findings li[data-tone='neg']::before { background: var(--e-neg); }
 .rp-list { margin: 0 0 12px; padding-left: 18px; font: 400 var(--t-body-lg) / 1.6 var(--font-serif); color: var(--ink); }
 .rp-list li + li { margin-top: 4px; }
-.rp-list--gen { padding-left: 30px; box-shadow: inset 2px 0 0 var(--rule-strong); }
 .rp-case { min-width: 0; }
 .rp-case[data-tone='pos'] .rp-h3 { color: var(--e-pos); }
 .rp-case[data-tone='neg'] .rp-h3 { color: var(--e-neg); }
@@ -3556,9 +3604,12 @@ a.cid:hover .cid__sym { color: var(--accent); }
 .hs-search kbd { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .hs-search svg { left: 10px; }
 .hs-search kbd { right: 10px; font: 400 var(--t-small) / 1 var(--font-sans); }
-.hs-picks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: var(--d-3) 0 0; }
+.hs-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: var(--d-3) 0 0; }
 .hs-picks__k { font: 400 var(--t-small) / 1.4 var(--font-sans); color: var(--ink-faint); }
 .hs-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font: 500 var(--t-small) / 1.4 var(--font-num);
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
@@ -3571,7 +3622,6 @@ a.cid:hover .cid__sym { color: var(--accent); }
 .home-dim { font-size: var(--t-small); color: var(--ink-faint); white-space: nowrap; }
 .home-warn { margin: 0; padding: 6px var(--d-3); border-bottom: 1px solid var(--rule); font-size: var(--t-small); color: var(--e-warn); }
 .home-wl__trend { width: 96px; }
-@media (max-width: 900px) { .home-wl__t .home-wl__trend { display: none; } }
 /* The company column takes whatever width is left and its name ellipsizes
    into it; at content width, "Space Exploration Technologies Corp" pushed the
    Last research column out of the panel at 1440. */
@@ -3606,6 +3656,7 @@ a.cid:hover .cid__sym { color: var(--accent); }
   font: 400 var(--t-small) / 1.5 var(--font-sans);
   color: var(--ink-faint);
 }
+.wl-change { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .wl-dim { font-size: var(--t-small); color: var(--ink-faint); white-space: nowrap; }
 .wl-table { min-width: 960px; }
 .wl-positions { min-width: 560px; }
@@ -3774,9 +3825,6 @@ a.cid:hover .cid__sym { color: var(--accent); }
 .fan__t td.num { padding-left: var(--d-4); }
 .fan__side { color: var(--ink-muted); }
 
-@media (max-width: 980px) {
-  .fan__opt { display: none; }
-}
 @media (max-width: 760px) {
   .fan__body { --fan-plot: 200px; grid-template-columns: 36px minmax(0, 1fr); }
   .fan__plot { grid-template-rows: var(--fan-head) var(--fan-plot) auto; }
@@ -4547,6 +4595,8 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 }
 .cw-series-na { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 18px 16px; }
 .ev-inputs .ev-expand, .ev-inputs tbody td { white-space: nowrap; }
+/* Lists of names wrap, so the table fits its panel and nothing is cut. */
+.ev-inputs tbody .ev-clip { max-width: 176px; padding-block: 6px; line-height: 1.4; white-space: normal; }
 
 /* ── explanation depth ───────────────────────────────────────────────── */
 .dp { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

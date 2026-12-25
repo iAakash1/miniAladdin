@@ -74,8 +74,9 @@ export const KINDS: Record<ObjectKind, KindMeta> = {
     neighbours: ['feature', 'model', 'experiment'],
   },
   model: {
-    kind: 'model', plural: 'Models', glyph: 'M', workspace: 'Model lab',
-    href: (id) => `/terminal/lab?model=${encodeURIComponent(id)}`,
+    kind: 'model', plural: 'Models', glyph: 'M', workspace: 'Governance',
+    // The registry there lists every model; the model lab shows only the best of each target.
+    href: (id) => `/terminal/evidence${id ? `?model=${encodeURIComponent(id)}` : ''}`,
     neighbours: ['feature', 'experiment', 'evidence', 'dataset'],
   },
   experiment: {

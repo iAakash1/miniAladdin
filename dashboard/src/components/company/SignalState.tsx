@@ -51,17 +51,14 @@ function Elapsed({ since }: { since: number }) {
   return <span className="sys-num">{Math.max(0, Math.round((now - since) / 1000))}s</span>
 }
 
-/** The six deterministic readings of a completed run. */
-export function SignalGrid({ a }: { a: Analysis }) {
+/** What lies behind each reading, in the order the readings are shown. */
+function reasons(a: Analysis): Array<[label: string, note: string]> {
   const q = a.quant
   const losses = [...(q?.confidenceLosses ?? [])].sort((x, y) => y.points - x.points)
   const topRisk = [...(q?.riskComponents ?? [])].sort((x, y) => y.contribution - x.contribution)[0]
-  const p = a.provenance?.summary
   const vendors = providerSet(a)
   const cp = a.consensusPrice
   const si = a.seriesIntegrity
-  const conflicts = (a.statements?.conflicts.length ?? 0) + (a.profile?.conflicts?.length ?? 0)
-    + (cp?.conflict ? 1 : 0) + (si?.conflict_count ? 1 : 0)
   const dq = a.decisionQuality
 
   const signalNote = q
@@ -72,7 +69,7 @@ export function SignalGrid({ a }: { a: Analysis }) {
     : 'No deductions recorded'
   const riskNote = topRisk
     ? `Score against its own history · largest: ${RISK_LABEL[topRisk.name] ?? topRisk.name}, ${ordinal(topRisk.percentile)} percentile${a.riskLevel ? ` · class from fixed volatility, beta, drawdown and macro thresholds` : ''}`
-    : undefined
+    : 'Risk components not returned for this run'
   const qualityNote = dq ? (dq.reasons.length ? dq.reasons.join(', ').replace(/_/g, ' ').toLowerCase() : dq.summary) : 'Not graded for this run'
   const inputsNote = `${vendors.length} provider${vendors.length === 1 ? '' : 's'} contributed${a.elapsedSeconds !== null ? ` · ${a.elapsedSeconds.toFixed(1)}s run` : ''}`
   const agreementNote = [
@@ -82,19 +79,41 @@ export function SignalGrid({ a }: { a: Analysis }) {
     cp?.session_excluded?.length ? `${cp.session_excluded.map((p) => sourceName(p)).join(', ')} quoted an earlier session` : null,
   ].filter(Boolean).join(' · ')
 
+  return [
+    ['Signal', signalNote],
+    ['Confidence', confidenceNote],
+    ['Risk', riskNote],
+    ['Evidence quality', qualityNote],
+    ['Inputs', inputsNote],
+    ['Provider agreement', agreementNote],
+  ]
+}
+
+/** The six deterministic readings of a completed run. */
+export function SignalGrid({ a }: { a: Analysis }) {
+  const q = a.quant
+  const p = a.provenance?.summary
+  const cp = a.consensusPrice
+  const si = a.seriesIntegrity
+  const conflicts = (a.statements?.conflicts.length ?? 0) + (a.profile?.conflicts?.length ?? 0)
+    + (cp?.conflict ? 1 : 0) + (si?.conflict_count ? 1 : 0)
+  const dq = a.decisionQuality
+  const note = Object.fromEntries(reasons(a))
+
   return (
     <section className="sys-strip" aria-label="Deterministic analysis">
-      <Item label="Signal" title={signalNote}>
+      <Item label="Signal" title={note.Signal}>
         <SignalWord signal={verdictWord(a.riskAdjusted)} />
+        {a.verdict !== a.riskAdjusted ? <span className="u">was {verdictWord(a.verdict)} before the macro adjustment</span> : null}
       </Item>
 
-      <Item label="Confidence" title={confidenceNote}>
+      <Item label="Confidence" title={note.Confidence}>
         {a.engineConfidence !== null
           ? <><span className="sys-num">{a.engineConfidence}</span><span className="u">/100</span></>
           : dash}
       </Item>
 
-      <Item label="Risk" title={riskNote}>
+      <Item label="Risk" title={note.Risk}>
         {/* Two deterministic readings, not one. The score ranks today's risk
             mostly against the security's own history; the class applies fixed
             thresholds to volatility, beta, drawdown and the macro multiplier.
@@ -105,11 +124,11 @@ export function SignalGrid({ a }: { a: Analysis }) {
         {!q && !a.riskLevel ? dash : null}
       </Item>
 
-      <Item label="Evidence quality" title={qualityNote}>
+      <Item label="Evidence quality" title={note['Evidence quality']}>
         {dq ? <Badge tone={GRADE_TONE[dq.grade] ?? 'muted'}>{dq.grade}</Badge> : dash}
       </Item>
 
-      <Item label="Inputs" title={inputsNote}>
+      <Item label="Inputs" title={note.Inputs}>
         {p ? (
           <>
             <span className="vg"><span className="sys-num">{p.ok}</span><span className="u">ok</span></span>
@@ -119,7 +138,7 @@ export function SignalGrid({ a }: { a: Analysis }) {
         ) : dash}
       </Item>
 
-      <Item label="Provider agreement" title={agreementNote}>
+      <Item label="Provider agreement" title={note['Provider agreement']}>
         {cp ? (
           cp.provider_count > 1
             ? <span className="vg"><span className="sys-num">{cp.agreeing}/{cp.provider_count}</span><span className="u">price sources agree</span></span>
@@ -188,16 +207,27 @@ export default function SignalState({ run, onRetry, onUpgrade }: {
   )
 }
 
-/** Where the readings come from: one quiet line under the Strip. */
+/** Where the readings come from: one quiet line under the Strip. The reasons
+ *  behind them open on request, so they can be read without a mouse. */
 export function SignalSource({ run }: { run: ResearchRun }) {
   const a = run.status === 'ready' ? run.analysis : null
   const computed = formatMoment(a?.provenance?.generated_at)
   return (
-    <p className="sys-meta">
-      Set by the deterministic engine{a?.quant?.modelVersion ? ` ${a.quant.modelVersion}` : ''}, not by a language model
-      {a && computed !== '—' ? ` · computed ${computed}` : ''}
-      {' · '}
-      <Link href="/terminal/methodology" className="sys-meta sys-meta--strong">How it is computed →</Link>
-    </p>
+    <div className="sig-source">
+      <p className="sys-meta">
+        Set by the deterministic engine{a?.quant?.modelVersion ? ` ${a.quant.modelVersion}` : ''}, not by a language model
+        {a && computed !== '—' ? ` · computed ${computed}` : ''}
+        {' · '}
+        <Link href="/terminal/methodology" className="sys-meta sys-meta--strong">How it is computed →</Link>
+      </p>
+      {a ? (
+        <details className="sig-why">
+          <summary className="sys-meta sys-meta--strong">Reasons for each reading</summary>
+          <dl>
+            {reasons(a).map(([label, text]) => <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}
+          </dl>
+        </details>
+      ) : null}
+    </div>
   )
 }

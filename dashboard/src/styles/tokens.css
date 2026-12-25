@@ -43,6 +43,9 @@
      the loudest thing in the row, and a logo is the least important. */
   --plate: #dde1e3;
   --plate-dim: 0.9;
+  /* The dark one, for white artwork. Lighter than the panel so it reads as a tile. */
+  --plate-dark: #2e353b;
+  --plate-dark-edge: #3d454c;
 
   /* Rules */
   --rule: #272b2e;
@@ -246,6 +249,8 @@
   --p-inverse: #252b30;
   --plate: #ffffff;
   --plate-dim: 1;
+  --plate-dark: #2c343b;
+  --plate-dark-edge: #2c343b;
 
   --rule: #dbdee1;
   --rule-strong: #c1c6ca;

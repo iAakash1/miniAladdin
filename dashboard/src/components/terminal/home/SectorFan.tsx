@@ -196,7 +196,7 @@ export default function SectorFan() {
                 <th scope="col">Sector</th>
                 <th scope="col" className="num">{fan ? `${fan.span} days` : 'Change'}</th>
                 <th scope="col" className="num">21 days</th>
-                <th scope="col" className="fan__opt">50-day average</th>
+                <th scope="col">50-day average</th>
               </tr>
             </thead>
             <tbody>
@@ -220,7 +220,7 @@ export default function SectorFan() {
                     <Value value={r.change} kind="percent" digits={1} signed tone />
                   </td>
                   <td className="num"><Value value={r.strength} kind="percent" digits={1} signed tone /></td>
-                  <td className="fan__opt fan__side">{r.above === null ? <span className="sys-null">—</span> : r.above ? 'Above' : 'Below'}</td>
+                  <td className="fan__side">{r.above === null ? <span className="sys-null">—</span> : r.above ? 'Above' : 'Below'}</td>
                 </tr>
               )) : Array.from({ length: n }, (_, i) => (
                 <tr key={i} aria-hidden><td colSpan={4}><span className="sys-skeleton" style={{ width: `${86 - i * 3}%`, height: 10 }} /></td></tr>

@@ -80,8 +80,8 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
 
   const columns: DataColumn<Entry>[] = useMemo(() => [
     { key: 'name', header: 'Measure', width: '22%', sort: (e) => researchLabel(e.name), text: (e) => `${researchLabel(e.name)} ${e.name}`, render: (e) => <span title={e.name}>{researchLabel(e.name)}</span> },
-    { key: 'unit', header: 'Unit', width: '12%', sort: (e) => e.unit, text: (e) => e.unit, render: (e) => <span className="sys-meta sys-meta--strong">{UNIT_LABEL[e.unit] ?? e.unit}</span> },
-    { key: 'ann', header: 'Annualisation', width: '13%', sort: (e) => e.annualisation, text: (e) => e.annualisation, render: (e) => <span className="sys-meta sys-meta--strong">{ANN_LABEL[e.annualisation] ?? e.annualisation}</span> },
+    { key: 'unit', header: 'Unit', width: '12%', sort: (e) => e.unit, text: (e) => `${UNIT_LABEL[e.unit] ?? ''} ${e.unit}`, render: (e) => <span className="sys-meta sys-meta--strong">{UNIT_LABEL[e.unit] ?? e.unit}</span> },
+    { key: 'ann', header: 'Annualisation', width: '13%', sort: (e) => e.annualisation, text: (e) => `${ANN_LABEL[e.annualisation] ?? ''} ${e.annualisation}`, render: (e) => <span className="sys-meta sys-meta--strong">{ANN_LABEL[e.annualisation] ?? e.annualisation}</span> },
     { key: 'ret', header: 'Needs return units', width: '13%', sort: (e) => (e.return_units_required ? 1 : 0), render: (e) => <Status state={e.return_units_required ? 'blocked' : 'recorded'} label={e.return_units_required ? 'yes' : 'no'} /> },
     { key: 'purpose', header: 'Purpose', text: (e) => `${e.purpose ?? ''} ${e.fails_when ?? ''}`, render: (e) => <span style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-muted)' }}>{e.purpose ?? '—'}</span> },
   ], [])

@@ -106,8 +106,8 @@ function Inputs({ a, agents }: { a: Analysis; agents: boolean }) {
                         </button>
                       ) : i.label}
                     </td>
-                    <td className="ev-mono">{sourceName(i.source) ?? <span className="sys-null">none</span>}</td>
-                    <td className="ev-mono ev-dim ev-clip" title={i.sources_consulted.join(', ')}>{i.sources_consulted.join(', ')}</td>
+                    <td className="ev-clip" title={sourceName(i.source) ?? undefined}>{sourceName(i.source) ?? <span className="sys-null">none</span>}</td>
+                    <td className="ev-dim ev-clip" title={sourceName(i.sources_consulted.join(', ')) ?? undefined}>{sourceName(i.sources_consulted.join(', ')) ?? '—'}</td>
                     <td className="ev-tags"><Badge tone={HEALTH_TONE[i.health] ?? 'muted'}>{i.health}</Badge>{i.stale ? <Status state="stale" /> : null}</td>
                     <td className="num">{i.confidence === null ? '—' : i.confidence.toFixed(2)}</td>
                     <td className="ev-dim">{i.age ?? '—'}{i.cached ? ' · cached' : ''}</td>
@@ -131,7 +131,7 @@ function Inputs({ a, agents }: { a: Analysis; agents: boolean }) {
                             <tbody>
                               {i.contributors.map((c) => (
                                 <tr key={c.provider}>
-                                  <td className="ev-mono">{sourceName(c.provider)}</td>
+                                  <td>{sourceName(c.provider)}</td>
                                   <td><Badge tone={c.ok ? 'pass' : c.status === 'not_entitled' ? 'warn' : 'fail'}>{outcomeLabel(c.ok ? 'ok' : c.status)}</Badge></td>
                                   <td className="num">{Math.round(c.latency_ms)} ms</td>
                                   <td className="ev-dim">{c.error ? sanitizeError(c.error) : '—'}</td>

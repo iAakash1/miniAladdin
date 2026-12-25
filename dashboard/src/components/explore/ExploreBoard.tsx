@@ -210,8 +210,9 @@ export default function ExploreBoard({
   return (
     <>
       {/* The ranking's figures, as the page's one strip. While a new tab is
-          read, the last answer's figures stay rather than blinking out. */}
-      {data ? (
+          read, the last answer's figures stay rather than blinking out; when it
+          could not be read they go, because they describe another ranking. */}
+      {data && !error ? (
         <Strip metrics={[
           { label: 'Shown', value: data.count, kind: 'count' },
           { label: 'Eligible to rank', value: `${data.eligible_count} of ${data.evaluated_count}` },

@@ -112,6 +112,32 @@ export const EDGE_LABELS: Record<string, string> = {
   supplies: 'Supplier',
 }
 
+/** The same edges as a phrase that reads on to the other entity: [from the
+ *  source, from the target]. "Apple · Parent of · Beats", and from the other
+ *  end "Beats · Subsidiary of · Apple". A role alone reads backwards there. */
+const EDGE_PHRASES: Record<string, [source: string, target: string]> = {
+  ceo_of: ['CEO of', 'Led by'],
+  founded: ['Founder of', 'Founded by'],
+  board_member_of: ['On the board of', 'Has on its board'],
+  parent_of: ['Parent of', 'Subsidiary of'],
+  subsidiary_of: ['Subsidiary of', 'Parent of'],
+  owns: ['Owns', 'Owned by'],
+  acquired: ['Acquired', 'Acquired by'],
+  competes_with: ['Competes with', 'Competes with'],
+  belongs_to: ['In the industry', 'Includes'],
+  headquartered_in: ['Based in', 'Home to'],
+  listed_on: ['Listed on', 'Lists'],
+  produces: ['Makes', 'Made by'],
+  supplies: ['Supplies', 'Supplied by'],
+}
+
+export function edgePhrase(type: string, fromSource = true): string {
+  const phrase = EDGE_PHRASES[type]
+  if (phrase) return phrase[fromSource ? 0 : 1]
+  const words = type.replace(/_/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 /** The ecosystem, or null when the request itself failed. Null is "could not
  *  ask", never "nothing found": a company with an empty ecosystem comes back as
  *  an object with `status: 'complete'` and empty lists. Analysis never depends
@@ -135,7 +161,7 @@ export function knowledgeEntities(knowledge: CompanyKnowledge): Entity[] {
     for (const member of group.members) {
       // Non-addressable members still explore in the graph rather than
       // becoming dead ends.
-      const route = member.route ?? `/terminal/graph?node=${encodeURIComponent(member.id)}&label=${encodeURIComponent(member.label)}`
+      const route = member.route ?? `/terminal/graph/explore?node=${encodeURIComponent(member.id)}&label=${encodeURIComponent(member.label)}`
       out.push({
         id: member.id,
         type: 'company',

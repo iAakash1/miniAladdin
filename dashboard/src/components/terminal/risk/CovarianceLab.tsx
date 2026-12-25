@@ -69,7 +69,7 @@ export default function CovarianceLab() {
   const columns: DataColumn<Row>[] = [
     {
       key: 'est', header: 'Estimator', width: '20%',
-      sort: (r) => r.estimator, text: (r) => r.estimator,
+      sort: (r) => r.estimator, text: (r) => `${researchLabel(r.estimator)} ${r.estimator}`,
       render: (r) => <span title={r.estimator}>{researchLabel(r.estimator)}</span>,
     },
     {

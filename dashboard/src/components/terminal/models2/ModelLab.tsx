@@ -117,9 +117,6 @@ interface CampaignResults {
 const fmt = (value: number | null | undefined, digits = 4) =>
   value === null || value === undefined ? '—' : value.toFixed(digits)
 
-/** Long text in a registry cell stays on one line; the full text is its title. */
-const CLIP = { maxWidth: '60ch' } as const
-
 export default function ModelLab() {
   const [data, setData] = useState<Payload | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -133,9 +130,9 @@ export default function ModelLab() {
   }, [])
 
   const familyColumns: DataColumn<FamilyRow>[] = useMemo(() => [
-    { key: 'family', header: 'Family', text: (row) => row.family, render: (row) => plainWords(row.family) },
+    { key: 'family', header: 'Family', text: (row) => `${plainWords(row.family)} ${row.family}`, render: (row) => plainWords(row.family) },
     { key: 'model', header: 'Model', text: (row) => row.model_name, render: (row) => row.model_name },
-    { key: 'route', header: 'Compute', text: (row) => row.route, render: (row) => <span className="sys-meta">{plainWords(row.route)}</span> },
+    { key: 'route', header: 'Compute', text: (row) => `${plainWords(row.route)} ${row.route}`, render: (row) => <span className="sys-meta">{plainWords(row.route)}</span> },
     { key: 'space', header: 'Declared configs', sort: (row) => row.configurations.length, text: (row) => String(row.configurations.length), render: (row) => row.configurations.length },
     { key: 'state', header: 'State', text: (row) => row.status, render: (row) => <Status state={row.status === 'READY' ? 'experimental' : 'blocked'} label={row.status} /> },
     { key: 'reason', header: 'Reason', text: (row) => row.reason, render: (row) => <span className="sys-meta">{row.reason}</span> },
@@ -159,8 +156,7 @@ export default function ModelLab() {
     { key: 'state', header: 'State', text: (row) => row.status, render: (row) => <Status state={row.status === 'FAILED' ? 'blocked' : 'unknown'} label={row.status} /> },
     {
       key: 'reason', header: 'Retained reason', text: (row) => row.error ?? '',
-      // One line per trial: a long error is clipped here and read in full on hover.
-      render: (row) => <span className="sys-meta sys-clip" style={CLIP} title={row.error || undefined}>{row.error || 'No reason recorded'}</span>,
+      render: (row) => <span className="sys-meta sys-note">{row.error || 'No reason recorded'}</span>,
     },
     { key: 'commit', header: 'Method commit', text: (row) => row.git_commit, render: (row) => <span className="sys-mono">{row.git_commit.slice(0, 8)}</span> },
   ], [])

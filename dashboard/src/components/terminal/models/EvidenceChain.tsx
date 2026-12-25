@@ -137,7 +137,7 @@ function KeyValues({ data }: { data: Record<string, unknown> | undefined }) {
   )
 }
 
-export default function EvidenceChain() {
+export default function EvidenceChain({ linked }: { linked?: string }) {
   const [registry, setRegistry] = useState<Registry | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -146,10 +146,16 @@ export default function EvidenceChain() {
   useEffect(() => {
     let alive = true
     readResource<Registry>('/api/ml/registry', 'artifact')
-      .then((d) => { if (alive) setRegistry(d) })
+      .then((d) => {
+        if (!alive) return
+        setRegistry(d)
+        // A link names a registry entry or a model; a model opens its first entry.
+        const named = linked ? d.leaderboard.find((r) => r.key === linked || r.model_id === linked) : undefined
+        if (named) setSelected(named.key)
+      })
       .catch((e: Error) => { if (alive) setError(e.message) })
     return () => { alive = false }
-  }, [])
+  }, [linked])
 
   const columns: DataColumn<LeaderboardRow>[] = useMemo(() => [
     { key: 'model', header: 'Model', width: '26%', sort: (r) => r.model_id, text: (r) => r.model_id, render: (r) => <span className="sys-mono">{r.model_id}</span> },
@@ -264,6 +270,7 @@ export default function EvidenceChain() {
           filterPlaceholder="Filter models"
           initialSort={{ key: 't', direction: 'desc' }}
           selectedKey={selected ?? undefined}
+          revealed={Boolean(linked)}
           onSelect={(r) => {
             setSelected(r.key)
             const obj = { kind: 'model' as const, id: r.model_id, label: r.model_id, detail: r.label, state: r.status }

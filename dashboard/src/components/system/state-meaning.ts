@@ -63,7 +63,7 @@ export const stateMeaningId = (state: ResearchState): string => `state-meaning-$
 /** Acronyms and names that keep their own spelling inside a re-cased label. */
 const KEEP: Record<string, string> = {
   API: 'API', IC: 'IC', PIT: 'PIT', OOS: 'OOS', FRED: 'FRED', SEC: 'SEC', EDGAR: 'EDGAR',
-  CPU: 'CPU', GPU: 'GPU', PCA: 'PCA', ETF: 'ETF', CPI: 'CPI', EIA: 'EIA', LLM: 'LLM', OK: 'OK', UTC: 'UTC', ALPACA: 'Alpaca',
+  CPU: 'CPU', GPU: 'GPU', PCA: 'PCA', ETF: 'ETF', CPI: 'CPI', EIA: 'EIA', LLM: 'LLM', OK: 'OK', UTC: 'UTC', FOMC: 'FOMC', ALPACA: 'Alpaca',
 }
 
 /**

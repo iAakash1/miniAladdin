@@ -187,15 +187,44 @@ test('the blank arc between groups is wider than the spacing inside them', () =>
   )
 })
 
-test('a dense fan pushes its ring outward so labels have room', () => {
-  const radius = (l: ReturnType<typeof computeLayout>) => {
-    const first = l.nodes.find((n) => n.depth === 1)!
+/** One company with `size` products. */
+const fan = (size: number): GraphInput => ({
+  roots: ['company:NVDA'],
+  nodes: [
+    { id: 'company:NVDA', type: 'company', label: 'NVIDIA' },
+    ...Array.from({ length: size }, (_, i) => ({ id: `product:${i}`, type: 'product', label: `Product ${i}` })),
+  ],
+  edges: Array.from({ length: size }, (_, i) => ({
+    source_id: 'company:NVDA', target_id: `product:${i}`, type: 'produces', confidence: 0.9, provider: 'wikidata',
+  })),
+})
+
+test('names never touch: two neighbours are a line of text apart, however many there are', () => {
+  for (const size of [3, 18, 55, 140]) {
+    const around = computeLayout(fan(size)).nodes.filter((n) => n.depth === 1)
+    let nearest = Infinity
+    around.forEach((a, i) => around.slice(i + 1).forEach((b) => {
+      nearest = Math.min(nearest, Math.hypot(a.x - b.x, a.y - b.y))
+    }))
+    assert.ok(nearest > 14, `${size} neighbours: the closest two are ${nearest.toFixed(1)} apart`)
+  }
+})
+
+test('the ring only grows when the names need it, so the picture stays large', () => {
+  const radius = (size: number) => {
+    const first = computeLayout(fan(size)).nodes.find((n) => n.depth === 1)!
     return Math.hypot(first.x, first.y)
   }
-  assert.ok(
-    radius(computeLayout(hub)) > radius(computeLayout(graph)),
-    'an 18-neighbour hub should sit on a wider ring than a 3-neighbour one',
-  )
+  assert.equal(Math.round(radius(40)), Math.round(radius(3)))
+  assert.ok(radius(140) > radius(40))
+})
+
+test('each name is written in the direction its node was placed', () => {
+  for (const node of computeLayout(fan(18)).nodes.filter((n) => n.depth === 1)) {
+    const turn = (node.degrees * Math.PI) / 180
+    const reach = Math.hypot(node.x, node.y)
+    assert.ok(Math.abs(Math.cos(turn) * reach - node.x) < 1e-6 && Math.abs(Math.sin(turn) * reach - node.y) < 1e-6)
+  }
 })
 
 test('grouping is stable — growing one group does not reorder the others', () => {

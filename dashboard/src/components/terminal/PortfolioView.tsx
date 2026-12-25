@@ -12,6 +12,7 @@ import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import SymbolSpark from '@/components/visual/SymbolSpark'
 import { ConfidenceBar, SignalWord } from '@/components/ui/DataMarks'
 import { notify } from '@/components/ui/Toasts'
+import Tooltip from '@/components/ui/Tooltip'
 import { timeAgo, fmtSigned } from '@/lib/format'
 import PositionsPanel from '@/components/terminal/PositionsPanel'
 import PortfolioIntelligence from '@/components/terminal/PortfolioIntelligence'
@@ -481,11 +482,17 @@ export default function PortfolioView() {
                         </td>
                         <td>
                           {diff?.verdictChanged ? (
-                            <Badge tone={diff.direction === 'upgrade' ? 'pass' : 'fail'} title={why}>
-                              {diff.direction === 'upgrade' ? 'Upgrade' : 'Downgrade'}
-                            </Badge>
+                            <span className="wl-change">
+                              <Badge tone={diff.direction === 'upgrade' ? 'pass' : 'fail'}>
+                                {diff.direction === 'upgrade' ? 'Upgrade' : 'Downgrade'}
+                              </Badge>
+                              <Tooltip label={`Why ${ticker} changed`}>{why}</Tooltip>
+                            </span>
                           ) : moved && diff ? (
-                            <Badge title={why}>{`Confidence ${fmtSigned(diff.confidenceDelta, 0)}`}</Badge>
+                            <span className="wl-change">
+                              <Badge>{`Confidence ${fmtSigned(diff.confidenceDelta, 0)}`}</Badge>
+                              <Tooltip label={`Why ${ticker} changed`}>{why}</Tooltip>
+                            </span>
                           ) : latest ? (
                             <span className="wl-dim">unchanged</span>
                           ) : null}

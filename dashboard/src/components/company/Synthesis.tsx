@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import { DepthControl } from './Depth'
+import { DepthControl, DepthStatus } from './Depth'
 import { Panel } from '@/components/system'
 import { companyHref } from '@/lib/context-commands'
 import type { AiAnalysis, AiEvidenceItem, Analysis } from '@/lib/types'
@@ -231,6 +231,7 @@ export default function Synthesis({ analysis, footer, preview = false }: {
       {status.generated && ai ? (
         <div className="syn-body">
           <p className="sys-meta"><SynthesisMeta status={status} /></p>
+          {preview ? null : <DepthStatus />}
           {status.fallback ? (
             <p className="syn-note">The primary writer was unavailable for this run; the fallback provider shown above wrote this text under the same validation.</p>
           ) : null}

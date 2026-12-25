@@ -32,7 +32,7 @@ function DayRule() {
   return (
     <svg
       className="one__days" viewBox={`0 0 ${width} 25`} preserveAspectRatio="none"
-      role="img" aria-label={`${DAYS} daily prices. The last ${WINDOW} were used for this measurement.`}
+      role="img" aria-label={`${DAYS} daily prices. The last ${WINDOW} set the change being scored; all of them set the usual size of a move.`}
     >
       <path className="one__day" d={days(SHORT_BY, DAYS_FOR_12_MONTHS - WINDOW, 10)} />
       <path className="one__day one__day--read" d={days(DAYS_FOR_12_MONTHS - WINDOW, DAYS_FOR_12_MONTHS, 1)} />
@@ -132,7 +132,7 @@ export default function OneNumber() {
       <div className="one__step">
         <div className="one__say ln">
           <h3>Below that, only prices.</h3>
-          <p>{DAYS} daily prices from Yahoo Finance, one mark each. The last {WINDOW} are the ones this score reads.</p>
+          <p>{DAYS} daily prices from Yahoo Finance, one mark each. The last {WINDOW} set the change being scored, and all of them set how big a move is usual.</p>
         </div>
         <div className="one__work">
           <DayRule />

@@ -7,6 +7,7 @@ import { ViewTransition, useSyncExternalStore } from 'react'
 import Icon from '@/components/shell/Icon'
 import { Shortcut } from '@/components/system/Shortcut'
 import ModeSwitch from '@/components/beginner/ModeSwitch'
+import CompanyMark from '@/components/ui/CompanyMark'
 import { destinationAt } from '@/lib/destinations'
 import type { NavigationDefinition } from '@/lib/navigation'
 import { emptySnapshot, recentSnapshot, subscribeSymbols } from '@/lib/symbols'
@@ -77,6 +78,7 @@ export default function Rail({
                       aria-current={currentSymbol === sym ? 'page' : undefined}
                       onClick={onNavigate}
                     >
+                      <CompanyMark ticker={sym} size={16} />
                       <span className="rail-sym">{sym}</span>
                     </Link>
                   </li>

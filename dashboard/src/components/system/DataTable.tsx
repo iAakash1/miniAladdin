@@ -12,7 +12,7 @@
  */
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { useChartCursor } from './ChartCursor'
 
@@ -34,6 +34,9 @@ export interface DataColumn<T> {
 
 type Direction = 'asc' | 'desc'
 
+/** Ids are stored with underscores and shown with spaces; either finds the row. */
+const plain = (text: string) => text.toLowerCase().replace(/_/g, ' ')
+
 export interface RowAction<T> {
   label: string
   /** Shown on the button. One or two characters. */
@@ -46,7 +49,7 @@ export interface RowAction<T> {
 
 export function DataTable<T>({
   columns, rows, rowKey, density = 'compact', onSelect, selectedKey,
-  filterPlaceholder = 'Filter', empty, initialSort, toolbar, actions, focusKey,
+  filterPlaceholder = 'Filter', empty, initialSort, toolbar, actions, focusKey, revealed,
 }: {
   columns: DataColumn<T>[]
   rows: T[]
@@ -76,6 +79,8 @@ export function DataTable<T>({
    * points at the same thing.
    */
   focusKey?: (row: T) => string | null
+  /** The selected row was named by the link that opened the page: show it. */
+  revealed?: boolean
 }) {
   const [query, setQuery] = useState('')
   const cursor = useChartCursor()
@@ -88,14 +93,14 @@ export function DataTable<T>({
   const visible = useMemo(() => columns.filter((c) => !hidden.has(c.key)), [columns, hidden])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = plain(query.trim())
     if (!q) return rows
     return rows.filter((r) =>
       columns.some((c) => {
         const text = c.text?.(r)
-        if (text) return text.toLowerCase().includes(q)
+        if (text) return plain(text).includes(q)
         const s = c.sort?.(r)
-        return typeof s === 'string' && s.toLowerCase().includes(q)
+        return typeof s === 'string' && plain(s).includes(q)
       }),
     )
   }, [rows, columns, query])
@@ -127,10 +132,15 @@ export function DataTable<T>({
     )
   }
 
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (revealed) root.current?.querySelector("tr[data-selected='true']")?.scrollIntoView({ block: 'center' })
+  }, [revealed])
+
   const cls = `sys-table${density === 'compact' ? ' sys-table--compact' : density === 'relaxed' ? ' sys-table--relaxed' : ''}`
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+    <div ref={root} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
       <div style={{
         display: 'flex', alignItems: 'center', gap: 'var(--d-2)',
         padding: 'var(--d-2) var(--d-3)', borderBottom: '1px solid var(--rule)',
