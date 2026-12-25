@@ -8,7 +8,7 @@ import { profileRef } from './profileRef'
 import { Inspectable, Panel } from '@/components/system'
 import Thumb from '@/components/visual/Thumb'
 import Timeline, { type TimelineItem, type TimelineKind } from '@/components/visual/Timeline'
-import { filingItems } from '@/lib/filings'
+import { filingItems, formLabel } from '@/lib/filings'
 import { sourceLabel } from '@/lib/identity'
 import { companyNews } from '@/lib/news/listings'
 import { diffSnapshots, useHistory, type AnalysisSnapshot } from '@/lib/history'
@@ -38,7 +38,7 @@ function filingItem(f: SecFiling): TimelineItem {
     id: `f-${f.accession}`,
     date: f.filed_at,
     kind,
-    tag: f.form,
+    tag: formLabel(f.form),
     title: f.meaning || `Form ${f.form}`,
     detail,
     href: f.url,

@@ -12,3 +12,8 @@ export function filingItems(items: string | null): string | null {
   return items.split(/[,\s]+/).filter(Boolean)
     .map((code) => (ITEM_8K[code] ? `${code} ${ITEM_8K[code]}` : code)).join(' · ')
 }
+
+/** A form code as a reader says it: "Form 4", but "10-K" and "8-K" as they are. */
+export function formLabel(form: string): string {
+  return /^\d+(\/A)?$/.test(form.trim()) ? `Form ${form.trim()}` : form
+}
