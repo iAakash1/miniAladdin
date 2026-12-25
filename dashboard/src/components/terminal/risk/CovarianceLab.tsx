@@ -17,9 +17,9 @@ import Link from 'next/link'
 
 import { Matrix } from '@/components/system/charts'
 import { AvailabilityPanel, isAvailable } from '@/components/system/Availability'
-import { Panel, Prose, Status, Strip, Value } from '@/components/system'
+import { Panel, Prose, Status, Value } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
-import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { ObjectHeader, StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { researchLabel } from '@/lib/researchLabels'
 
 interface Row {
@@ -86,11 +86,11 @@ export default function CovarianceLab() {
     },
     {
       key: 'cond', header: 'Condition', unit: 'λmax/λmin', numeric: true, sort: (r) => r.condition_number,
-      render: (r) => <Value value={r.condition_number} kind="count" title="Large means near-singular in some direction, where an optimizer puts its least justified bets" />,
+      render: (r) => <Value value={r.condition_number} kind="eigenvalue" digits={0} signed={false} title="Large means near-singular in some direction, where an optimizer puts its least justified bets" />,
     },
     {
       key: 'shrink', header: 'Shrinkage', unit: 'intensity 0 to 1', numeric: true, sort: (r) => r.shrinkage,
-      render: (r) => <Value value={r.shrinkage} digits={3} />,
+      render: (r) => <Value value={r.shrinkage} kind="share" digits={3} />,
     },
     {
       key: 'rows', header: 'Rows used', unit: 'complete / total', numeric: true, sort: (r) => r.complete_rows ?? r.observations,
@@ -102,13 +102,13 @@ export default function CovarianceLab() {
     },
     {
       key: 'vol', header: 'Portfolio vol', unit: 'per period', numeric: true, sort: (r) => r.portfolio_volatility,
-      render: (r) => <Value value={r.portfolio_volatility} digits={6} />,
+      render: (r) => <Value value={r.portfolio_volatility} kind="magnitude" digits={6} />,
     },
     {
       key: 'dr', header: 'Diversification', unit: '≥ 1', numeric: true, sort: (r) => r.diversification_ratio,
       render: (r) => (
         <span title={r.impossible_reason ?? undefined}>
-          <Value value={r.diversification_ratio} digits={4} tone={false} />
+          <Value value={r.diversification_ratio} digits={4} signed={false} tone={false} />
           {r.diversification_ratio_below_one ? <span className="sys-neg" style={{ marginLeft: 4, fontSize: 'var(--t-micro)' }}>impossible</span> : null}
         </span>
       ),
@@ -132,17 +132,7 @@ export default function CovarianceLab() {
     return (
       <>
         <StripSkeleton items={6} />
-        <Toolbar>
-        <ToolbarGroup label="Trace">
-          <Link href="/terminal/risk" className="sys-btn">Risk</Link>
-          <Link href="/terminal/book" className="sys-btn">Book</Link>
-          <Link href="/terminal/handbook" className="sys-btn">Handbook</Link>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <span className="sys-meta">the estimator is a choice, not a property of the book</span>
-      </Toolbar>
-
-      <Panel title="Estimators" subtitle="Estimating on the book's panel" state="waking" flush>
+        <Panel title="Estimators" subtitle="Estimating on the book's panel" state="waking" flush>
           <TableSkeleton rows={4} columns={8} />
         </Panel>
       </>
@@ -169,21 +159,23 @@ export default function CovarianceLab() {
         name="Covariance"
         kind="four estimators, one panel"
         state={rows.some((r) => !r.positive_semi_definite) ? 'blocked' : 'recorded'}
-        detail={spread !== null ? `${(spread * 100).toFixed(1)}% volatility spread across methods` : undefined}
+        // The spread is explained in the panel below when it is large enough
+        // to matter; the header states it only when that panel is not shown.
+        detail={spread !== null && spread <= 0.02 ? `${(spread * 100).toFixed(1)}% volatility spread across methods` : undefined}
         facts={[
           { label: 'Estimators', value: rows.length, digits: 0 , kind: 'count'},
           { label: 'Names', value: data.panel?.names ?? null, digits: 0, kind: 'count' },
           { label: 'Rows', value: data.panel?.rows ?? null, digits: 0 , kind: 'count'},
-          { label: 'Complete', value: data.panel?.complete_rows ?? null, digits: 0, kind: 'count', title: 'Rows with no missing name' },
+          { label: 'Complete', value: data.panel?.complete_rows ?? null, digits: 0, kind: 'count', title: 'Rows with no missing name. Complete-case estimators use only these.' },
           { label: 'Not PSD', value: rows.filter((r) => !r.positive_semi_definite).length, digits: 0, kind: 'count' },
         ]}
+        actions={
+          <>
+            <Link href="/terminal/risk" className="sys-btn">Risk</Link>
+            <Link href="/terminal/book" className="sys-btn">Book</Link>
+          </>
+        }
       />
-
-      <Strip metrics={[
-        { label: 'Observations', value: data.panel?.rows ?? null, digits: 0, kind: 'count' },
-        { label: 'Complete rows', value: data.panel?.complete_rows ?? null, digits: 0, kind: 'count', title: 'Rows with no missing name. Complete-case estimators use only these.' },
-        { label: 'Volatility spread', value: spread, digits: 4, tone: true, title: 'How much the reported portfolio volatility moves purely from the estimator chosen' },
-      ]} />
 
       {spread !== null && spread > 0.02 ? (
         <Panel title="The estimator is a choice" state="stale">

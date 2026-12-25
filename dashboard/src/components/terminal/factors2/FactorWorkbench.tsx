@@ -25,11 +25,12 @@ import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { BarRows } from '@/components/system/charts'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
-import { ObjectHeader, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { ObjectHeader, StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import CrossSection, { type Attribution, type RankRow, type ScreenRow } from './CrossSection'
 import FactorDetail, { type Portfolio, type Stability } from './FactorDetail'
 import { Compare, CompareLegend, type CompareField, type CompareSubject } from '@/components/system/Compare'
 import EngineText from '@/components/system/EngineText'
+import { plainWords } from '@/components/system/state-meaning'
 
 interface FactorEvaluation {
   factor: string
@@ -196,7 +197,7 @@ export default function FactorWorkbench({ linked }: { linked?: string }) {
       <ObjectHeader
         glyph="K"
         name="Factors"
-        kind={lab.universe?.name ? `universe ${lab.universe.name}` : 'factor laboratory'}
+        kind={lab.universe?.name ? `${plainWords(lab.universe.name)} universe` : 'factor laboratory'}
         state={lab.status === 'STALE' || lab.degraded?.length ? 'stale' : 'recorded'}
         detail={lab.window ? `${lab.window.start} → ${lab.window.end}` : undefined}
         facts={[
@@ -207,36 +208,17 @@ export default function FactorWorkbench({ linked }: { linked?: string }) {
           { label: 'Step', value: lab.window?.step_days ?? null, digits: 0, unit: 'd' , kind: 'sessions'},
           { label: 'Build', value: lab.build_seconds ?? null, kind: 'seconds' },
         ]}
+        actions={
+          <>
+            <Link href="/terminal/signals" className="sys-btn">Signals</Link>
+            <Link href="/terminal/data" className="sys-btn">Features</Link>
+          </>
+        }
       />
-
-      <Toolbar>
-        <ToolbarGroup label="Universe">
-          <span className="sys-meta" style={{ color: 'var(--ink)', fontFamily: 'var(--font-mono)' }}>
-            {lab.universe?.name ?? '—'}
-          </span>
-        </ToolbarGroup>
-        <ToolbarGroup label="Window">
-          <span className="sys-meta sys-meta--strong">
-            {lab.window ? `${lab.window.observation_dates} dates · ${lab.window.horizon_days}d horizon · ${lab.window.step_days}d step` : '—'}
-          </span>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <ToolbarGroup label="Trace">
-          <Link href="/terminal/signals" className="sys-btn">Signals</Link>
-          <Link href="/terminal/data" className="sys-btn">Features</Link>
-        </ToolbarGroup>
-      </Toolbar>
-
-      <Strip metrics={[
-        { label: 'Universe', value: lab.universe?.name ?? null, digits: 0, kind: 'count' },
-        { label: 'Observation dates', value: lab.window?.observation_dates ?? null, digits: 0, kind: 'count' },
-      ]} />
 
       {lab.degraded?.length ? (
         <Panel title="Partial results" state="stale">
-          <p style={{ margin: '0 0 var(--d-2)', fontSize: 'var(--t-body)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
-            These estimators raised. What is shown below is real but incomplete.
-          </p>
+          <Prose>These estimators raised. What is shown below is real but incomplete.</Prose>
           <table className="sys-table sys-table--compact">
             <tbody>
               {lab.degraded.map((d) => (

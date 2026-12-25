@@ -66,6 +66,9 @@ interface Spec {
   tone: boolean
   /** Exponential below this magnitude, where fixed decimals would show zero. */
   exponentialBelow?: number
+  /** Exponential at or above this magnitude, where fixed digits would print a
+   *  run of figures nobody reads (a condition number of 506,354,742,137,402,300). */
+  exponentialAbove?: number
 }
 
 export const SPECS: Record<Kind, Spec> = {
@@ -107,7 +110,7 @@ export const SPECS: Record<Kind, Spec> = {
 
   // Spans many orders of magnitude and is often near zero, where fixed
   // decimals would print 0.0000 for a value whose sign is the whole point.
-  eigenvalue:  { digits: 3, signed: true,  tone: false, exponentialBelow: 1e-3 },
+  eigenvalue:  { digits: 3, signed: true,  tone: false, exponentialBelow: 1e-3, exponentialAbove: 1e6 },
 
   score:       { digits: 4, signed: true,  tone: false },
   rank:        { digits: 0, signed: false, tone: false },
@@ -204,6 +207,10 @@ export function format(
   const magnitude = Math.abs(value)
   if (spec.exponentialBelow !== undefined && magnitude > 0 && magnitude < spec.exponentialBelow) {
     const text = value.toExponential(Math.max(1, digits - 1))
+    return { text: withSign(text, value, signed), unit, tone, absent: false }
+  }
+  if (spec.exponentialAbove !== undefined && magnitude >= spec.exponentialAbove) {
+    const text = value.toExponential(2)
     return { text: withSign(text, value, signed), unit, tone, absent: false }
   }
 
