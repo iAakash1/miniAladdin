@@ -1,44 +1,43 @@
 /**
- * Provenance lineage.
+ * Provenance: where a model's numbers came from, and where trust in them
+ * stopped.
  *
- * `/api/ml/provenance/{label}/{model}` has been serving a complete chain —
- * source, point-in-time returns, features, universe, model, backtest,
- * attribution — with per-stage evidence, and nothing had ever rendered it.
+ * One chain, read top to bottom: source data, point-in-time returns, features,
+ * universe, model, backtest, attribution. Each stage says what kind of claim
+ * it is (observed by a vendor, derived here, or a model's output), because
+ * telling a measurement from an inference is what a reader opens a lineage to
+ * do. The evidence each stage recorded opens beneath it as tables, not as raw
+ * JSON.
  *
- * The chain is drawn vertically with each stage's `kind` carried as a badge,
- * because the distinction between OBSERVED, DERIVED and MODEL_PREDICTED is the
- * whole point: it says which links in the chain are measurements and which are
- * this system's own inferences. A lineage that renders all stages identically
- * hides exactly the thing a reviewer is looking for.
+ * Under the chain are the promotion gates for the same model version, each
+ * with what was measured and the bar it had to clear. A gate that missed and a
+ * gate nobody measured are drawn differently: the first needs a better model,
+ * the second needs a measurement.
  */
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 
+import Icon from '@/components/shell/Icon'
 import { Panel, StateBlock, Status, Value, type ResearchState } from '@/components/system'
-import { ObjectHeader, TableSkeleton } from '@/components/system/composition'
+import { TableSkeleton } from '@/components/system/composition'
+import { Relations } from '@/components/system/Relations'
+import { plainWords } from '@/components/system/state-meaning'
 import { readerError } from '@/lib/failure'
+import {
+  columnDigits, columnsOf, fieldLabel, gatesOf, kindLabel, NAMED_VALUES, pickEntry, planFields, stageName,
+  tidyDigits, WORD_VALUES, type Field, type RegistryEntry,
+} from '@/lib/provenance'
+import { format, formatMoment } from '@/lib/quantity'
 import { readResource } from '@/lib/resource'
-import { formatTimestamp } from '@/lib/quantity'
-
-interface SourceRow {
-  dataset_id: string
-  role?: string
-  rows?: number
-  min_date?: string
-  max_date?: string
-  point_in_time_status?: string
-  survivorship_status?: string
-  retrieved_at?: string
-  partitions?: number
-}
+import { modelName } from '@/lib/text'
 
 interface Stage {
   stage: string
   kind: string
   detail?: string
-  evidence?: SourceRow[] | Record<string, unknown> | null
+  evidence?: unknown
 }
 
 interface Chain {
@@ -48,6 +47,13 @@ interface Chain {
   content_hash?: string
   git_commit?: string
   message?: string
+}
+
+interface Loaded {
+  chain: Chain
+  /** Null when the registry could not be read, which is not the same as empty. */
+  entries: RegistryEntry[] | null
+  registryError: string | null
 }
 
 /** OBSERVED is a measurement; DERIVED and MODEL_PREDICTED are this system's own. */
@@ -60,150 +66,135 @@ function kindState(kind: string): ResearchState {
   }
 }
 
-function isSourceRows(e: Stage['evidence']): e is SourceRow[] {
-  return Array.isArray(e)
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+const isPrimitive = (v: unknown): boolean =>
+  v === null || v === undefined || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+const isRecordList = (v: unknown): v is Record<string, unknown>[] =>
+  Array.isArray(v) && v.length > 0 && v.every(isRecord)
+
+/** A short line beside a stage's name, so the chain reads without opening it. */
+function stageSummary(s: Stage): string | null {
+  const ev = s.evidence
+  if (Array.isArray(ev)) return `${ev.length} ${ev.length === 1 ? 'dataset' : 'datasets'}`
+  if (!isRecord(ev)) return null
+  if (s.stage === 'features' && Array.isArray(ev.features)) return `${ev.features.length} features`
+  if (s.stage === 'universe' && typeof ev.size === 'number') {
+    return `${ev.size} names${typeof ev.snapshots === 'number' ? `, ${ev.snapshots} monthly snapshots` : ''}`
+  }
+  if (s.stage === 'model' && isRecord(ev.walk_forward) && Array.isArray(ev.walk_forward.folds)) {
+    return `${ev.walk_forward.folds.length} walk-forward folds`
+  }
+  if (s.stage === 'attribution' && typeof ev.alpha_t_stat === 'number') {
+    return `alpha t-stat ${format(ev.alpha_t_stat, 'tstat', { signed: false }).text}`
+  }
+  return null
 }
 
 export default function Lineage({ label, model }: { label: string; model: string }) {
-  const [chain, setChain] = useState<Chain | null>(null)
+  const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
 
   useEffect(() => {
     let alive = true
-    readResource<Chain>(`/api/ml/provenance/${encodeURIComponent(label)}/${encodeURIComponent(model)}`, 'artifact')
-      .then((d) => { if (alive) setChain(d) })
+    Promise.all([
+      readResource<Chain>(`/api/ml/provenance/${encodeURIComponent(label)}/${encodeURIComponent(model)}`, 'artifact'),
+      // The gates are read from the registry. If it fails the chain still
+      // draws, and the gates panel says the registry could not be read.
+      readResource<{ entries?: RegistryEntry[] }>('/api/ml/registry', 'artifact')
+        .then((r) => ({ entries: r.entries ?? [], registryError: null as string | null }))
+        .catch((e: Error) => ({ entries: null, registryError: e.message })),
+    ])
+      .then(([chain, registry]) => { if (alive) setData({ chain, ...registry }) })
       .catch((e: Error) => { if (alive) setError(e.message) })
     return () => { alive = false }
   }, [label, model])
 
   if (error) {
     return (
-      <Panel title="Lineage" state="unavailable">
-        <StateBlock state="unavailable" title="The chain could not be read" detail={`${readerError(error)}. No lineage is shown in its place.`} />
+      <Panel title="Chain" state="unavailable">
+        <StateBlock
+          state="unavailable"
+          title="The chain could not be read"
+          detail={`${readerError(error)}. No part of it is drawn: a chain missing a stage looks like one that skipped it.`}
+        />
       </Panel>
     )
   }
-  if (!chain) {
+  if (!data) {
     return <Panel title="Chain" state="waking" flush><TableSkeleton rows={7} columns={3} /></Panel>
   }
-  if (chain.status !== 'available' || !chain.chain?.length) {
+  const stages = data.chain.chain ?? []
+  if (data.chain.status !== 'available' || !stages.length) {
     return (
-      <Panel title="Lineage" state="unavailable">
-        <StateBlock state="unavailable" title="No chain is recorded for this pair" detail={chain.message} />
+      <Panel title="Chain" state="unavailable">
+        <StateBlock
+          state="unavailable"
+          title="No chain is recorded for this model"
+          detail={data.chain.message ?? 'The provenance service answered and named no stages.'}
+        />
       </Panel>
     )
   }
+
+  const entry = data.entries ? pickEntry(data.entries, model, label, data.chain.dataset_version) : null
+  const count = (kind: string) => stages.filter((s) => s.kind === kind).length
+  const toggle = (id: string) => setOpen((prev) => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
 
   return (
     <>
-      <ObjectHeader
-        glyph="⤳"
-        name={`${label} · ${model}`}
-        kind="provenance chain"
-        state="recorded"
-        detail={`${chain.chain.length} stages from vendor observation to prediction`}
-        object={{ kind: 'model', id: model, label: model, detail: label }}
-        facts={[
-          { label: 'Stages', value: chain.chain.length, kind: 'count' },
-          { label: 'Observed', value: chain.chain.filter((c) => c.kind === 'OBSERVED').length, kind: 'count' },
-          { label: 'Derived', value: chain.chain.filter((c) => c.kind === 'DERIVED').length, kind: 'count' },
-          { label: 'Inferred', value: chain.chain.filter((c) => c.kind === 'MODEL_PREDICTED').length, kind: 'count' },
-        ]}
-        actions={
-          <>
-            <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
-            <Link href="/terminal/data" className="sys-btn">Datasets</Link>
-          </>
-        }
-      />
-
-      <Panel title="Artifact" subtitle={`${label} · ${model}`} state="recorded">
-        <table className="sys-table sys-table--compact">
-          <tbody>
-            <tr><td>Dataset version</td><td className="num" style={{ fontFamily: 'var(--font-mono)' }}>{chain.dataset_version ?? '—'}</td></tr>
-            <tr><td>Content hash</td><td className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-micro)' }}>{chain.content_hash ?? '—'}</td></tr>
-            <tr><td>Commit</td><td className="num" style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-micro)' }}>{chain.git_commit ?? '—'}</td></tr>
-          </tbody>
-        </table>
-      </Panel>
-
-      <Panel title="Chain" subtitle={`${chain.chain.length} stages`} flush>
+      <Panel
+        title="Chain"
+        subtitle={`${stages.length} stages · ${count('OBSERVED')} observed · ${count('DERIVED')} derived · ${count('MODEL_PREDICTED')} model output`}
+        flush
+      >
         <ol className="lin">
-          {chain.chain.map((s, i) => {
-            const expanded = open === s.stage
-            const rows = isSourceRows(s.evidence) ? s.evidence : null
-            const fields = !rows && s.evidence && typeof s.evidence === 'object'
-              ? Object.entries(s.evidence as Record<string, unknown>)
-              : []
-            const count = rows ? rows.length : fields.length
+          {stages.map((s, i) => {
+            const expanded = open.has(s.stage)
+            const id = `lin-evidence-${s.stage}`
+            const summary = stageSummary(s)
+            const hasEvidence = s.evidence !== null && s.evidence !== undefined
             return (
               <li key={s.stage} className="lin-row">
                 <div className="lin-spine" aria-hidden>
                   <span className="lin-dot" data-kind={s.kind} />
-                  {i < chain.chain!.length - 1 ? <span className="lin-line" /> : null}
+                  {i < stages.length - 1 ? <span className="lin-line" /> : null}
                 </div>
                 <div className="lin-body">
                   <button
+                    type="button"
                     className="lin-head sys-focusable"
-                    aria-expanded={expanded}
-                    onClick={() => setOpen(expanded ? null : s.stage)}
+                    aria-expanded={hasEvidence ? expanded : undefined}
+                    aria-controls={hasEvidence && expanded ? id : undefined}
+                    disabled={!hasEvidence}
+                    onClick={() => toggle(s.stage)}
                   >
-                    <span className="lin-stage">{s.stage}</span>
-                    <Status state={kindState(s.kind)} label={s.kind.toLowerCase().replace(/_/g, ' ')} />
-                    <span className="sys-meta">{count} {rows ? 'sources' : 'fields'}</span>
-                    <span className="lin-caret" aria-hidden>{expanded ? '−' : '+'}</span>
+                    <span className="lin-stage">{stageName(s.stage)}</span>
+                    <Status state={kindState(s.kind)} label={kindLabel(s.kind)} />
+                    {summary ? <span className="sys-meta">{summary}</span> : null}
+                    {hasEvidence ? (
+                      <span className="lin-toggle">
+                        {expanded ? 'Hide evidence' : 'Evidence'}
+                        <Icon name="chevronDown" size={14} className="lin-caret" />
+                      </span>
+                    ) : null}
                   </button>
-                  {s.detail ? <p className="lin-detail">{s.detail}</p> : null}
-
-                  {expanded && rows ? (
-                    <div className="sys-scroll-x" style={{ marginTop: 'var(--d-2)' }}>
-                      <table className="sys-table sys-table--compact">
-                        <thead>
-                          <tr>
-                            <th scope="col">Dataset</th><th scope="col">Role</th><th scope="col" className="num">Rows</th>
-                            <th scope="col">From</th><th scope="col">To</th><th scope="col">PIT</th><th scope="col">Survivorship</th>
-                            <th scope="col" className="num">Parts</th><th scope="col">Retrieved</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rows.map((r) => (
-                            <tr key={`${r.dataset_id}-${r.role ?? ''}`}>
-                              <td style={{ fontFamily: 'var(--font-mono)' }}>{r.dataset_id}</td>
-                              <td>{r.role ?? '—'}</td>
-                              <td className="num"><Value value={r.rows ?? null} kind="count" /></td>
-                              <td className="num">{r.min_date ?? '—'}</td>
-                              <td className="num">{r.max_date ?? '—'}</td>
-                              <td><span className="sys-meta sys-meta--strong">{r.point_in_time_status ?? '—'}</span></td>
-                              <td><span className="sys-meta sys-meta--strong">{r.survivorship_status ?? '—'}</span></td>
-                              <td className="num"><Value value={r.partitions ?? null} kind="count" /></td>
-                              <td><span className="sys-meta sys-meta--strong">{formatTimestamp(r.retrieved_at)}</span></td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                  {s.detail ? (
+                    <p className="lin-detail">
+                      {/* The model stage opens with the stored id; the reader gets its name. */}
+                      {s.detail.startsWith(`${model} `) ? `${modelName(model)}${s.detail.slice(model.length)}` : s.detail}
+                    </p>
                   ) : null}
-
-                  {expanded && fields.length ? (
-                    <table className="sys-table sys-table--compact" style={{ marginTop: 'var(--d-2)' }}>
-                      <tbody>
-                        {fields.map(([k, v]) => (
-                          <tr key={k}>
-                            <td style={{ fontFamily: 'var(--font-mono)', width: '46%' }}>{k}</td>
-                            <td className="num" style={{ textAlign: 'left', whiteSpace: 'normal' }}>
-                              {typeof v === 'number'
-                                ? <Value value={v} digits={4} />
-                                : v === null || v === undefined
-                                  ? <span className="sys-null">—</span>
-                                  : <span className="sys-meta sys-meta--strong">
-                                      {typeof v === 'object' ? JSON.stringify(v) : String(v)}
-                                    </span>}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  {expanded ? (
+                    <div id={id} className="lin-evidence">
+                      <Evidence value={s.evidence} />
+                    </div>
                   ) : null}
                 </div>
               </li>
@@ -211,6 +202,379 @@ export default function Lineage({ label, model }: { label: string; model: string
           })}
         </ol>
       </Panel>
+
+      <Gates entry={entry} registryError={data.registryError} />
+
+      <Record label={label} model={model} chain={data.chain} entry={entry} />
     </>
+  )
+}
+
+/* ── promotion gates ──────────────────────────────────────────────────── */
+
+function Gates({ entry, registryError }: { entry: RegistryEntry | null; registryError: string | null }) {
+  if (registryError) {
+    return (
+      <Panel title="Promotion gates" state="unavailable">
+        <StateBlock
+          state="unavailable"
+          title="The registry could not be read"
+          detail={`${readerError(registryError)}. No gate is shown as passed or failed in its place.`}
+        />
+      </Panel>
+    )
+  }
+  if (!entry) {
+    return (
+      <Panel title="Promotion gates">
+        <StateBlock
+          state="unavailable"
+          title="This model is not in the registry"
+          detail="Without a registry entry there are no recorded gate results, so none are shown. It is not being described as passing."
+        />
+      </Panel>
+    )
+  }
+
+  const gates = gatesOf(entry)
+  const missed = gates.filter((g) => g.measured).length
+  const unmeasured = gates.length - missed
+  const eligible = entry.eligible_for?.length ? entry.eligible_for.map((s) => plainWords(s)).join(', ') : null
+  const subtitle = [
+    entry.version ? `Version ${entry.version}` : null,
+    entry.status ? plainWords(entry.status) : null,
+    eligible ? `eligible for ${eligible.toLowerCase()}` : null,
+  ].filter(Boolean).join(' · ')
+
+  if (!gates.length) {
+    return (
+      <Panel title="Promotion gates" subtitle={subtitle} badge="No gate unmet" badgeTone="pass">
+        <StateBlock
+          state="recorded"
+          title="No gate is recorded as unmet"
+          detail="Clearing the gates is not promotion. Promotion is a separate, deliberate step."
+        />
+      </Panel>
+    )
+  }
+
+  return (
+    <Panel
+      title="Promotion gates"
+      subtitle={subtitle}
+      badge={`Stopped at ${gates.length} ${gates.length === 1 ? 'gate' : 'gates'}`}
+      badgeTone="fail"
+      flush
+    >
+      <div className="sys-scroll-x">
+        <table className="sys-table lin-gates">
+          <thead>
+            <tr>
+              <th scope="col">Gate</th>
+              <th scope="col">Result</th>
+              <th scope="col" className="num">Measured</th>
+              <th scope="col" className="num">Needs</th>
+              <th scope="col">Checked on</th>
+            </tr>
+          </thead>
+          <tbody>
+            {gates.map((g) => (
+              <tr key={`${g.on}-${g.id}`}>
+                <td title={g.id}>{g.name}</td>
+                <td>
+                  <Status state={g.measured ? 'blocked' : 'unavailable'} label={g.measured ? 'Missed' : 'Not measured'} />
+                </td>
+                <td className="num">
+                  {typeof g.value === 'boolean'
+                    ? (g.value ? 'Yes' : 'No')
+                    : <Value value={g.value} kind={g.kind} tone={false} />}
+                </td>
+                <td className="num">{g.bar ?? '—'}</td>
+                <td>{g.on}</td>
+              </tr>
+            ))}
+            <tr className="gate-end">
+              <td>Promotion</td>
+              <td><Status state="unavailable" label="Not reached" /></td>
+              <td className="num"><span className="sys-null">—</span></td>
+              <td className="num">Every gate</td>
+              <td><span className="sys-null">—</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="wl-note">
+        {missed ? `${missed} ${missed === 1 ? 'gate was' : 'gates were'} measured and missed. ` : ''}
+        {unmeasured
+          ? `${unmeasured} ${unmeasured === 1 ? 'was' : 'were'} never measured, and an unmeasured gate stays unmet: it needs a measurement, not a better model. `
+          : ''}
+        Clearing every gate still is not promotion, which is a separate, deliberate step.
+      </p>
+    </Panel>
+  )
+}
+
+/* ── record ───────────────────────────────────────────────────────────── */
+
+function Record({ label, model, chain, entry }: {
+  label: string
+  model: string
+  chain: Chain
+  entry: RegistryEntry | null
+}) {
+  const commit = chain.git_commit ?? entry?.git_commit ?? null
+  return (
+    <Panel
+      title="Record"
+      subtitle="The artifact this chain was rebuilt from"
+      actions={
+        <>
+          <Link href="/terminal/evidence" className="sys-btn sys-btn--ghost sys-btn--xs">Evidence</Link>
+          <Link href="/terminal/data" className="sys-btn sys-btn--ghost sys-btn--xs">Datasets</Link>
+        </>
+      }
+      flush
+    >
+      <table className="sys-table sys-table--kv">
+        <tbody>
+          <tr><td>Model</td><td title={model}>{modelName(model)}{entry?.version ? `, version ${entry.version}` : ''}</td></tr>
+          <tr><td>Target</td><td><span className="sys-mono">{label}</span></td></tr>
+          {entry?.training_start || entry?.training_end ? (
+            <tr><td>Trained on</td><td className="sys-mono">{entry.training_start ?? '—'} – {entry.training_end ?? '—'}</td></tr>
+          ) : null}
+          <tr><td>Dataset version</td><td><span className="sys-mono">{chain.dataset_version ?? '—'}</span></td></tr>
+          <tr><td>Content hash</td><td><span className="sys-mono">{chain.content_hash ?? '—'}</span></td></tr>
+          <tr><td>Commit</td><td>{commit ? <span className="sys-mono" title={commit}>{commit.slice(0, 12)}</span> : <span className="sys-null">—</span>}</td></tr>
+          {entry?.created_at ? <tr><td>Registered</td><td>{formatMoment(entry.created_at)}</td></tr> : null}
+        </tbody>
+      </table>
+      <div className="lin-relations">
+        <Relations object={{ kind: 'model', id: model, label: model, detail: label }} />
+      </div>
+    </Panel>
+  )
+}
+
+/* ── evidence ─────────────────────────────────────────────────────────── */
+
+/** One recorded value, written the way the rest of the product writes it. */
+function Plain({ value, field, digits }: { value: unknown; field?: string; digits?: number }): ReactNode {
+  if (value === null || value === undefined || value === '') return <span className="sys-null">—</span>
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (typeof value === 'number') {
+    if (Number.isInteger(value) && digits === undefined) return <Value value={value} kind="count" />
+    const size = Math.abs(value)
+    if (size > 0 && size < 1e-3) return <Value value={value} kind="eigenvalue" signed={false} />
+    // As many decimals as the figure has: 0.1 is "0.1", not "0.1000". In a
+    // column the caller passes the column's count so the decimals line up.
+    return <Value value={value} kind="score" signed={false} digits={digits ?? tidyDigits(value)} />
+  }
+  if (typeof value === 'string') {
+    if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return formatMoment(value)
+    if (field && WORD_VALUES.has(field)) return plainWords(value)
+    if (field && NAMED_VALUES.has(field)) return fieldLabel(value)
+    // Identifiers, paths and formulas stay exactly as stored, so they can be searched for.
+    if (/^[\w.-]+(\/[\w.-]+)+$/.test(value) || /^[a-z0-9]+(_[a-z0-9]+)+$/.test(value) || /^[a-z][^.]*[*=]/.test(value)) {
+      return <span className="sys-mono">{value}</span>
+    }
+    // Free text from the engine sometimes starts in lower case; a sentence on
+    // screen starts with a capital.
+    return /^[a-z][^_/]* /.test(value) ? value.charAt(0).toUpperCase() + value.slice(1) : value
+  }
+  return <span className="sys-mono">{JSON.stringify(value)}</span>
+}
+
+function Evidence({ value }: { value: unknown }) {
+  if (isRecordList(value)) return <Rows rows={value} />
+  if (isRecord(value)) return <Fields record={value} depth={0} />
+  return <p className="lin-detail"><Plain value={value} /></p>
+}
+
+/** A field's value as a table cell: one figure, a range, or a short list. */
+function Cell({ record, field, digits }: { record: Record<string, unknown>; field: Field; digits?: number }) {
+  const value = record[field.key]
+  if (field.end) {
+    const to = record[field.end]
+    const blank = (v: unknown) => v === null || v === undefined || v === ''
+    if (blank(value) && blank(to)) return <span className="sys-null">—</span>
+    return <><Plain value={value} field={field.key} /> – <Plain value={to} field={field.end} /></>
+  }
+  if (field.key === 'index' && typeof value === 'number') return <>{value + 1}</>
+  if (Array.isArray(value)) {
+    if (!value.length) return <span className="sys-null">None</span>
+    const long = value.some((v) => typeof v === 'string' && v.length > 80)
+    if (long) {
+      return <ul className="lin-notes">{value.map((v, i) => <li key={i}><Plain value={v} field={field.key} /></li>)}</ul>
+    }
+    const ids = value.every((v) => typeof v === 'string' && /^[a-z0-9]+(_[a-z0-9]+)+$/.test(v))
+    if (ids && !WORD_VALUES.has(field.key) && !NAMED_VALUES.has(field.key)) {
+      return <span className="lin-ids">{value.map((v) => <span key={String(v)} className="sys-mono">{String(v)}</span>)}</span>
+    }
+    return <>{value.map((v, i) => <span key={i}>{i ? ', ' : ''}<Plain value={v} field={field.key} /></span>)}</>
+  }
+  return <Plain value={value} field={field.key} digits={digits} />
+}
+
+const numeric = (rows: Record<string, unknown>[], key: string) =>
+  rows.every((r) => r[key] === null || r[key] === undefined || typeof r[key] === 'number')
+
+/** A list of records as one table, at most twelve rows before it asks. */
+function Rows({ rows }: { rows: Record<string, unknown>[] }) {
+  const [all, setAll] = useState(false)
+  const columns = columnsOf(rows)
+  const digits = new Map(columns.map((c) => [c.key, columnDigits(rows.map((r) => r[c.key]))]))
+  const shown = all ? rows : rows.slice(0, 12)
+  return (
+    <>
+      <div className="sys-scroll-x">
+        <table className="sys-table sys-table--compact">
+          <thead>
+            <tr>
+              {columns.map((c) => (
+                <th key={c.key} scope="col" className={!c.end && numeric(rows, c.key) && c.key !== 'index' ? 'num' : undefined}>{c.label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r, i) => (
+              <tr key={i}>
+                {columns.map((c) => (
+                  <td key={c.key} className={!c.end && numeric(rows, c.key) && c.key !== 'index' ? 'num' : undefined}>
+                    <Cell record={r} field={c} digits={digits.get(c.key)} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > 12 ? (
+        <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs lin-more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? 'Show the first 12' : `Show all ${rows.length}`}
+        </button>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * A record as a short table of readings, followed by any nested groups.
+ *
+ * Nested records of plain values become their own small tables. Two of them
+ * with the same keys (factor loadings and their t-stats) share one table, a
+ * column each. A long run of shares between zero and one (feature importance)
+ * is drawn as a ranked list with bars.
+ */
+function Fields({ record, depth }: { record: Record<string, unknown>; depth: number }) {
+  // `top` repeats the head of `values`, which is already drawn in full.
+  const keys = Object.keys(record).filter((k) => !(k === 'top' && isRecord(record.values)))
+  const plan = planFields(keys)
+  const simple = plan.filter((f) => {
+    const v = record[f.key]
+    return f.end || isPrimitive(v) || (Array.isArray(v) && v.every(isPrimitive))
+  })
+  const nested = plan.filter((f) => !simple.includes(f))
+
+  // Pair nested records of numbers that share their keys.
+  const flat = (v: unknown): v is Record<string, unknown> => isRecord(v) && Object.values(v).every(isPrimitive)
+  const shape = (v: Record<string, unknown>) => Object.keys(v).sort().join('|')
+  const paired = new Set<string>()
+  const groups: Array<{ fields: Field[] }> = []
+  for (const f of nested) {
+    if (paired.has(f.key)) continue
+    const v = record[f.key]
+    if (flat(v)) {
+      const partners = nested.filter((o) => o.key !== f.key && !paired.has(o.key) && flat(record[o.key]) && shape(record[o.key] as Record<string, unknown>) === shape(v))
+      if (partners.length) {
+        partners.forEach((p) => paired.add(p.key))
+        paired.add(f.key)
+        groups.push({ fields: [f, ...partners] })
+        continue
+      }
+    }
+    groups.push({ fields: [f] })
+  }
+
+  return (
+    <>
+      {simple.length ? (
+        <table className="sys-table sys-table--kv sys-table--compact">
+          <tbody>
+            {simple.map((f) => (
+              <tr key={f.key}>
+                <td>{f.label}</td>
+                <td className="lin-value"><Cell record={record} field={f} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+      {groups.map(({ fields }) => {
+        const head = fields[0]
+        const value = record[head.key]
+        if (fields.length > 1) {
+          const rows = Object.keys(value as Record<string, unknown>)
+          const places = fields.map((f) => columnDigits(Object.values(record[f.key] as Record<string, unknown>)))
+          return (
+            <section key={head.key} className="lin-group">
+              <h4 className="lin-group__title">{head.key === 'betas' ? 'Factor loadings' : head.label}</h4>
+              <table className="sys-table sys-table--compact">
+                <thead>
+                  <tr>
+                    <th scope="col">{head.key === 'betas' ? 'Factor' : 'Name'}</th>
+                    {fields.map((f) => <th key={f.key} scope="col" className="num">{f.label}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r}>
+                      <td title={r}>{fieldLabel(r)}</td>
+                      {fields.map((f, j) => (
+                        <td key={f.key} className="num"><Plain value={(record[f.key] as Record<string, unknown>)[r]} digits={places[j]} /></td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )
+        }
+        return (
+          <section key={head.key} className="lin-group">
+            <h4 className="lin-group__title">{head.label}</h4>
+            <Nested value={value} depth={depth} />
+          </section>
+        )
+      })}
+    </>
+  )
+}
+
+function Nested({ value, depth }: { value: unknown; depth: number }) {
+  if (isRecordList(value)) return <Rows rows={value} />
+  if (isRecord(value)) {
+    const entries = Object.entries(value)
+    const shares = entries.length > 6 && entries.every(([, v]) => typeof v === 'number' && v >= 0 && v <= 1)
+    if (shares) return <Ranked entries={entries as Array<[string, number]>} />
+    if (depth >= 2) return <p className="lin-detail sys-mono">{JSON.stringify(value)}</p>
+    return <Fields record={value} depth={depth + 1} />
+  }
+  return <p className="lin-detail sys-mono">{JSON.stringify(value)}</p>
+}
+
+/** Shares, largest first, each with a bar against the largest. */
+function Ranked({ entries }: { entries: Array<[string, number]> }) {
+  const sorted = [...entries].sort((a, b) => b[1] - a[1])
+  const top = sorted[0]?.[1] || 1
+  return (
+    <ol className="lin-ranked">
+      {sorted.map(([name, v]) => (
+        <li key={name}>
+          <span className="sys-mono lin-ranked__name">{name}</span>
+          <span className="lin-ranked__bar" aria-hidden><span style={{ width: `${(v / top) * 100}%` }} /></span>
+          <span className="lin-ranked__value"><Value value={v} kind="share" /></span>
+        </li>
+      ))}
+    </ol>
   )
 }

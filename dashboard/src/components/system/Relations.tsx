@@ -47,7 +47,8 @@ export function Relations({ object }: { object: ResearchObject }) {
           <span className="sys-relation__verb">{r.verb}</span>
           <span className="sys-relation__count">{r.count}</span>
           <span className="sys-relation__kind">
-            {r.count === 1 ? KINDS[r.kind].plural.replace(/s$/, '') : KINDS[r.kind].plural}
+            {/* Mid-phrase, so lower case: "uses 27 features". */}
+            {(r.count === 1 ? KINDS[r.kind].plural.replace(/s$/, '') : KINDS[r.kind].plural).toLowerCase()}
           </span>
         </Link>
       ))}

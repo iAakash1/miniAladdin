@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { StateBlock } from '@/components/system'
 import { Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
+import { modelName } from '@/lib/text'
 
 interface Row { model_id: string; label: string; status?: string }
 
@@ -113,15 +114,17 @@ export default function ChainPicker({ label, model }: { label: string; model: st
               className="sys-input" value={models.includes(model) ? model : ''} aria-label="Model to trace"
               onChange={(e) => go(label, e.target.value)}
             >
-              {!models.includes(model) ? <option value="">{model}</option> : null}
-              {models.map((m) => <option key={m} value={m}>{m}</option>)}
+              {!models.includes(model) ? <option value="">{modelName(model)}</option> : null}
+              {models.map((m) => <option key={m} value={m}>{modelName(m)}</option>)}
             </select>
           </ToolbarGroup>
         </>
       ) : null}
       <ToolbarSpacer />
       <span className="sys-meta" title="Each chain is rebuilt from the artifact its model recorded; a model with no stored lineage says so rather than showing part of one.">
-        {state.status === 'reading' ? 'Reading the registry…' : `${models.length} models registered against ${label}`}
+        {state.status === 'reading'
+          ? 'Reading the registry…'
+          : `${models.length} ${models.length === 1 ? 'model is' : 'models are'} registered for this target`}
       </span>
     </Toolbar>
   )

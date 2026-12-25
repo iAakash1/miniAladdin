@@ -3,13 +3,19 @@ import type { Metadata } from 'next'
 import Workbench from '@/components/system/Workbench'
 import ChainPicker from '@/components/terminal/provenance/ChainPicker'
 import Lineage from '@/components/terminal/provenance/Lineage'
-import { Panel } from '@/components/system'
-import { Trace } from '@/components/system/Trace'
+import { Panel, Prose, Status } from '@/components/system'
+import { modelName } from '@/lib/text'
 
 export const metadata: Metadata = {
   title: 'Provenance',
-  description: 'The chain from vendor observation to prediction, with each stage marked as observed, derived or model-predicted.',
+  description: 'The chain from vendor observation to prediction, with each stage marked as observed, derived or model output.',
 }
+
+const KINDS = [
+  { state: 'recorded', label: 'Observed', note: 'A vendor measurement, kept in a checksummed partition that never changes.' },
+  { state: 'candidate', label: 'Derived', note: 'Computed here from what came before it. Reproducible, but this system’s own arithmetic.' },
+  { state: 'experimental', label: 'Model output', note: 'An inference. Nothing after it in the chain is more reliable than it is.' },
+] as const
 
 export default async function ProvenancePage({
   searchParams,
@@ -23,34 +29,33 @@ export default async function ProvenancePage({
   return (
     <Workbench
       title="Provenance"
-      subtitle={`${label} · ${model}`}
+      subtitle={`${label} · ${modelName(model)}`}
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
-              Where a prediction came from — every dataset, transformation and
-              inference between a vendor observation and the number on screen.
-            </p>
+            <Prose>
+              Where a prediction came from: every dataset, transformation and
+              inference between a vendor observation and the number on screen,
+              and which promotion gates the model has not cleared.
+            </Prose>
           </Panel>
-          <Panel title="Stage kinds">
-            <table className="sys-table sys-table--compact">
+          <Panel title="Stage kinds" flush>
+            <table className="sys-table sys-table--compact lin-kinds">
               <tbody>
-                <tr><td>observed</td><td style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', whiteSpace: 'normal' }}>A vendor measurement, in an immutable checksummed partition.</td></tr>
-                <tr><td>derived</td><td style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', whiteSpace: 'normal' }}>Computed here from observations. Reproducible, but this system&apos;s own arithmetic.</td></tr>
-                <tr><td>model predicted</td><td style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', whiteSpace: 'normal' }}>An inference. Nothing downstream is more reliable than this link.</td></tr>
+                {KINDS.map((k) => (
+                  <tr key={k.label}>
+                    <td><Status state={k.state} label={k.label} /></td>
+                    <td>{k.note}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
-            <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
-              Rendering all stages identically would hide exactly the distinction
-              a reviewer opens a lineage to find.
-            </p>
           </Panel>
         </>
       }
     >
       <ChainPicker label={label} model={model} />
-      <Trace label={label} model={model} />
-      <Lineage label={label} model={model} />
+      <Lineage key={`${label}/${model}`} label={label} model={model} />
     </Workbench>
   )
 }

@@ -47,6 +47,7 @@ const LABELS: Record<string, string> = {
   ...MEASURE_LABELS,
   // gates
   alpha_credible: 'Alpha is credible',
+  beat_best_baseline: 'Beats the best baseline',
   beats_best_baseline: 'Beats the best baseline',
   cost_share_of_gross: 'Cost share of gross',
   deflated_sharpe: 'Deflated Sharpe',
