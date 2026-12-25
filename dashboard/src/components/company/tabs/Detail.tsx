@@ -18,7 +18,6 @@ import Options from '@/components/terminal/security/Options'
 import Reported from '@/components/terminal/security/Reported'
 import Street from '@/components/terminal/security/Street'
 import { EmptyLine, Grid } from '@/components/system'
-import { Toolbar } from '@/components/system/composition'
 import type { Analysis } from '@/lib/types'
 
 export function FinancialsTab({ symbol, analysis }: { symbol: string; analysis: Analysis | null }) {
@@ -97,13 +96,15 @@ export function FilingsTab({ analysis: a }: { analysis: Analysis }) {
 
 export function RelationshipsTab({ symbol }: { symbol: string }) {
   return (
-    <>
-      <Toolbar>
-        <Link className="sys-btn" href={`/terminal/graph?symbols=${encodeURIComponent(symbol)}`}>Open in the knowledge graph</Link>
-        <Link className="sys-btn sys-btn--ghost" href={`/terminal/graph/explore?node=${encodeURIComponent(`company:${symbol}`)}`}>Explore outward from {symbol}</Link>
-      </Toolbar>
-      <CompanyEcosystem ticker={symbol} />
-    </>
+    <CompanyEcosystem
+      ticker={symbol}
+      actions={
+        <>
+          <Link className="sys-btn sys-btn--ghost sys-btn--xs" href={`/terminal/graph?symbols=${encodeURIComponent(symbol)}`}>Knowledge graph</Link>
+          <Link className="sys-btn sys-btn--ghost sys-btn--xs" href={`/terminal/graph/explore?node=${encodeURIComponent(`company:${symbol}`)}`}>Explore outward</Link>
+        </>
+      }
+    />
   )
 }
 

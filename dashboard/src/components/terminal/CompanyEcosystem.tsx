@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import Skeleton from '@/components/ui/Skeleton'
 import { Panel, Status } from '@/components/system'
@@ -21,7 +21,7 @@ const TONE_COLOR = { pos: 'var(--e-pos)', neg: 'var(--e-neg)', neutral: 'var(--i
  * delays the verdict, and renders nothing at all when no provider had
  * anything to say.
  */
-export default function CompanyEcosystem({ ticker }: { ticker: string }) {
+export default function CompanyEcosystem({ ticker, actions }: { ticker: string; actions?: ReactNode }) {
   // Settled result tagged with the ticker it describes. Loading is derived
   // from that tag rather than flipped at the top of the effect: no
   // synchronous setState during an effect body, and a slow response for a
@@ -43,7 +43,7 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
 
   if (state.status === 'loading') {
     return (
-      <Panel title="Ecosystem">
+      <Panel title="Ecosystem" actions={actions}>
         <Skeleton height={120} />
       </Panel>
     )
@@ -55,9 +55,9 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
   // tell an unknown company from a lookup that never ran.
   if (!data || data.status === 'unavailable') {
     return (
-      <Panel title="Ecosystem">
+      <Panel title="Ecosystem" actions={actions}>
         <p className="sys-state__detail" role="status">
-          <Status state="unavailable" label="not loaded" />{' '}
+          <Status state="unavailable" label="Not loaded" />{' '}
           The ecosystem sources did not answer, so nothing is shown for {ticker}. This is not a finding that it has none; reload to try again.
         </p>
       </Panel>
@@ -65,17 +65,23 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
   }
   const down = unavailableSources(data)
   if (data.ecosystem.length === 0 && data.timeline.length === 0 && data.findings.length === 0 && data.claims.length === 0) {
-    return null
+    // On its own tab an empty answer is said, so the tab is not a blank page.
+    return actions ? (
+      <Panel title="Ecosystem" actions={actions}>
+        <p className="sys-state__detail">No source recorded relationships for {ticker}.</p>
+      </Panel>
+    ) : null
   }
 
   return (
     <Panel
       title="Ecosystem"
+      actions={actions}
       subtitle={`${data.graph.nodes} entities · ${data.graph.edges} relationships · ${data.graph.providers.map((p) => sourceName(p)).join(' · ') || 'no sources'}`}
     >
       {down.length > 0 && (
         <p className="sys-state__detail" role="status" style={{ marginBottom: 12 }}>
-          <Status state="warning" label="partial" />{' '}
+          <Status state="warning" label="Partial" />{' '}
           {down.join(' and ')} did not answer, so this view may be missing relationships it would otherwise show.
         </p>
       )}

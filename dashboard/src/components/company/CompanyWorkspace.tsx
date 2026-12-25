@@ -54,9 +54,10 @@ function Awaiting({ run, tab, label: own, what }: { run: ResearchRun; tab: TabKe
   const label = own ?? TABS.find((t) => t.key === tab)?.label ?? 'This section'
   if (run.status === 'limited') {
     return (
+      // The limit itself is explained once, in the status above every tab.
       <EmptyLine label={label}>
-        A research run fills in the {what}, and today&apos;s free runs are used up.
-        {tab === 'overview' ? null : ' The price and its history are still on Overview.'}
+        The {what} {what.endsWith('s') ? 'appear' : 'appears'} after a research run.
+        {tab === 'overview' ? null : ' The price and its history are on Overview.'}
       </EmptyLine>
     )
   }

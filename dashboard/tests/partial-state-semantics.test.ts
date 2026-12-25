@@ -39,15 +39,16 @@ test('the ecosystem panel says so for a failed request and for an unavailable an
   assert.match(view, /if \(!data \|\| data\.status === 'unavailable'\) \{\s*return \(/, 'a failed or unavailable lookup renders no explanation')
   assert.match(view, /did not answer, so nothing is shown for \{ticker\}/)
   assert.match(view, /This is not a finding that it has none/)
-  assert.match(view, /state="warning" label="partial"/, 'a partial ecosystem is not flagged')
+  assert.match(view, /state="warning" label="Partial"/, 'a partial ecosystem is not flagged')
 })
 
-test('an ecosystem every source answered empty is still silent', () => {
-  // The panel is optional: a complete answer with nothing in it is a finding
-  // ("no relationships") shown by absence, which is the original design.
+test('an ecosystem every source answered empty is said on its own tab, and silent elsewhere', () => {
+  // Embedded, a complete answer with nothing in it is shown by absence. On the
+  // Relationships tab, where the panel is the whole page, absence would be a
+  // blank tab, so it says that no source recorded any.
   const view = read('components', 'terminal', 'CompanyEcosystem.tsx')
   const afterNotice = view.slice(view.indexOf('const down = unavailableSources(data)'))
-  assert.match(afterNotice, /data\.ecosystem\.length === 0[\s\S]*?return null/)
+  assert.match(afterNotice, /data\.ecosystem\.length === 0[\s\S]*?return actions \?[\s\S]*?No source recorded relationships for \{ticker\}[\s\S]*?: null/)
 })
 
 test('the graph explorer separates an unreadable graph from one with no connections', () => {
