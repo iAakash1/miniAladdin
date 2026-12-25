@@ -315,6 +315,8 @@ export interface StripMetric {
     so a caller never wraps it in a box for its margin, which would keep it
     from reaching the panel's edges. */
 export function Strip({ metrics, spaced }: { metrics: StripMetric[]; spaced?: boolean }) {
+  // An empty strip would still draw its border, as a sliver of a box.
+  if (!metrics.length) return null
   return (
     <div className={spaced ? 'sys-strip sys-strip--spaced' : 'sys-strip'}>
       {metrics.map((m) => (

@@ -4,6 +4,7 @@ import { yesNo } from '@/lib/format'
 import { useEffect, useMemo, useState } from 'react'
 
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
+import EngineText from '@/components/system/EngineText'
 import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
 import { plainWords } from '@/components/system/state-meaning'
 import { StripSkeleton, TableSkeleton } from '@/components/system/composition'
@@ -123,14 +124,11 @@ const READY_REASON = 'declared search space is executable on its assigned route'
 
 /**
  * A sentence the backend wrote, as a person reads it: a leading code such as
- * INVALID_METHOD in words, a capital at the front, and anything in backticks
- * set in the code face rather than shown with its backticks.
+ * INVALID_METHOD in words, then the sentence as EngineText sets it.
  */
 function Said({ text }: { text: string }) {
   const coded = /^([A-Z][A-Z_]+):\s*(.*)$/.exec(text)
-  const words = coded ? `${plainWords(coded[1])}: ${coded[2]}` : text
-  const sentence = words.charAt(0).toUpperCase() + words.slice(1)
-  return <>{sentence.split('`').map((part, i) => (i % 2 ? <span key={i} className="sys-mono">{part}</span> : part))}</>
+  return <EngineText text={coded ? `${plainWords(coded[1])}: ${coded[2]}` : text} />
 }
 
 /** One model's rank IC on each outer fold, read across. */

@@ -24,7 +24,7 @@ import { readerError } from '@/lib/failure'
 import { yesNo } from '@/lib/format'
 import { formatMoment } from '@/lib/quantity'
 import { readResource } from '@/lib/resource'
-import { modelName } from '@/lib/text'
+import { modelName, targetName } from '@/lib/text'
 
 interface LabelRow {
   label: string
@@ -90,7 +90,7 @@ export default function ModelWorkbench() {
   }, [])
 
   const columns: Column<LabelRow>[] = [
-    { key: 'label', header: 'Label', width: '16%', render: (r) => <span className="sys-mono">{r.label}</span> },
+    { key: 'label', header: 'Target', width: '16%', render: (r) => <span title={r.label}>{targetName(r.label)}</span> },
     { key: 'h', header: 'Horizon', unit: 'sessions', numeric: true, render: (r) => <Value value={n(r.horizon_sessions)} kind="count" /> },
     { key: 'model', header: 'Best model', width: '18%', render: (r) => (r.best_model ? <span title={r.best_model}>{modelName(r.best_model)}</span> : '—') },
     { key: 'vic', header: 'Validation IC', unit: 'rank corr.', numeric: true, render: (r) => <Value measure="mean_ic" kind="ic" value={n(r.mean_ic)} digits={4} signed tone /> },
@@ -134,7 +134,7 @@ export default function ModelWorkbench() {
       {row ? (
         <Panel
           title="Generalization"
-          subtitle={row.best_model ? `${row.label} · ${modelName(row.best_model)}` : row.label}
+          subtitle={row.best_model ? `${modelName(row.best_model)} · ${targetName(row.label)}` : targetName(row.label)}
           state={retained !== null && retained < 0.25 ? 'blocked' : 'experimental'}
         >
           <Grid variant="halves">

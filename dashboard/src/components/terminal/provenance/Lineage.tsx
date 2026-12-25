@@ -31,7 +31,7 @@ import {
 } from '@/lib/provenance'
 import { format, formatMoment } from '@/lib/quantity'
 import { readResource } from '@/lib/resource'
-import { capitalised, modelName } from '@/lib/text'
+import { capitalised, modelName, targetName } from '@/lib/text'
 
 interface Stage {
   stage: string
@@ -338,7 +338,7 @@ function Record({ label, model, chain, entry }: {
       <table className="sys-table sys-table--kv">
         <tbody>
           <tr><td>Model</td><td title={model}>{modelName(model)}{entry?.version ? `, version ${entry.version}` : ''}</td></tr>
-          <tr><td>Target</td><td><span className="sys-mono">{label}</span></td></tr>
+          <tr><td>Target</td><td>{targetName(label)} <span className="sys-mono sys-meta">{label}</span></td></tr>
           {entry?.training_start || entry?.training_end ? (
             <tr><td>Trained on</td><td className="sys-mono">{entry.training_start ?? '—'} – {entry.training_end ?? '—'}</td></tr>
           ) : null}

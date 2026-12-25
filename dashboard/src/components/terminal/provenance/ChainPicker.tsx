@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation'
 import { StateBlock } from '@/components/system'
 import { Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
-import { modelName } from '@/lib/text'
+import { modelName, targetName } from '@/lib/text'
 
 interface Row { model_id: string; label: string; status?: string }
 
@@ -106,7 +106,7 @@ export default function ChainPicker({ label, model }: { label: string; model: st
                 if (first) go(nextLabel, first)
               }}
             >
-              {labels.map((l) => <option key={l} value={l}>{l}</option>)}
+              {labels.map((l) => <option key={l} value={l}>{targetName(l)}</option>)}
             </select>
           </ToolbarGroup>
           <ToolbarGroup label="Model">

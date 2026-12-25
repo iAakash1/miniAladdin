@@ -19,6 +19,7 @@ import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
 import { readResource } from '@/lib/resource'
+import { targetName } from '@/lib/text'
 
 interface Row {
   key: string
@@ -93,7 +94,7 @@ export default function ModelCompare() {
       ),
     },
     { key: 'model', header: 'Model', width: '24%', sort: (r) => r.model_id, text: (r) => r.model_id, render: (r) => <span className="sys-mono">{r.model_id}</span> },
-    { key: 'label', header: 'Label', width: '14%', sort: (r) => r.label, text: (r) => r.label, render: (r) => <span className="sys-meta sys-meta--strong">{r.label}</span> },
+    { key: 'label', header: 'Target', width: '14%', sort: (r) => r.label, text: (r) => `${targetName(r.label)} ${r.label}`, render: (r) => <span className="sys-meta sys-meta--strong" title={r.label}>{targetName(r.label)}</span> },
     { key: 'status', header: 'Status', width: '13%', sort: (r) => r.status, text: (r) => r.status, render: (r) => <Status state={r.status === 'retired' ? 'retired' : 'experimental'} label={r.status} /> },
     { key: 'ic', header: 'Mean IC', unit: 'rank corr.', numeric: true, sort: (r) => n(r.mean_ic), render: (r) => <span className="sys-num">{r.mean_ic?.toFixed(4) ?? '—'}</span> },
     { key: 't', header: 'IC t', unit: 'Newey-West', numeric: true, sort: (r) => n(r.ic_t_stat), render: (r) => <span className="sys-num">{r.ic_t_stat?.toFixed(2) ?? '—'}</span> },

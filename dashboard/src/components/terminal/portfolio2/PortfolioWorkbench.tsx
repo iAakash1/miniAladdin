@@ -19,14 +19,17 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { Grid, Panel, Prose, Section, StateBlock, Status, Strip, Value } from '@/components/system'
+import { Grid, Panel, Prose, Section, StateBlock, Status, Value } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { BarRows, Histogram } from '@/components/system/charts'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
 import { ObjectHeader, StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
+import { format } from '@/lib/quantity'
 import { plainHead, researchLabel } from '@/lib/researchLabels'
+import { modelName, targetName } from '@/lib/text'
+import EngineText from '@/components/system/EngineText'
 
 interface Method { name: string; description: string }
 interface Weight { symbol: string; weight: number; side: string; signal?: number | null; risk_share: number | null }
@@ -178,7 +181,7 @@ export default function PortfolioWorkbench() {
       <ObjectHeader
         glyph="B"
         name="Book"
-        kind={[data.model_id, data.target].filter(Boolean).join(' · ') || 'research allocation'}
+        kind={[data.model_id ? modelName(data.model_id) : null, data.target ? targetName(data.target) : null].filter(Boolean).join(' · ') || 'Research allocation'}
         state={data.status === 'ok' ? 'recorded' : 'unavailable'}
         detail={data.as_of ? `As of ${data.as_of}` : undefined}
         facts={[
@@ -231,9 +234,6 @@ export default function PortfolioWorkbench() {
         </Panel>
       ) : null}
 
-      <Strip metrics={[
-      ]} />
-
       {data.risk_contributions_unavailable ? (
         <Panel title="Risk share" state="unavailable">
           <StateBlock
@@ -244,18 +244,13 @@ export default function PortfolioWorkbench() {
         </Panel>
       ) : null}
 
-      {data.units ? (
-        <Panel title="Measurement units" state="experimental">
-          <Prose>{data.units}</Prose>
-        </Panel>
-      ) : null}
-
+      {/* The model, target and date are in the header above; the units the
+          figures are in, and the engine's note, are footnotes to the table. */}
       <Panel
         title="Book"
-        subtitle={[data.model_id, data.target, data.as_of].filter(Boolean).join(' · ')}
+        subtitle="Every position, largest first"
         state={data.status === 'ok' ? 'recorded' : 'unavailable'}
         flush
-        actions={<Link href="/terminal/risk" className="sys-meta sys-meta--strong">Risk →</Link>}
       >
         <DataTable
           columns={columns} rows={weights} rowKey={(w) => w.symbol}
@@ -263,6 +258,8 @@ export default function PortfolioWorkbench() {
           initialSort={{ key: 'abs', direction: 'desc' }}
           onSelect={(w) => recordVisit({ kind: 'security', id: w.symbol, label: w.symbol, detail: w.side })}
         />
+        {data.units ? <p className="wl-note"><EngineText text={data.units} /></p> : null}
+        {data.note ? <p className="wl-note"><EngineText text={data.note} /></p> : null}
       </Panel>
 
       <Grid>
@@ -272,7 +269,7 @@ export default function PortfolioWorkbench() {
             rows={[...weights]
               .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))
               .slice(0, 12)
-              .map((w) => ({ label: w.symbol, value: w.weight, note: `${w.side}, risk share ${w.risk_share?.toFixed(4) ?? 'not available'}` }))}
+              .map((w) => ({ label: w.symbol, value: w.weight, note: `${w.side}, risk share ${w.risk_share === null ? 'not available' : format(w.risk_share, 'share', { digits: 4 }).text}` }))}
           />
         </Panel>
 
@@ -391,11 +388,6 @@ export default function PortfolioWorkbench() {
         </Panel>
       </Grid>
 
-      {data.note ? (
-        <Panel title="Note">
-          <Prose>{data.note}</Prose>
-        </Panel>
-      ) : null}
     </>
   )
 }

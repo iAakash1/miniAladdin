@@ -193,6 +193,18 @@ export function modelName(id: string): string {
 }
 
 /**
+ * A prediction target in words: "fwd_rank_21" reads as "21-session forward
+ * rank", "fwd_ret_5" as "5-session forward return". Anything else is passed
+ * through, since a target this does not recognise is better shown as its id
+ * than guessed at.
+ */
+export function targetName(id: string): string {
+  const m = /^fwd_(rank|ret)_(\d+)$/.exec(id)
+  if (!m) return id
+  return `${m[2]}-session forward ${m[1] === 'rank' ? 'rank' : 'return'}`
+}
+
+/**
  * A sentence from the engine with a capital at the front: "configured but not
  * yet initialised" reads as "Configured but not yet initialised". Text that
  * starts with an identifier (snake_case or a path) before its first space is

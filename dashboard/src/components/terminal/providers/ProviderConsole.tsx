@@ -22,6 +22,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import RoutingFigure from './RoutingFigure'
 import { Panel, StateBlock, Status, Strip, type ResearchState, type StripMetric } from '@/components/system'
 import { useDrawerFocus } from '@/components/system/useDrawerFocus'
+import { capitalised } from '@/lib/text'
 import { failureLabel, type HealthTone } from '@/lib/providerHealth'
 import {
   DOMAIN_LABEL, NO_FILTERS, SOURCE_KIND_LABEL, STATE_FILTERS, TERMS_STATUS_LABEL,
@@ -227,7 +228,9 @@ export function Catalogue({
                       </button>
                     </th>
                     <td className="pv-caps-cell" title={caps.join(', ')}>
-                      {caps.length ? `${caps.slice(0, 2).join(', ')}${caps.length > 2 ? ` +${caps.length - 2}` : ''}`
+                      {/* The first capability and how many more: two names cut
+                          mid-word, and the count after them was cut off too. */}
+                      {caps.length ? `${caps[0]}${caps.length > 1 ? ` +${caps.length - 1}` : ''}`
                         : p.groups.length ? <span className="pv-muted">used by {p.groups.join(', ').replace(/_/g, ' ')}</span>
                           : <span className="pv-muted">used directly by a service</span>}
                     </td>
@@ -420,7 +423,7 @@ export function Coverage({ reg, capLabel }: { reg: Registry; capLabel: (k: strin
             return (
               <tr key={c.key}>
                 <th scope="row" title={[c.description, c.key].filter(Boolean).join(' · ')}>{capLabel(c.key)}</th>
-                <td>{c.reconciliation.replace(/_/g, ' ')}{c.fanout_limit ? ` · up to ${c.fanout_limit}` : ''}</td>
+                <td>{capitalised(c.reconciliation.replace(/_/g, ' '))}{c.fanout_limit ? ` · up to ${c.fanout_limit}` : ''}</td>
                 <td title={c.eligible.map(name).join(', ') || undefined}>{c.eligible.length ? c.eligible.map(name).join(', ') : <span className="pv-none">none</span>}</td>
                 <td className="pv-muted" title={idle.map(name).join(', ') || undefined}>{idle.length ? idle.map(name).join(', ') : '—'}</td>
               </tr>

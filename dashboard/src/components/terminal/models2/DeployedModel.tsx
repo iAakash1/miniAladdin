@@ -27,6 +27,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
 import { plainWords } from '@/components/system/state-meaning'
 import { readerError } from '@/lib/failure'
+import { targetName } from '@/lib/text'
 import { quantFetch } from '@/lib/quantApi'
 
 interface DeployedModelInfo {
@@ -173,7 +174,7 @@ export default function DeployedModel() {
 
         <Strip spaced={Boolean(spec || model?.promotion_blocked_by)} metrics={[
           { label: 'Experiment', value: model?.experiment_id ?? 'EXP-006' },
-          { label: 'Target', value: model?.target ?? 'fwd_rank_21' },
+          { label: 'Target', value: targetName(model?.target ?? 'fwd_rank_21'), title: model?.target ?? 'fwd_rank_21' },
           { label: 'Horizon', value: model?.horizon_sessions ?? 21, kind: 'sessions' },
           { label: 'Features', value: model?.feature_count ?? 27, kind: 'count' },
           { label: 'Training cutoff', value: model?.training_cutoff ?? null },

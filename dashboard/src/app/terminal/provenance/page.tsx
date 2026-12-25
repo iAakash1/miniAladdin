@@ -4,7 +4,7 @@ import Workbench from '@/components/system/Workbench'
 import ChainPicker from '@/components/terminal/provenance/ChainPicker'
 import Lineage from '@/components/terminal/provenance/Lineage'
 import { Panel, Prose, Status } from '@/components/system'
-import { modelName } from '@/lib/text'
+import { modelName, targetName } from '@/lib/text'
 
 export const metadata: Metadata = {
   title: 'Provenance',
@@ -29,7 +29,7 @@ export default async function ProvenancePage({
   return (
     <Workbench
       title="Provenance"
-      subtitle={`${label} · ${modelName(model)}`}
+      subtitle={`${modelName(model)} · ${targetName(label)}`}
       context={
         <>
           <Panel title="What this answers">

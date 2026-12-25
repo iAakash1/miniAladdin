@@ -34,3 +34,10 @@ test('engine sentences get a capital, identifiers do not', async () => {
   assert.equal(capitalised('16 features declared'), '16 features declared')
   assert.equal(capitalised('Already capitalised'), 'Already capitalised')
 })
+
+test('prediction targets read as words, unknown ones stay as ids', async () => {
+  const { targetName } = await import('../src/lib/text')
+  assert.equal(targetName('fwd_rank_21'), '21-session forward rank')
+  assert.equal(targetName('fwd_ret_5'), '5-session forward return')
+  assert.equal(targetName('excess_ret'), 'excess_ret')
+})

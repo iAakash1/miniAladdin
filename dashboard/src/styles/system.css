@@ -2111,7 +2111,7 @@ a.tape:hover .tape__sym { color: var(--ink); }
 
 .mb__about {
   margin: 0;
-  padding: var(--d-2) var(--d-3);
+  padding: var(--d-2) var(--d-4);
   font: 400 var(--t-small) / 1.5 var(--font-sans);
   color: var(--ink-muted);
 }
@@ -3777,15 +3777,9 @@ a.cid:hover .cid__sym { color: var(--accent); }
 .home-run__t { font-size: var(--t-meta); color: var(--ink-faint); }
 
 /* Ranked companies is a flush panel: the tabs and the table run to its
-   edges, so the sentence and the note under them carry the panel's inset. */
-.home-ideas__empty { padding: var(--d-3); }
-.home-ideas__note {
-  margin: 0;
-  padding: var(--d-2) var(--d-3);
-  border-top: 1px solid var(--rule);
-  font: 400 var(--t-small) / 1.5 var(--font-sans);
-  color: var(--ink-faint);
-}
+   edges, so the sentence under them carries the panel's inset. Its note is
+   the footnote every flush table uses (.wl-note). */
+.home-ideas__empty { padding: var(--d-3) var(--d-4); }
 
 /* ── watchlists and positions ────────────────────────────────────────── */
 /* Flush panels, like the Screener's: the form row above the table and the
@@ -4741,12 +4735,12 @@ a.objidx__k:hover { color: var(--accent); text-decoration: underline; }
 .pv-table tbody tr[data-selected='true'] th[scope='row'] { background: var(--accent-wash); box-shadow: inset 2px 0 0 var(--accent); }
 .pv-group th { height: var(--row-normal); padding: 0 var(--d-3); border-bottom: 1px solid var(--rule); background: var(--p-sunken); font: 500 var(--t-small) / 1.2 var(--font-sans); text-align: left; color: var(--ink-muted); }
 .pv-group__meta { margin-left: 10px; font-weight: 400; color: var(--ink-faint); }
-.pv-caps-cell,
-.pv-coverage td { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pv-caps-cell { max-width: 220px; color: var(--ink-muted); }
+.pv-caps-cell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); }
+/* The provider lists are what the coverage table is for, so they wrap rather
+   than being cut short. */
+.pv-coverage td { min-width: 18ch; padding-block: var(--d-2); white-space: normal; line-height: 1.45; }
 @media (max-width: 640px) {
-  .pv-table .pv-caps-cell,
-  .pv-coverage td { min-width: 26ch; white-space: normal; }
+  .pv-table .pv-caps-cell { min-width: 26ch; white-space: normal; }
 }
 .pv-none { color: var(--e-warn); }
 .pv-muted { color: var(--ink-faint); }
