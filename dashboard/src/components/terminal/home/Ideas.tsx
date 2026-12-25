@@ -105,7 +105,13 @@ export default function Ideas() {
         ) : rows.length ? (
           <>
           {d?.stale ? (
-            <StateBlock state="stale" title="This ranking is not current" detail={d.stale_reason ?? 'The last refresh did not complete'} />
+            <StateBlock
+              state="stale"
+              title="This ranking is not current"
+              detail={d.stale_reason?.includes('in progress')
+                ? 'A newer ranking is being worked out. This is the previous one.'
+                : 'The last refresh did not finish, so this is the previous ranking.'}
+            />
           ) : null}
           <div className="sys-scroll-x">
             <table className="sys-table home-ideas__t">

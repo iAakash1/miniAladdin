@@ -317,7 +317,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
           </p>
           {gen && ai ? (
             <div className="rp-generated">
-              <p className="rp-generated__label"><SynthesisMeta status={status} /></p>
+              <p className="rp-generated__label"><span className="syn-meta">Written by a language model · </span><SynthesisMeta status={status} /></p>
               <Lead ai={ai} status={status} index={index} symbol={a.ticker} cites={one} className="rp-prose" />
               {ai.investmentThesis ? <p className="rp-prose">{ai.investmentThesis}<Cites ids={one('investment_thesis')} index={index} symbol={a.ticker} /></p> : null}
             </div>

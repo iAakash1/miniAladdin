@@ -86,19 +86,25 @@ export default function DeployedModel() {
   const [ticker, setTicker] = useState('AAPL')
   const [result, setResult] = useState<Prediction | null>(null)
   const [busy, setBusy] = useState(false)
+  // Each status read probes the service afresh, so asking again is the retry.
+  const [check, setCheck] = useState(0)
+  const [checking, setChecking] = useState(false)
 
   useEffect(() => {
     let live = true
+    setChecking(true)
     ;(async () => {
       try {
         const r = await quantFetch<InferenceStatus>('/api/quant/inference/status')
         if (live) setStatus(r.ok ? r.data : { configured: false })
       } catch {
         if (live) setStatus({ configured: false })
+      } finally {
+        if (live) setChecking(false)
       }
     })()
     return () => { live = false }
-  }, [])
+  }, [check])
 
   const run = useCallback(async () => {
     const symbol = ticker.trim().toUpperCase()
@@ -117,6 +123,9 @@ export default function DeployedModel() {
   const model = status?.model
   const live = Boolean(status?.configured && status?.health?.model_loaded)
   const waking = status?.health?.status === 'waking'
+  // A timeout is a service still starting; a refused connection may be one
+  // that is not running at all, so it is not promised to wake.
+  const starting = waking && (status?.health?.error ?? '').startsWith('no response within')
   const spec = model?.specification_metrics
 
   return (
@@ -182,13 +191,20 @@ export default function DeployedModel() {
         {!live ? (
           <StateBlock
             state="unavailable"
-            title={waking ? 'The model service is starting' : 'No prediction is produced'}
-            detail={waking ? 'It sleeps when nobody has used it for a while. Try again in about a minute.' : status?.health?.error ? `${readerError(status.health.error)}.` : `${readerError(status?.health?.detail ?? 'The inference service is not configured')}.`}
+            title={starting ? 'The model service is starting' : waking ? 'The model service could not be reached' : 'No prediction is produced'}
+            detail={starting ? 'It sleeps when nobody has used it for a while and usually answers within a minute.' : waking ? 'It may be starting, or it may not be running. Check again shortly.' : status?.health?.error ? `${readerError(status.health.error)}.` : `${readerError(status?.health?.detail ?? 'The inference service is not configured')}.`}
           >
             <Prose size="tight">
               The research evidence elsewhere on this page is read from local
               artifacts and is unaffected by this.
             </Prose>
+            {waking ? (
+              <div>
+                <button type="button" className="sys-btn" onClick={() => setCheck((n) => n + 1)} disabled={checking} aria-busy={checking}>
+                  {checking ? 'Checking…' : 'Check again'}
+                </button>
+              </div>
+            ) : null}
           </StateBlock>
         ) : (
           <>

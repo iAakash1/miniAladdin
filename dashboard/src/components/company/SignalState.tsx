@@ -64,8 +64,13 @@ function reasons(a: Analysis): Array<[label: string, note: string]> {
   const signalNote = q
     ? `${a.verdict !== a.riskAdjusted ? `Raw ${verdictWord(a.verdict)}, dampened` : 'Raw signal agrees'} · score ${fmtSigned(q.rawScore, 2)} · momentum gate ×${q.macroGate.toFixed(2)}`
     : 'Scorecard not returned for this run'
+  // The engine's labels in running text: lower case, but its acronyms kept and
+  // the Fed meeting said in words.
+  const lossWords = (label: string) => label === 'FOMC caution'
+    ? 'Fed meeting nearby'
+    : label.replace(/^\S+/, (first) => first.toLowerCase()).replace(/\bic\b/gi, 'IC')
   const confidenceNote = losses.length
-    ? losses.slice(0, 2).map((l) => `−${l.points} ${l.component.toLowerCase()}`).join(' · ')
+    ? losses.slice(0, 2).map((l) => `−${l.points} ${lossWords(l.component)}`).join(' · ')
     : 'No deductions recorded'
   const riskNote = topRisk
     ? `Score against its own history · largest: ${RISK_LABEL[topRisk.name] ?? topRisk.name}, ${ordinal(topRisk.percentile)} percentile${a.riskLevel ? ` · class from fixed volatility, beta, drawdown and macro thresholds` : ''}`

@@ -75,7 +75,7 @@ export default function ExperimentRegistry({ linked }: { linked?: string }) {
     if (!selected) return
     let alive = true
     const id = selected
-    readResource<Detail>(`/api/quant/experiments/${id}`, 'artifact')
+    readResource<Detail>(`/api/quant/experiments/${encodeURIComponent(id)}`, 'artifact')
       .then((d) => { if (alive) setDetail({ id, data: d }) })
       .catch((e: Error) => { if (alive) setDetailError({ id, message: e.message }) })
     return () => { alive = false }

@@ -453,7 +453,7 @@ export default function PortfolioView() {
                     // composite move and the factors that moved most.
                     const why = moved && diff ? [
                       `Confidence ${fmtSigned(diff.confidenceDelta, 0)} points`,
-                      diff.scoreDelta !== null ? `composite ${fmtSigned(diff.scoreDelta, 3)}` : null,
+                      diff.scoreDelta !== null ? `Composite score ${fmtSigned(diff.scoreDelta, 3)}` : null,
                       ...diff.topDrivers.slice(0, 3).map((driver) =>
                         `${FACTOR_NAMES[driver.name] ?? driver.name} ${driver.before.toFixed(2)} → ${driver.after.toFixed(2)}`),
                     ].filter(Boolean).join('. ') : undefined
