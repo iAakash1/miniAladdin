@@ -8,11 +8,15 @@
  * display papered over.
  *
  * Events are grouped by day and ordered newest first, because the question a
- * timeline answers is what happened recently, not what happened first.
+ * timeline answers is what happened recently, not what happened first. One act
+ * often writes many records at once (a training run registers every model it
+ * fitted; an audit retires a whole study), so records written in the same
+ * minute, for the same reason, are one entry: named once, with the reason once
+ * and the records listed under it.
  */
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
 import { Panel, Prose, StateBlock, Status, Strip, type ResearchState } from '@/components/system'
@@ -23,7 +27,7 @@ import { KINDS, href as objectHref, type ObjectKind } from '@/lib/research/objec
 import { readResource } from '@/lib/resource'
 import { plainHead } from '@/lib/researchLabels'
 
-interface Entry {
+export interface Entry {
   key: string
   model_id: string
   label: string
@@ -42,14 +46,45 @@ interface Entry {
   status_history?: { at?: string; from?: string; to?: string; reason?: string }[]
 }
 
-interface Event {
+export interface Event {
   at: string
   kind: ObjectKind
   id: string
   label: string
   what: string
+  /** The model's prediction target, such as fwd_rank_21. */
+  target?: string
+  /** A recorded transition's two ends, drawn as the two states. */
+  move?: { from?: string; to: string }
   detail?: string
   state: ResearchState
+}
+
+/** Records written by one act: the same kind, what and reason, in the same minute. */
+export interface Batch { key: string; at: string; kind: ObjectKind; what: string; move?: Event['move']; detail?: string; events: Event[] }
+
+/** The records of a batch, a few by name and the rest a click away, after the
+    target they were fitted for when a batch spans more than one. */
+function Records({ events, target }: { events: Event[]; target?: string }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? events : events.slice(0, 6)
+  return (
+    <p className="tl-records">
+      {target ? <span className="tl-target">{target}</span> : null}
+      {shown.map((e, i) => (
+        <Fragment key={`${e.id}-${i}`}>
+          {i ? ', ' : null}
+          <Link href={objectHref({ kind: e.kind, id: e.id, label: e.label })} className="tl-name">{e.label}</Link>
+        </Fragment>
+      ))}
+      {events.length > shown.length ? (
+        <>
+          {' '}
+          <button type="button" className="tl-more" onClick={() => setAll(true)}>and {events.length - shown.length} more</button>
+        </>
+      ) : null}
+    </p>
+  )
 }
 
 function statusState(status: string): ResearchState {
@@ -60,6 +95,72 @@ function statusState(status: string): ResearchState {
     case 'retired': return 'retired'
     default: return 'experimental'
   }
+}
+
+/**
+ * The registry's recorded acts, one event each. An update is its own event
+ * only when it is neither the registration written microseconds later nor a
+ * recorded transition, which carries both of its ends.
+ */
+export function registryEvents(entries: Entry[]): Event[] {
+  const out: Event[] = []
+  for (const e of entries) {
+    if (e.created_at) {
+      out.push({
+        at: e.created_at, kind: 'model', id: e.model_id, label: e.model_id,
+        what: 'registered', target: e.label, state: statusState(e.status),
+      })
+    }
+    const history = (e.status_history ?? []).filter((h) => h.at && h.to)
+    // An update is its own event only when it is not the registration
+    // written a few microseconds later, and not a recorded transition,
+    // which is listed below with both of its ends.
+    const second = (at: string) => at.slice(0, 19)
+    if (
+      e.updated_at && e.created_at && second(e.updated_at) !== second(e.created_at)
+      && !history.some((h) => second(h.at as string) === second(e.updated_at as string))
+    ) {
+      out.push({
+        at: e.updated_at, kind: 'model', id: e.model_id, label: e.model_id,
+        what: 'updated', target: e.label, state: statusState(e.status),
+      })
+    }
+    for (const h of history) {
+      out.push({
+        at: h.at as string, kind: 'model', id: e.model_id, label: e.model_id,
+        // Both ends of the transition. "retired" alone does not say what it
+        // was retired from, and a move out of production is a different
+        // event from a move out of experimental.
+        what: h.from ? `${h.from} → ${h.to}` : `→ ${h.to}`,
+        move: { from: h.from, to: h.to as string },
+        target: e.label,
+        detail: h.reason,
+        state: statusState(h.to as string),
+      })
+    }
+  }
+  return out
+}
+
+/**
+ * Events, newest first, as days of batches: records written in the same
+ * minute, of one kind, by the same act and for the same reason are one batch,
+ * which takes its latest time and keeps the events' order.
+ */
+export function batchDays(events: Event[]): [string, Batch[]][] {
+  const batches = new Map<string, Batch>()
+  for (const e of events) {
+    const key = [e.at.slice(0, 16), e.kind, e.what, e.detail ?? ''].join('\u0000')
+    const batch = batches.get(key)
+    if (batch) batch.events.push(e)
+    else batches.set(key, { key, at: e.at, kind: e.kind, what: e.what, move: e.move, detail: e.detail, events: [e] })
+  }
+  const days = new Map<string, Batch[]>()
+  for (const b of batches.values()) {
+    const day = b.at.slice(0, 10)
+    days.set(day, [...(days.get(day) ?? []), b])
+  }
+  return [...days.entries()]
 }
 
 export default function ResearchTimeline() {
@@ -78,36 +179,7 @@ export default function ResearchTimeline() {
   }, [])
 
   const events = useMemo(() => {
-    const out: Event[] = []
-
-    for (const e of entries ?? []) {
-      if (e.created_at) {
-        out.push({
-          at: e.created_at, kind: 'model', id: e.model_id, label: e.model_id,
-          what: 'registered', detail: e.label, state: statusState(e.status),
-        })
-      }
-      // A status change is only an event when it actually differs from the
-      // registration; otherwise the two timestamps describe one act.
-      if (e.updated_at && e.created_at && e.updated_at !== e.created_at) {
-        out.push({
-          at: e.updated_at, kind: 'model', id: e.model_id, label: e.model_id,
-          what: `updated · ${e.status}`, detail: e.label, state: statusState(e.status),
-        })
-      }
-      for (const h of e.status_history ?? []) {
-        if (!h.at || !h.to) continue
-        out.push({
-          at: h.at, kind: 'model', id: e.model_id, label: e.model_id,
-          // Both ends of the transition. "retired" alone does not say what it
-          // was retired from, and a move out of production is a different
-          // event from a move out of experimental.
-          what: h.from ? `${h.from} → ${h.to}` : `→ ${h.to}`,
-          detail: h.reason,
-          state: statusState(h.to),
-        })
-      }
-    }
+    const out: Event[] = registryEvents(entries ?? [])
 
     for (const m of localMemos) {
       out.push({
@@ -125,16 +197,7 @@ export default function ResearchTimeline() {
     [events, kind],
   )
 
-  const byDay = useMemo(() => {
-    const map = new Map<string, Event[]>()
-    for (const e of filtered) {
-      const day = e.at.slice(0, 10)
-      const list = map.get(day) ?? []
-      list.push(e)
-      map.set(day, list)
-    }
-    return [...map.entries()]
-  }, [filtered])
+  const byDay = useMemo(() => batchDays(filtered), [filtered])
 
   const present = useMemo(() => [...new Set(events.map((e) => e.kind))], [events])
 
@@ -194,32 +257,56 @@ export default function ResearchTimeline() {
             {byDay.map(([day, list]) => (
               <section key={day} style={{ marginBottom: 'var(--d-4)' }}>
                 <div className="sys-label" style={{ marginBottom: 'var(--d-2)', position: 'sticky', top: 0, background: 'var(--p-panel)', paddingBottom: 2 }}>
-                  {day} <span className="sys-meta" style={{ marginLeft: 6 }}>{list.length} events</span>
+                  {day} <span className="sys-meta" style={{ marginLeft: 6 }}>{list.reduce((sum, b) => sum + b.events.length, 0)} events</span>
                 </div>
                 <ol className="lin">
-                  {list.map((e, i) => (
-                    <li className="lin-row" key={`${e.at}-${e.id}-${i}`}>
-                      <div className="lin-spine" aria-hidden>
-                        <span className="lin-dot" />
-                        {i < list.length - 1 ? <span className="lin-line" /> : null}
-                      </div>
-                      <div className="lin-body" style={{ paddingBottom: 'var(--d-3)' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--d-2)', flexWrap: 'wrap' }}>
-                          <span className="sys-meta">{e.at.slice(11, 19)}</span>
-                          <span className="pal-glyph" aria-hidden>{KINDS[e.kind].glyph}</span>
-                          <Link
-                            href={objectHref({ kind: e.kind, id: e.id, label: e.label })}
-                            style={{ color: 'inherit', fontFamily: 'var(--font-mono)', fontSize: 'var(--t-body)' }}
-                          >
-                            {e.label}
-                          </Link>
-                          <span className="sys-meta sys-meta--strong">{e.what}</span>
-                          <Status state={e.state} />
+                  {list.map((b, i) => {
+                    const one = b.events.length === 1 ? b.events[0] : null
+                    const targets = [...new Set(b.events.map((e) => e.target ?? ''))]
+                    return (
+                      <li className="lin-row" key={b.key}>
+                        <div className="lin-spine" aria-hidden>
+                          <span className="lin-dot" />
+                          {i < list.length - 1 ? <span className="lin-line" /> : null}
                         </div>
-                        {e.detail ? <p className="lin-detail">{plainHead(e.detail)}</p> : null}
-                      </div>
-                    </li>
-                  ))}
+                        <div className="lin-body" style={{ paddingBottom: 'var(--d-3)' }}>
+                          <div className="tl-head">
+                            <span className="sys-meta sys-num">{b.at.slice(11, 19)}</span>
+                            <span className="pal-glyph" aria-hidden>{KINDS[b.kind].glyph}</span>
+                            {one ? (
+                              <Link href={objectHref({ kind: one.kind, id: one.id, label: one.label })} className="tl-name">{one.label}</Link>
+                            ) : (
+                              <span className="tl-count">{b.events.length} {KINDS[b.kind].plural.toLowerCase()}</span>
+                            )}
+                            {b.move ? (
+                              <span className="tl-move">
+                                <span className="sys-meta sys-meta--strong">moved</span>
+                                {b.move.from ? (
+                                  <>
+                                    <span className="sys-sr-only">from</span>
+                                    <Status state={statusState(b.move.from)} label={b.move.from} />
+                                    <span className="tl-arrow" aria-hidden>→</span>
+                                  </>
+                                ) : null}
+                                <span className="sys-sr-only">to</span>
+                                <Status state={statusState(b.move.to)} label={b.move.to} />
+                              </span>
+                            ) : (
+                              <span className="sys-meta sys-meta--strong">{b.what}</span>
+                            )}
+                            {/* The state today, not at the time: shown for an update,
+                                which set it, and never for a registration. */}
+                            {one && b.what === 'updated' ? <Status state={one.state} /> : null}
+                          </div>
+                          {targets.length === 1 && targets[0] ? <p className="lin-detail">Target <span className="sys-mono">{targets[0]}</span></p> : null}
+                          {b.detail ? <p className="lin-detail">{plainHead(b.detail)}</p> : null}
+                          {one ? null : targets.length === 1 ? <Records events={b.events} /> : targets.map((t) => (
+                            <Records key={t} target={t || 'No target'} events={b.events.filter((e) => (e.target ?? '') === t)} />
+                          ))}
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ol>
               </section>
             ))}

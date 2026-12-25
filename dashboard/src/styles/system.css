@@ -1082,6 +1082,9 @@ a.status-key-link:hover { color: var(--ink); }
   .status-key-link { display: none; }
   .ws-head { flex-direction: column; align-items: flex-start; padding-top: 14px; }
   .ws-head__actions { justify-content: flex-start; }
+  /* On its own row a ghost button's label lines up with the title above it;
+     its hover wash still reaches past the text, as everywhere else. */
+  .ws-head__actions > .sys-btn--ghost:first-child { margin-left: calc(-1 * var(--d-3)); }
   .drawer, .sys-drawer { width: 100vw; }
 }
 
@@ -1137,6 +1140,18 @@ a.status-key-link:hover { color: var(--ink); }
   margin: var(--d-1) 0 0; font-size: var(--t-meta);
   color: var(--ink-muted); line-height: var(--lh-body); max-width: 78ch;
 }
+
+/* The research timeline: one line per act, its records listed under it. */
+.tl-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-2); }
+.tl-count { font-weight: 500; color: var(--ink); }
+.tl-move { display: inline-flex; align-items: center; gap: var(--d-2); }
+.tl-arrow { color: var(--ink-faint); }
+.tl-name { font: 400 var(--t-small) / 1.4 var(--font-mono); color: var(--ink); text-decoration: none; }
+.tl-name:hover { color: var(--accent); }
+.tl-records { margin: 6px 0 0; max-width: 96ch; font-size: var(--t-small); line-height: 1.6; color: var(--ink-faint); }
+.tl-target { margin-right: 8px; font: 500 var(--t-meta) / 1 var(--font-mono); color: var(--ink-muted); }
+.tl-more { padding: 0; border: 0; background: none; font: inherit; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.tl-more:hover { color: var(--ink); }
 
 /* ── envelope metric ─────────────────────────────────────────────────────
    A number that opens. The affordance is a caret that appears on hover, so a
