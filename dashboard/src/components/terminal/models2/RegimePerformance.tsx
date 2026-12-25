@@ -19,6 +19,7 @@ import { useMemo, useState } from 'react'
 import { BarRows } from '@/components/system/charts'
 import { Grid, Panel, Prose, StateBlock, Status, Value } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
+import { modelName } from '@/lib/text'
 
 export interface RegimeRow {
   regime: string
@@ -34,6 +35,13 @@ export interface RegimeRow {
 }
 
 const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+/** A share of one as a percentage, or nothing. */
+const pct = (v: unknown): number | null => { const x = n(v); return x === null ? null : x * 100 }
+/** low_vol_bull as "Low volatility bull". */
+const regimeName = (regime: string) => {
+  const words = regime.replace(/_/g, ' ').replace(/\bvol\b/g, 'volatility')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
 
 /** Below this share of the sample a regime cannot carry a conclusion. */
 const THIN_SHARE = 0.05
@@ -59,12 +67,12 @@ export default function RegimePerformance({
 
   const columns: DataColumn<RegimeRow>[] = useMemo(() => [
     {
-      key: 'regime', header: 'Regime', width: '20%', sort: (r) => r.regime, text: (r) => r.regime,
-      render: (r) => <span className="sys-mono">{r.regime.replace(/_/g, ' ')}</span>,
+      key: 'regime', header: 'Regime', width: '20%', sort: (r) => r.regime, text: (r) => `${regimeName(r.regime)} ${r.regime}`,
+      render: (r) => regimeName(r.regime),
     },
     {
-      key: 'share', header: 'Share of sample', unit: 'share', numeric: true, sort: (r) => n(r.share),
-      render: (r) => <Value value={n(r.share)} digits={4} />,
+      key: 'share', header: 'Share of sample', numeric: true, sort: (r) => n(r.share),
+      render: (r) => <Value value={pct(r.share)} kind="percent" digits={1} />,
     },
     { key: 'obs', header: 'Observations', numeric: true, sort: (r) => n(r.observations), render: (r) => <Value value={n(r.observations)} kind="count" /> },
     { key: 'dates', header: 'Dates', numeric: true, sort: (r) => n(r.dates), render: (r) => <Value value={n(r.dates)} kind="count" /> },
@@ -78,7 +86,7 @@ export default function RegimePerformance({
       ),
     },
     { key: 't', header: 'IC t', unit: 'Newey-West', numeric: true, sort: (r) => n(r.ic_t_stat), render: (r) => <Value measure="ic_t_stat" kind="tstat" value={n(r.ic_t_stat)} digits={3} signed /> },
-    { key: 'hit', header: 'IC hit rate', unit: 'share', numeric: true, optional: true, sort: (r) => n(r.ic_hit_rate), render: (r) => <Value value={n(r.ic_hit_rate)} digits={3} /> },
+    { key: 'hit', header: 'IC hit rate', numeric: true, optional: true, sort: (r) => n(r.ic_hit_rate), render: (r) => <Value value={pct(r.ic_hit_rate)} kind="percent" digits={1} /> },
     { key: 'edge', header: 'Directional edge', unit: 'share above 0.5', numeric: true, optional: true, sort: (r) => n(r.directional_edge), render: (r) => <Value value={n(r.directional_edge)} digits={4} signed tone /> },
     {
       key: 'thin', header: 'Supportable', width: '13%',
@@ -114,11 +122,11 @@ export default function RegimePerformance({
     <>
       <Panel
         title="Regime performance"
-        subtitle={active ?? undefined}
+        subtitle={active ? modelName(active) : undefined}
         flush
         actions={
           <select className="sys-input" value={active ?? ''} onChange={(e) => setModel(e.target.value)} aria-label="Model">
-            {models.map((m) => <option key={m} value={m}>{m}</option>)}
+            {models.map((m) => <option key={m} value={m}>{modelName(m)}</option>)}
           </select>
         }
       >
@@ -134,7 +142,7 @@ export default function RegimePerformance({
           <BarRows
             unit="mean IC"
             rows={rows.map((r) => ({
-              label: r.regime.replace(/_/g, ' '),
+              label: regimeName(r.regime),
               value: n(r.mean_ic),
               note: `${n(r.share) === null ? 'share not reported' : `${(n(r.share)! * 100).toFixed(1)}% of the sample`}, ${r.dates ?? '—'} dates`,
             }))}

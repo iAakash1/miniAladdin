@@ -216,11 +216,16 @@ test('every hand-built table in the product is accounted for', () => {
      now the one table: 4/4 and 5/5, read in the rendered DOM at 1440 with every
      header scoped to its column.
 
+     64 -> 65 for the Model lab, whose search is now a key-value table of
+     readings (a name cell and a value cell, no header) and whose set-aside
+     trials are one row per reason: 6/6, every header scoped to its column,
+     read in the rendered DOM at 1440 where the QA fixtures draw them.
+
      Every other one was read in the rendered DOM before this number moved,
      and the eight times it did not. */
   assert.equal(
-    handBuilt.length, 64,
-    `hand-built tables changed from 64 to ${handBuilt.length}. Route the new one ` +
+    handBuilt.length, 65,
+    `hand-built tables changed from 65 to ${handBuilt.length}. Route the new one ` +
     'through DataTable, or check its alignment in the rendered DOM and update ' +
     'this count deliberately.',
   )

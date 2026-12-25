@@ -352,7 +352,7 @@ export default function MarketWorkspace() {
                   like Leadership: a table of readings, then the series under
                   their own label. */}
               {regimeObj ? (
-                <table className="sys-table">
+                <table className="sys-table sys-table--kv">
                   <tbody>
                     <tr><td>Yield curve</td><td>{yieldCurve ? sentence(yieldCurve) : <span className="sys-null">—</span>}</td></tr>
                     <tr><td>Recession flag</td><td>{recessionWarning ? 'Raised' : 'Not raised'}</td></tr>
@@ -407,7 +407,7 @@ export default function MarketWorkspace() {
         </div>
         <div className="ws-col">
             <Panel title="Leadership" subtitle={shortfall(data, 'sectors') ? `${shortfall(data, 'sectors')} sectors reported` : undefined} state={sectionState(data, 'sectors')}>
-              <table className="sys-table">
+              <table className="sys-table sys-table--kv">
                 <tbody>
                   <tr><td>Leading</td><td>{b.leadership ?? <span className="sys-null">—</span>}</td></tr>
                   <tr><td>Lagging</td><td>{b.laggard ?? <span className="sys-null">—</span>}</td></tr>

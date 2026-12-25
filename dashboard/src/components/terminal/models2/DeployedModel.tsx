@@ -171,16 +171,14 @@ export default function DeployedModel() {
           </div>
         ) : null}
 
-        <div style={spec || model?.promotion_blocked_by ? { marginTop: 'var(--d-3)' } : undefined}>
-          <Strip metrics={[
-            { label: 'Experiment', value: model?.experiment_id ?? 'EXP-006' },
-            { label: 'Target', value: model?.target ?? 'fwd_rank_21' },
-            { label: 'Horizon', value: model?.horizon_sessions ?? 21, kind: 'sessions' },
-            { label: 'Features', value: model?.feature_count ?? 27, kind: 'count' },
-            { label: 'Training cutoff', value: model?.training_cutoff ?? null },
-            { label: 'Dataset hash', value: model?.dataset_content_hash ? model.dataset_content_hash.slice(0, 16) : null },
-          ]} />
-        </div>
+        <Strip spaced={Boolean(spec || model?.promotion_blocked_by)} metrics={[
+          { label: 'Experiment', value: model?.experiment_id ?? 'EXP-006' },
+          { label: 'Target', value: model?.target ?? 'fwd_rank_21' },
+          { label: 'Horizon', value: model?.horizon_sessions ?? 21, kind: 'sessions' },
+          { label: 'Features', value: model?.feature_count ?? 27, kind: 'count' },
+          { label: 'Training cutoff', value: model?.training_cutoff ?? null },
+          { label: 'Dataset hash', value: model?.dataset_content_hash ? model.dataset_content_hash.slice(0, 16) : null },
+        ]} />
       </Panel>
 
       <Panel

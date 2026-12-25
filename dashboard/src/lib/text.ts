@@ -177,3 +177,17 @@ export function entityName(label: string): string {
   if (/^I[A-Z][a-z]/.test(label)) return `i${label.slice(1)}`
   return /^[a-z]/.test(label) && label === label.toLowerCase() ? label[0].toUpperCase() + label.slice(1) : label
 }
+
+/** Model ids as their authors write the names. Display only: the id stays what
+    is stored, filtered on and sent back. */
+const MODEL_WHOLE: Record<string, string> = { ft_transformer: 'FT-Transformer' }
+const MODEL_WORDS: Record<string, string> = {
+  xgboost: 'XGBoost', lightgbm: 'LightGBM', catboost: 'CatBoost', lambdamart: 'LambdaMART',
+  pca: 'PCA', pls: 'PLS', sgd: 'SGD', mlp: 'MLP', huber: 'Huber', hist: 'histogram', oof: 'out-of-fold',
+}
+
+export function modelName(id: string): string {
+  if (MODEL_WHOLE[id]) return MODEL_WHOLE[id]
+  const text = id.split('_').filter(Boolean).map((word) => MODEL_WORDS[word] ?? word).join(' ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}

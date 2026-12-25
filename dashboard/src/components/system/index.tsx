@@ -147,7 +147,10 @@ export function Value({
   }
 
   const numeric = typeof value === 'number'
-  const cls = q.tone && numeric
+  // A figure that rounds to zero is shown unsigned, so it is not coloured
+  // either: a green 0.000 would claim a direction the figure does not show.
+  const rounded = /^[-+]?0(\.0+)?$/.test(q.text)
+  const cls = q.tone && numeric && !rounded
     ? value > 0 ? 'sys-pos' : value < 0 ? 'sys-neg' : ''
     : ''
 
@@ -308,9 +311,12 @@ export interface StripMetric {
   sub?: string
 }
 
-export function Strip({ metrics }: { metrics: StripMetric[] }) {
+/** `spaced` sets the strip a gap below whatever comes before it in the panel,
+    so a caller never wraps it in a box for its margin, which would keep it
+    from reaching the panel's edges. */
+export function Strip({ metrics, spaced }: { metrics: StripMetric[]; spaced?: boolean }) {
   return (
-    <div className="sys-strip">
+    <div className={spaced ? 'sys-strip sys-strip--spaced' : 'sys-strip'}>
       {metrics.map((m) => (
         <div className="sys-strip-item" key={m.label}>
           <span className="k" title={m.label}>{m.label}</span>
@@ -535,7 +541,7 @@ export function Provenance({ steps }: { steps: ProvenanceStep[] }) {
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-2)' }}>
+    <div className="sys-section">
       <div className="sys-label">{title}</div>
       {children}
     </div>
