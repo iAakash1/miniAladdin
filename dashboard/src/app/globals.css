@@ -236,6 +236,9 @@ img { max-width: 100%; display: block; }
   color: var(--ink-muted);
   text-transform: none;
   letter-spacing: normal;
+  /* Its own wrapping, whatever the trigger sits in: inside a nowrap cell the
+     text ran out of the bubble on one line. */
+  white-space: normal;
   box-shadow: var(--shadow-2);
   /* Grows out of the trigger rather than appearing at full size.
      Uiverse `gharsh11032000/spotty-zebra-83`: the bubble scales from

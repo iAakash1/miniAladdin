@@ -55,7 +55,7 @@ function Awaiting({ run, tab, label: own, what }: { run: ResearchRun; tab: TabKe
   if (run.status === 'limited') {
     return (
       <EmptyLine label={label}>
-        A research run fills in the {what}, and today&apos;s free runs are used. The price and its history stay live on Overview.
+        A research run fills in the {what}, and today&apos;s free runs are used. The price and its history are still on Overview.
       </EmptyLine>
     )
   }
@@ -137,6 +137,17 @@ export default function CompanyWorkspace({ ticker }: { ticker: string }) {
     if (!root || !bar) return
     const offset = bar.offsetTop
     if (root.scrollTop > offset) root.scrollTo({ top: offset })
+  }, [tab])
+  // Where the bar scrolls sideways (a narrow screen), the current tab is kept
+  // in it, including one opened from a link.
+  useEffect(() => {
+    const bar = tabsRef.current
+    const current = bar?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!bar || !current) return
+    const start = current.offsetLeft
+    const end = start + current.offsetWidth
+    if (start < bar.scrollLeft) bar.scrollLeft = Math.max(0, start - 16)
+    else if (end > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = end - bar.clientWidth + 16
   }, [tab])
 
   const profile = analysis?.profile

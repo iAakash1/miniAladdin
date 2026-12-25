@@ -44,6 +44,10 @@ test('empty margins are trimmed, up to a limit', () => {
 test('off-centre artwork is moved to the middle', () => {
   const art = readLogoArt(drawn([0, 0, 32, 32]), SIDE)
   assert.ok(art && art.x > 0 && art.y > 0, 'drawn top left, so it moves right and down')
+  // A sixth of the image off centre, enlarged 1.5 times, inside the 80% the
+  // padding leaves: 20% of the tile.
+  assert.equal(art?.x, 20)
+  assert.equal(art?.y, 20)
   const centred = readLogoArt(drawn(CENTRE), SIDE)
   assert.equal(centred?.x, 0)
   assert.equal(centred?.y, 0)

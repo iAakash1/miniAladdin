@@ -58,18 +58,23 @@ function tint(ticker: string): number {
   return Math.abs(hash) % 6
 }
 
-export default function CompanyMark({
-  ticker,
-  name,
-  size = 22,
-}: {
+interface MarkProps {
   ticker: string
   /** Company name, when the caller has one. Becomes the hover title, so a
    *  mark in a dense row can be identified without leaving the row. */
   name?: string | null
   /** Square edge in px. 22 suits table rows; 40+ suits a page header. */
   size?: number
-}) {
+}
+
+/** Keyed by symbol: a mark that is handed a new company (a search box, a
+ *  selection) starts over, instead of drawing the new logo on the previous
+ *  company's tile, framing and provider. */
+export default function CompanyMark(props: MarkProps) {
+  return <Mark key={props.ticker.toUpperCase()} {...props} />
+}
+
+function Mark({ ticker, name, size = 22 }: MarkProps) {
   const symbol = ticker.toUpperCase()
   const sources = logoSources(symbol)
   /* Which provider is being tried. Past the end means every provider has
@@ -82,7 +87,8 @@ export default function CompanyMark({
   const state = loaded ? 'ready' : src ? 'loading' : 'none'
   const img = useRef<HTMLImageElement>(null)
   const show = useCallback(() => {
-    if (img.current && readable(img.current.src)) setArt(logoArt(img.current))
+    // A host whose pixels may not be read gets the plain outline tile.
+    if (img.current) setArt(readable(img.current.src) ? logoArt(img.current) : null)
     setLoaded(true)
   }, [])
   useEffect(

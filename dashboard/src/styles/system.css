@@ -459,12 +459,16 @@ select.sys-input {
 
 .sys-tabs {
   display: flex;
-  gap: 2px;
-  border-bottom: 1px solid var(--rule);
+  column-gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
+  /* The baseline is drawn under every row of tabs (each 36px tall), across the
+     whole width, rather than once under the block: when the tabs wrap, each
+     row keeps its line and the selected tab's mark sits on its own row's. */
+  background: repeating-linear-gradient(to bottom, transparent 0 35px, var(--rule) 35px 36px);
 }
 .sys-tabs::-webkit-scrollbar { display: none; }
+.sys-tabs > .sys-tab { margin-bottom: 0; }
 /* A mouse has no sideways swipe, so every option wraps into view; a phone
    keeps one row and swipes. */
 .sys-tabs, .sys-seg { flex-wrap: wrap; }
@@ -3199,9 +3203,19 @@ a.tape:hover .tape__sym { color: var(--ink); }
   left: 0;
   z-index: 1;
   display: flex;
-  flex: none;
+  /* It gives way to the tabs. It has one line, as tall as a tab less the 1px a
+     tab overlaps the bar's rule, and whatever does not fit on it (the signal,
+     then the price) wraps onto a second line out of sight, so the label never
+     pushes the last tab out of the bar. */
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
-  gap: 8px;
+  gap: 16px 8px;
+  box-sizing: border-box;
+  height: 35px;
+  min-width: 0;
+  padding-top: 8px;
   max-width: 0;
   overflow: hidden;
   opacity: 0;
@@ -3213,7 +3227,10 @@ a.tape:hover .tape__sym { color: var(--ink); }
 }
 .cw-tabs__id[data-visible] { max-width: 320px; opacity: 1; padding-right: 12px; margin-right: 6px; border-right: 1px solid var(--rule); }
 .cw-tabs__id b { font-weight: 600; }
-@media (max-width: 640px) { .cw-tabs__id .sig-word { display: none; } }
+/* Ten tabs need about 830px. Below 1280 the label is the mark and the ticker;
+   below 1180 there is no room for it at all. */
+@media (max-width: 1280px) { .cw-tabs__id .sig-word, .cw-tabs__id .sys-num { display: none; } }
+@media (max-width: 1180px) { .cw-tabs__id { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cw-tabs__id { transition: none; } }
 .sys-tab[aria-current='page'] { color: var(--ink); border-bottom-color: var(--accent); }
 .cw-stack { display: flex; flex-direction: column; gap: var(--d-3); min-width: 0; }

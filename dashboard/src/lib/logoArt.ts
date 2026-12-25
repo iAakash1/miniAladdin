@@ -63,7 +63,9 @@ export function readLogoArt(data: ArrayLike<number>, side: number): LogoArt | nu
   const width = (right - left + 1) / side
   const height = (bottom - top + 1) / side
   const scale = Math.min(MAX_SCALE, 1 / Math.max(width, height))
-  const centre = (from: number, to: number) => (0.5 - (from + to + 1) / 2 / side) * scale * 100
+  // A percentage of the tile's box, whose 10% padding leaves the artwork 80% of
+  // it (a full-bleed file is never shifted).
+  const centre = (from: number, to: number) => (0.5 - (from + to + 1) / 2 / side) * scale * 80
   return {
     plate: pale / ink > 0.4 && pale > deep ? 'dark' : 'light',
     bleed: false,
