@@ -280,10 +280,38 @@ export async function deleteSavedReport(savedId: string): Promise<boolean> {
 
 // ── portfolio positions ──────────────────────────────────────────────────────
 
+/* Whether the last read of the positions failed. The book figures are worked
+   out from the positions, so while the positions panel says the server did
+   not answer, the figures under it say nothing rather than say it again. */
+let positionsUnread = false
+const positionsReadListeners = new Set<() => void>()
+
+export function positionsReadFailed(): boolean {
+  return positionsUnread
+}
+
+export function onPositionsRead(listener: () => void): () => void {
+  positionsReadListeners.add(listener)
+  return () => { positionsReadListeners.delete(listener) }
+}
+
+function notePositionsRead(failed: boolean): void {
+  if (positionsUnread === failed) return
+  positionsUnread = failed
+  for (const listener of positionsReadListeners) listener()
+}
+
 export async function fetchPositions(): Promise<Position[]> {
-  const res = await authFetch('/api/portfolio')
-  if (!res.ok) throw new Error(String(res.status))
-  return (await res.json()).positions
+  try {
+    const res = await authFetch('/api/portfolio')
+    if (!res.ok) throw new Error(String(res.status))
+    const positions = (await res.json()).positions
+    notePositionsRead(false)
+    return positions
+  } catch (error) {
+    notePositionsRead(true)
+    throw error
+  }
 }
 
 export async function upsertPosition(

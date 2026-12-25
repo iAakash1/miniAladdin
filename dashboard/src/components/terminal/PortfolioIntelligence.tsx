@@ -36,7 +36,7 @@
 
 import { Grid, Panel, Prose, StateBlock, Status, type Tone } from '@/components/system'
 import { Segmented } from '@/components/system/composition'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 import CompanyIdentity from '@/components/visual/CompanyIdentity'
 import CompanyMark from '@/components/ui/CompanyMark'
@@ -46,6 +46,8 @@ import { Fact } from '@/components/terminal/home/MarketBand'
 import SectorMark from '@/components/visual/SectorMark'
 import {
   fetchPortfolioIntel,
+  onPositionsRead,
+  positionsReadFailed,
   type HoldingValuation,
   type PortfolioIntel,
 } from '@/lib/persistence'
@@ -233,6 +235,7 @@ export default function PortfolioIntelligence() {
   // 1Y window trimmed from a 3M fetch.
   const [range, setRange] = useState('3M')
   const [benchmark, setBenchmark] = useState('SPY')
+  const positionsUnread = useSyncExternalStore(onPositionsRead, positionsReadFailed, () => false)
 
   const load = useCallback((quiet = false, opts: { range?: string; benchmark?: string } = {}) => {
     queueMicrotask(() => (quiet ? setRefreshing(true) : setStatus('loading')))
@@ -286,6 +289,9 @@ export default function PortfolioIntelligence() {
   }
 
   if (status === 'error') {
+    // The positions panel above already says the server did not answer, and
+    // these figures are worked out from those positions: one outage, said once.
+    if (positionsUnread) return null
     return (
       <Panel title="Holdings value">
         <StateBlock

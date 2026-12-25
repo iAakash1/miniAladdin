@@ -3238,6 +3238,9 @@ a.tape:hover .tape__sym { color: var(--ink); }
 
 .sys-state { padding: var(--d-4) var(--d-3); text-align: left; }
 .sys-panel-body:not(.sys-panel-body--flush) > .sys-state { padding: var(--d-1) 0; }
+/* In a flush panel the block keeps the panel's own inset, so its first word
+   lines up with the title above it. */
+.sys-panel-body--flush > .sys-state { padding-inline: var(--d-4); }
 .sys-state__head { display: flex; align-items: center; gap: var(--d-2); flex-wrap: wrap; }
 .sys-state__title { font: 600 var(--t-body) / 1.35 var(--font-sans); color: var(--ink); }
 .sys-state__detail { margin: 6px 0 0; max-width: 68ch; font-size: var(--t-small); line-height: var(--lh-body); color: var(--ink-muted); }

@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge, Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
+import { Badge, Panel, StateBlock, Status, Strip, Value } from '@/components/system'
 import { Segmented, Toolbar } from '@/components/system/composition'
 import { plainWords } from '@/components/system/state-meaning'
 import { useMemo, useState } from 'react'
@@ -49,7 +49,7 @@ const STORAGE_ROWS: Array<{ label: string; detail: string }> = [
   { label: 'Watchlists', detail: 'Saved to your account, so they follow you to any device you sign in on.' },
   { label: 'Positions', detail: 'Shares and average cost, saved to your account like watchlists.' },
   { label: 'Research runs and saved reports', detail: 'Every finished research run is saved to your account. Browse it in the Research log.' },
-  { label: 'Changes between runs', detail: 'The Previous and Change columns compare runs opened in this browser, so they are kept in this browser only.' },
+  { label: 'Changes between runs', detail: 'Since last run compares runs opened in this browser, so it is kept in this browser only.' },
   { label: 'Prices', detail: 'Read live from the data providers, shared with every other panel showing the same company, and read again every 30 seconds or when you press Refresh prices. Never stored between visits.' },
   { label: 'Written summaries', detail: 'Kept on the server for five minutes so the same request is not run twice. The full report is saved with each research run.' },
 ]
@@ -58,11 +58,13 @@ const STORAGE_ROWS: Array<{ label: string; detail: string }> = [
 function StorageStatus() {
   return (
     <Panel title="Where this is kept">
-      {STORAGE_ROWS.map((row) => (
-        <Prose key={row.label} size="tight">
-          <strong>{row.label}.</strong> {row.detail}
-        </Prose>
-      ))}
+      <table className="sys-table sys-table--kv">
+        <tbody>
+          {STORAGE_ROWS.map((row) => (
+            <tr key={row.label}><td>{row.label}</td><td>{row.detail}</td></tr>
+          ))}
+        </tbody>
+      </table>
     </Panel>
   )
 }
