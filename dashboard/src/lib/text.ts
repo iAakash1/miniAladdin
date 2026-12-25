@@ -21,7 +21,13 @@ const MINOR = new Set([
 const KEEP = new Set([
   'AB', 'AG', 'AI', 'AS', 'ASA', 'BV', 'ETF', 'GMBH', 'II', 'III', 'IV',
   'KGAA', 'LP', 'LLC', 'NV', 'PLC', 'REIT', 'SA', 'SE', 'SPA', 'USA', 'UK',
-  'US', 'VI', 'VII', 'AT&T', '3M',
+  'US', 'VI', 'VII', 'AT&T', '3M', 'GE', 'MSCI', 'CBRE',
+])
+
+/** Short names that are their own ticker and are still words, not initials:
+ *  Dow Inc., Gap Inc., Rio Tinto. */
+const WORD_TICKERS = new Set([
+  'AON', 'ARM', 'BIG', 'BOX', 'DOW', 'FOX', 'GAP', 'LI', 'RIO',
 ])
 
 /** Names whose own styling is internal capitalisation, not an acronym. */
@@ -33,7 +39,7 @@ const STYLED: Record<string, string> = {
 /** Abbreviations with no vowel that are still read as words. Anything else
  *  without one is spelled out letter by letter: CVS, TJX, KKR, HP. */
 const CLIPPED = new Set([
-  'BLDG', 'DR', 'FT', 'GRP', 'HLDG', 'HLDGS', 'JR', 'MFG', 'MR', 'MT', 'SR', 'ST', 'SVCS', 'TR',
+  'BLDG', 'DR', 'FT', 'GRP', 'HLDG', 'HLDGS', 'JR', 'MFG', 'MGMT', 'MR', 'MT', 'MTG', 'SR', 'ST', 'STR', 'SVCS', 'TR',
 ])
 
 /** Suffixes that read better abbreviated with a stop. */
@@ -59,7 +65,7 @@ function word(raw: string, index: number, total: number, symbol: string): string
   // Initials keep their capitals, and so does a short name that is its own
   // ticker: J.M. Smucker, SAP SE, IBM. A longer one is a word: Ball Corp.
   if (/^[A-Z](?:\.[A-Z])+$/.test(bare)) return bare + trail
-  if (index === 0 && bare.length <= 3 && bare === symbol) return bare + trail
+  if (index === 0 && bare.length <= 3 && bare === symbol && !WORD_TICKERS.has(bare)) return bare + trail
   if (bare.length > 1 && !/[AEIOUY']/.test(bare) && !CLIPPED.has(bare)) return bare + trail
 
   // McDonald's, Lowe's: the name, then its possessive.
@@ -155,4 +161,19 @@ export function venueLabel(exchange: string | null | undefined): string | null {
     XLON: 'LSE', XTSE: 'TSX', XETR: 'Xetra', XTKS: 'Tokyo',
   }
   return known[bare.toUpperCase()] ?? (bare || raw)
+}
+
+/**
+ * The name of a thing in the knowledge graph, as shown.
+ *
+ * Wikidata writes the names of things, as opposed to proper names, in lower
+ * case: "computer hardware", "software industry". At the head of a chip or a
+ * graph label that reads as a slip, so a name with no capital at all gets one
+ * at its start. A name with a capital of its own (iPod, eBay, macOS) is left
+ * as it is, except the brand style a title rule upsets: "IPod touch" is the
+ * iPod touch. Display only: lookups keep the name as recorded.
+ */
+export function entityName(label: string): string {
+  if (/^I[A-Z][a-z]/.test(label)) return `i${label.slice(1)}`
+  return /^[a-z]/.test(label) && label === label.toLowerCase() ? label[0].toUpperCase() + label.slice(1) : label
 }

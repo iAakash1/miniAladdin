@@ -9,9 +9,10 @@ import { Grid, Panel, StateBlock, Strip } from '@/components/system'
 import { StripSkeleton, Toolbar } from '@/components/system/composition'
 import SpokeLabel from '@/components/system/SpokeLabel'
 import { plainWords } from '@/components/system/state-meaning'
-import { EDGE_LABELS } from '@/lib/knowledge'
+import { EDGE_LABELS, edgeRole } from '@/lib/knowledge'
 import { emptySnapshot, recentSnapshot, subscribeSymbols } from '@/lib/symbols'
 import { sourceName } from '@/lib/sources'
+import { entityName } from '@/lib/text'
 
 interface GraphNodeRef {
   id: string
@@ -228,7 +229,7 @@ export default function GraphExplorer() {
                     aria-current={current ? 'location' : undefined}
                     onClick={() => recenter(node)}
                   >
-                    {node.label}
+                    {entityName(node.label)}
                   </button>
                 </span>
               )
@@ -239,7 +240,7 @@ export default function GraphExplorer() {
 
       <Grid variant="wide">
         {/* The graph */}
-        <Panel title="Graph" subtitle={slice?.center.label ?? undefined}>
+        <Panel title="Graph" subtitle={slice ? entityName(slice.center.label) : undefined}>
           {slice?.status === 'partial' && (
             <p className="sys-empty" role="status" style={{ marginBottom: 'var(--d-3)' }}>
               Some relationship sources did not answer, so this view may be missing connections.
@@ -266,7 +267,7 @@ export default function GraphExplorer() {
           ) : edges.length === 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--d-2)' }}>
               <p className="sys-empty">
-                No connections are recorded for {slice?.center.label ?? nodeId}. It is in the graph, but no
+                No connections are recorded for {slice ? entityName(slice.center.label) : nodeId}. It is in the graph, but no
                 provider has asserted a relationship for it yet. Open a company to explore a fuller one.
               </p>
               <Link href="/terminal/graph/explore?node=company:NVDA&label=NVDA" className="sys-btn">
@@ -311,7 +312,7 @@ export default function GraphExplorer() {
                 y={24} textAnchor="middle" fontSize={13} fontWeight={600} fill="var(--ink)"
                 stroke="var(--p-panel)" strokeWidth={4} paintOrder="stroke"
               >
-                {slice?.center.label}
+                {slice ? entityName(slice.center.label) : null}
               </text>
 
               {/* Neighbours */}
@@ -325,7 +326,7 @@ export default function GraphExplorer() {
                     onMouseEnter={() => setActive(index)}
                     style={{ cursor: 'pointer' }}
                     role="button"
-                    aria-label={`${edge.node.label} — ${edge.types.map((t) => EDGE_LABELS[t] ?? t).join(', ')}`}
+                    aria-label={`${edge.node.label} — ${edge.types.map((t) => edgeRole(t, edge.node.type)).join(', ')}`}
                   >
                     <circle
                       r={isActive ? NODE_R + 2 : NODE_R}
@@ -350,13 +351,13 @@ export default function GraphExplorer() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-3)' }}>
               <div>
                 <p className="sys-label" style={{ margin: '0 0 4px' }}>Entity</p>
-                <p style={{ margin: 0, fontSize: 'var(--t-value)', fontWeight: 600 }}>{edges[active].node.label}</p>
+                <p style={{ margin: 0, fontSize: 'var(--t-value)', fontWeight: 600 }}>{entityName(edges[active].node.label)}</p>
                 <p style={{ margin: 0, fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>{plainWords(edges[active].node.type)}</p>
               </div>
               <div>
                 <p className="sys-label" style={{ margin: '0 0 4px' }}>Connection</p>
                 <p style={{ margin: 0, fontSize: 'var(--t-body)', color: 'var(--ink)' }}>
-                  {edges[active].types.map((t) => EDGE_LABELS[t] ?? t).join(' · ')}
+                  {edges[active].types.map((t) => edgeRole(t, edges[active].node.type)).join(' · ')}
                 </p>
               </div>
               <div>

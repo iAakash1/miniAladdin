@@ -24,6 +24,7 @@ import { EDGE_LABELS, edgePhrase } from '@/lib/knowledge'
 import { recordVisit } from '@/lib/research/history'
 import { readResource } from '@/lib/resource'
 import { sourceName } from '@/lib/sources'
+import { entityName } from '@/lib/text'
 
 interface Analytics {
   nodes?: number
@@ -127,7 +128,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
       render: (x) => (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 7, height: 7, background: typeTone(x.type, nodeTypes), flex: 'none' }} />
-          <span className="sys-mono">{x.label}</span>
+          <span>{entityName(x.label)}</span>
         </span>
       ),
     },
@@ -272,7 +273,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                 <Section title="Identity">
                   <table className="sys-table sys-table--compact">
                     <tbody>
-                      <tr><td>Name</td><td>{selected.label}</td></tr>
+                      <tr><td>Name</td><td>{entityName(selected.label)}</td></tr>
                       <tr><td>Type</td><td>{words(selected.type)}</td></tr>
                       <tr><td>Id</td><td className="sys-mono" style={{ wordBreak: 'break-all' }}>{selected.id}</td></tr>
                       <tr><td>Connections</td><td className="num"><Value value={degree.get(selected.id) ?? 0} kind="count" /></td></tr>
@@ -313,7 +314,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                                     className="sys-btn sys-btn--ghost sys-btn--xs"
                                     onClick={() => node && setSelected(node)}
                                   >
-                                    {node?.label ?? other}
+                                    {node ? entityName(node.label) : other}
                                   </button>
                                 </td>
                                 <td className="num"><Value value={n(e.confidence)} kind="share" digits={2} /></td>
@@ -396,7 +397,7 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                   </thead>
                   <tbody>
                     {Object.entries(a.provider_coverage).sort((x, y) => y[1] - x[1]).map(([t, c]) => (
-                      <tr key={t}><td>{t}</td><td className="num"><Value value={c} kind="count" /></td></tr>
+                      <tr key={t}><td>{sourceName(t)}</td><td className="num"><Value value={c} kind="count" /></td></tr>
                     ))}
                   </tbody>
                 </table>

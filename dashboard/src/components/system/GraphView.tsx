@@ -18,6 +18,7 @@ import { useCallback, useMemo, useState } from 'react'
 import SpokeLabel from './SpokeLabel'
 import { edgePhrase } from '@/lib/knowledge'
 import { sourceName } from '@/lib/sources'
+import { entityName } from '@/lib/text'
 
 export interface GraphNode {
   id: string
@@ -186,8 +187,9 @@ export function GraphView({
         role="img"
         aria-label="Relationship graph"
         // Shrinks with its panel until the names would stop being readable,
-        // and scrolls sideways after that.
-        style={{ display: 'block', width: '100%', minWidth: 760, height: 'auto' }}
+        // and scrolls sideways after that. Never taller than it is drawn, so a
+        // wide window does not blow the names up and push the rest off screen.
+        style={{ display: 'block', width: '100%', minWidth: 760, height: 'auto', maxHeight: HEIGHT }}
         onMouseLeave={() => setHovered(null)}
       >
         {/* Hop rings, so distance from the query is legible as geometry. */}
@@ -255,12 +257,12 @@ export function GraphView({
                   fontFamily="var(--font-sans)" fill="var(--ink)"
                   stroke="var(--p-panel)" strokeWidth={4} paintOrder="stroke"
                 >
-                  {p.label}
+                  {entityName(p.label)}
                 </text>
               ) : p.named || connected?.has(p.id) ? (
                 <SpokeLabel text={p.label} degrees={p.angle} strong={isSelected} wide />
               ) : null}
-              <title>{`${p.label}\n${typeWord(p.type)}${p.description ? `\n${p.description}` : ''}`}</title>
+              <title>{`${entityName(p.label)}\n${typeWord(p.type)}${p.description ? `\n${p.description}` : ''}`}</title>
             </g>
           )
         })}

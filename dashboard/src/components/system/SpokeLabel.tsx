@@ -1,3 +1,5 @@
+import { entityName } from '@/lib/text'
+
 /**
  * A name in a radial graph, written outward along the line from the centre.
  *
@@ -5,7 +7,7 @@
  * at its top and bottom. Along their own spokes they fan out and never cross.
  * On the left half the text is turned round, so it is never upside down.
  */
-const ROOM = { wide: 28, usual: 18 }
+const ROOM = { wide: 24, usual: 18 }
 
 /** A drawing wider than it is tall has room for long names at its sides. */
 function shorten(text: string, degrees: number, wide: boolean): string {
@@ -37,7 +39,7 @@ export default function SpokeLabel({ text, degrees, gap = 10, strong = false, qu
       fill={strong ? 'var(--ink)' : quiet ? 'var(--ink-faint)' : 'var(--ink-muted)'}
       {...(quiet ? { stroke: 'var(--p-panel)', strokeWidth: 4, paintOrder: 'stroke' } : null)}
     >
-      {shorten(text, degrees, wide)}
+      {shorten(entityName(text), degrees, wide)}
     </text>
   )
 }

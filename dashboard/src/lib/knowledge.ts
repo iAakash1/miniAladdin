@@ -102,10 +102,10 @@ export const EDGE_LABELS: Record<string, string> = {
   board_member_of: 'Board',
   parent_of: 'Subsidiary',
   subsidiary_of: 'Parent',
-  owns: 'Owns',
+  owns: 'Owner',
   acquired: 'Acquired',
   competes_with: 'Competitor',
-  belongs_to: 'Industry',
+  belongs_to: 'Group',
   headquartered_in: 'Location',
   listed_on: 'Exchange',
   produces: 'Product',
@@ -114,21 +114,36 @@ export const EDGE_LABELS: Record<string, string> = {
 
 /** The same edges as a phrase that reads on to the other entity: [from the
  *  source, from the target]. "Apple · Parent of · Beats", and from the other
- *  end "Beats · Subsidiary of · Apple". A role alone reads backwards there. */
+ *  end "Beats · Subsidiary of · Apple". A role alone reads backwards there.
+ *
+ *  The phrase follows the direction an edge is stored in, not its name. The
+ *  vendor stores "parent organization" as subsidiary_of from the parent to the
+ *  company, and "owned by" as owns from the company to its owner, so both read
+ *  the other way round from their names. "Part of" holds for an industry and
+ *  for an index or group alike. */
 const EDGE_PHRASES: Record<string, [source: string, target: string]> = {
   ceo_of: ['CEO of', 'Led by'],
   founded: ['Founder of', 'Founded by'],
   board_member_of: ['On the board of', 'Has on its board'],
   parent_of: ['Parent of', 'Subsidiary of'],
-  subsidiary_of: ['Subsidiary of', 'Parent of'],
-  owns: ['Owns', 'Owned by'],
+  subsidiary_of: ['Parent of', 'Subsidiary of'],
+  owns: ['Owned by', 'Owns'],
   acquired: ['Acquired', 'Acquired by'],
   competes_with: ['Competes with', 'Competes with'],
-  belongs_to: ['In the industry', 'Includes'],
+  belongs_to: ['Part of', 'Includes'],
   headquartered_in: ['Based in', 'Home to'],
   listed_on: ['Listed on', 'Lists'],
   produces: ['Makes', 'Made by'],
   supplies: ['Supplies', 'Supplied by'],
+}
+
+/** The role of the entity at the other end of an edge, where its type is
+ *  known. "Belongs to" joins a company to its industry and to any wider group
+ *  it is part of, an index or "Big Tech"; only the first is an industry. */
+export function edgeRole(type: string, otherType?: string | null): string {
+  if (type === 'belongs_to' && otherType === 'industry') return 'Industry'
+  const words = type.replace(/_/g, ' ')
+  return EDGE_LABELS[type] ?? words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export function edgePhrase(type: string, fromSource = true): string {

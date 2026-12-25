@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 
 import { computeLayout, viewBoxFor, type LayoutNode } from '@/lib/graph/layout'
 import { logoSources } from '@/lib/identity'
-import { EDGE_LABELS } from '@/lib/knowledge'
+import { EDGE_LABELS, edgeRole } from '@/lib/knowledge'
 import { emptySnapshot, recentSnapshot, subscribeSymbols } from '@/lib/symbols'
 import {
   addNote,
@@ -27,6 +27,7 @@ import {
   type WorkspaceState,
 } from '@/lib/sessions'
 import { sourceName } from '@/lib/sources'
+import { entityName } from '@/lib/text'
 
 interface RawNode { id: string; type: string; label: string; route?: string | null; description?: string | null; metadata?: Record<string, string> }
 interface RawEdge { source_id: string; target_id: string; type: string; confidence: number; provider: string; observed_at?: string }
@@ -456,7 +457,7 @@ export default function GraphWorkspace() {
                       y={(edge.y1 + edge.y2) / 2 - 3}
                       textAnchor="middle"
                     >
-                      {EDGE_LABELS[edge.type]}
+                      {edgeRole(edge.type, nodeById.get(edge.source === selected ? edge.target : edge.source)?.type)}
                     </text>
                   ) : null}
                   </g>
@@ -519,7 +520,7 @@ export default function GraphWorkspace() {
                     {isRoot ? (
                       <text y={radius + 14} textAnchor="middle" fontSize={13} fontWeight={600} fill="var(--ink)"
                             stroke="var(--p-panel)" strokeWidth={4} paintOrder="stroke">
-                        {node.label}
+                        {entityName(node.label)}
                       </text>
                     ) : isSelected || node.degree > 3 || node.depth <= 1 ? (
                       <SpokeLabel text={node.label} degrees={node.degrees} gap={radius + 6} strong={isSelected} />
@@ -541,7 +542,7 @@ export default function GraphWorkspace() {
                 style={{ left: menu.x, top: menu.y }}
                 onClick={(event) => event.stopPropagation()}
               >
-                <p className="ctxmenu__head">{node.label}</p>
+                <p className="ctxmenu__head">{entityName(node.label)}</p>
                 <button type="button" role="menuitem" className="ctxmenu__item"
                         onClick={() => { togglePin(menu.id); setMenu(null) }}>
                   {isPinned ? 'Unpin' : 'Pin to workspace'}
@@ -581,7 +582,7 @@ export default function GraphWorkspace() {
           )}
           {pinned.length > 0 && (
             <p className="u-meta" style={{ marginTop: 8 }}>
-              Pinned: {pinned.map((id) => nodeById.get(id)?.label ?? id).join(' · ')}
+              Pinned: {pinned.map((id) => entityName(nodeById.get(id)?.label ?? id)).join(' · ')}
             </p>
           )}
         </Panel>
@@ -618,7 +619,7 @@ export default function GraphWorkspace() {
                       size={26}
                     />
                   )}
-                  {selectedNode.label}
+                  {entityName(selectedNode.label)}
                 </p>
                 {selectedNode.description && (
                   <p style={{ fontSize: 'var(--t-small)', color: 'var(--ink-muted)', margin: '4px 0 0' }}>{selectedNode.description}</p>
@@ -638,7 +639,7 @@ export default function GraphWorkspace() {
                   {data.shared.slice(0, 12).map((row) => (
                     <button key={row.node.id} type="button" className="sys-btn sys-btn--xs"
                             onClick={() => setSelected(row.node.id)}>
-                      {row.node.label}
+                      {entityName(row.node.label)}
                     </button>
                   ))}
                 </div>
@@ -673,10 +674,10 @@ export default function GraphWorkspace() {
                             <td>
                               <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
                                       onClick={() => setSelected(otherId)}>
-                                {other.label}
+                                {entityName(other.label)}
                               </button>
                             </td>
-                            <td className="u-note">{EDGE_LABELS[edge.type] ?? edge.type}</td>
+                            <td className="u-note">{edgeRole(edge.type, other.type)}</td>
                             <td className="u-note">{sourceName(edge.provider)}</td>
                             <td className="num">{edge.confidence.toFixed(2)}</td>
                           </tr>
@@ -694,7 +695,7 @@ export default function GraphWorkspace() {
           {data && data.analytics.most_connected.length > 0 && (
             <Panel
               title="Most connected"
-              subtitle={`Relationships by source: ${Object.entries(data.analytics.provider_coverage).map(([p, n]) => `${p} ${n}`).join(' · ')}`}
+              subtitle={`Relationships by source: ${Object.entries(data.analytics.provider_coverage).map(([p, n]) => `${sourceName(p)} ${n}`).join(' · ')}`}
               flush
             >
               <table className="sys-table">
@@ -710,7 +711,7 @@ export default function GraphWorkspace() {
                       <td>
                         <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
                                 onClick={() => setSelected(row.id)}>
-                          {row.label}
+                          {entityName(row.label)}
                         </button>
                       </td>
                       <td className="num">{row.degree}</td>

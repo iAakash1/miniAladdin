@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react'
 
 import Skeleton from '@/components/ui/Skeleton'
 import { Panel, Status } from '@/components/system'
-import { EDGE_LABELS, fetchKnowledge, unavailableSources, type CompanyKnowledge } from '@/lib/knowledge'
+import { edgeRole, fetchKnowledge, unavailableSources, type CompanyKnowledge } from '@/lib/knowledge'
 import { sourceName } from '@/lib/sources'
+import { entityName } from '@/lib/text'
 
 const TONE_COLOR = { pos: 'var(--e-pos)', neg: 'var(--e-neg)', neutral: 'var(--ink-muted)' } as const
 
@@ -86,10 +87,10 @@ export default function CompanyEcosystem({ ticker }: { ticker: string }) {
               <p className="sys-label" style={{ marginBottom: 8 }}>{group.label}</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {group.members.map((member) => {
-                  const roles = member.edges.map((edge) => EDGE_LABELS[edge] ?? edge).join(' · ')
+                  const roles = [...new Set(member.edges.map((edge) => edgeRole(edge, member.type)))].join(' · ')
                   const content = (
                     <>
-                      {member.label}
+                      {entityName(member.label)}
                       <span className="sys-label" style={{ color: 'var(--ink-faint)' }}>{roles}</span>
                     </>
                   )
