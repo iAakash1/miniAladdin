@@ -51,9 +51,8 @@ html { scrollbar-color: var(--rule-strong) transparent; }
   background: var(--accent-wash);
   border-color: var(--accent-line);
 }
-.sys-seg { background: var(--p-sunken); }
-.sys-seg > .sys-btn[aria-pressed='true'],
-.sys-seg > .sys-btn.is-active { background: var(--accent-wash); box-shadow: inset 0 -2px 0 var(--accent); }
+/* A segmented control's chosen option is the raised pill system.css draws;
+   the wash above is for a toggle on its own. */
 
 .sys-input,
 .shell-search {
@@ -86,11 +85,10 @@ html { scrollbar-color: var(--rule-strong) transparent; }
 @keyframes od-page-out { to { opacity: 0; } }
 @keyframes od-page-in { from { opacity: 0; translate: 0 6px; } }
 
-/* ── panels: flat, ruled ────────────────────────────────────────────────── */
+/* ── table rows ─────────────────────────────────────────────────────────── */
 
-.sys-panel { border-color: var(--rule); transition: border-color var(--t-med) var(--ease); }
-.sys-panel:hover { border-color: var(--rule-strong); }
-
+/* A panel is a container, not a control, so it does not answer the pointer;
+   its edge and shadow are system.css's. A row does. */
 .sys-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 5%, var(--p-panel)); }
 .sys-table tbody tr[data-selected='true'] td { background: var(--accent-wash); }
 

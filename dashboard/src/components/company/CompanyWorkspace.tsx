@@ -55,7 +55,8 @@ function Awaiting({ run, tab, label: own, what }: { run: ResearchRun; tab: TabKe
   if (run.status === 'limited') {
     return (
       <EmptyLine label={label}>
-        A research run fills in the {what}, and today&apos;s free runs are used. The price and its history are still on Overview.
+        A research run fills in the {what}, and today&apos;s free runs are used up.
+        {tab === 'overview' ? null : ' The price and its history are still on Overview.'}
       </EmptyLine>
     )
   }

@@ -24,7 +24,7 @@ import { Grid, Panel, Prose, StateBlock, Status, Strip, Value, type ResearchStat
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
-import { formatMoment, formatTimestamp } from '@/lib/quantity'
+import { formatDay, formatMoment } from '@/lib/quantity'
 import { StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import WhatChanged from './WhatChanged'
 import MarketMap from './MarketMap'
@@ -89,6 +89,10 @@ const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFini
 
 /** The macro regime in words, as the Home page says it. */
 const ECONOMY: Record<string, string> = { STABLE: 'Stable', ELEVATED: 'Elevated risk', CRITICAL: 'High risk' }
+
+/** How the risk multiplier is built, in the words above. It follows
+    calculate_multiplier in src/risk_analysis.py and its status thresholds. */
+const MULTIPLIER_RULE = 'The multiplier starts at 1.00. An inverted yield curve adds 0.30, inflation above 4% adds 0.20 and a Fed funds rate above 5% adds 0.10. Above 1.10 the economy reads as elevated risk, and from 1.30 as high risk.'
 
 /** A word from a feed, in sentence case: "NORMAL" reads as "Normal". */
 const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
@@ -232,7 +236,6 @@ export default function MarketWorkspace() {
   const regime = typeof macroRegime === 'string'
     ? macroRegime
     : typeof regimeObj?.status === 'string' ? regimeObj.status : undefined
-  const regimeExplain = typeof regimeObj?.explain === 'string' ? regimeObj.explain : undefined
   const yieldCurve = typeof regimeObj?.yield_curve === 'string' ? regimeObj.yield_curve : undefined
   const recessionWarning = regimeObj?.recession_warning === true
 
@@ -344,10 +347,10 @@ export default function MarketWorkspace() {
               state={sectionState(data, 'macro_cards')}
               subtitle={shortfall(data, 'macro_cards') ? `${shortfall(data, 'macro_cards')} series reported` : data.macro?.cards?.length ? `${data.macro.cards.length} series from public sources` : undefined}
             >
-              {/* The regime is a composite the backend already explains. Its word
-                  is the strip's Economy; the curve reading, the recession flag and
-                  the rule that produced it are here. Laid out like Leadership:
-                  a table of readings, then the series under their own label. */}
+              {/* The regime's word is the strip's Economy; the curve reading, the
+                  recession flag and the rule that produced it are here. Laid out
+                  like Leadership: a table of readings, then the series under
+                  their own label. */}
               {regimeObj ? (
                 <table className="sys-table">
                   <tbody>
@@ -359,8 +362,8 @@ export default function MarketWorkspace() {
                   </tbody>
                 </table>
               ) : null}
-              {regimeExplain ? (
-                <div className="mk-notes"><Prose size="tight">{regimeExplain}</Prose></div>
+              {typeof regimeObj?.risk_multiplier === 'number' ? (
+                <div className="mk-notes"><Prose size="tight">{MULTIPLIER_RULE}</Prose></div>
               ) : null}
               {data.macro?.cards?.length ? (
                 <div className="mk-group">
@@ -380,7 +383,10 @@ export default function MarketWorkspace() {
                           <tr key={c.label ?? i}>
                             <td>{c.label ?? '—'}</td>
                             <td className="num">
-                              {typeof c.value === 'number'
+                              {/* Thousands are grouped and not given cents: 1,309, not 1309.00. */}
+                              {typeof c.value === 'number' && Math.abs(c.value) >= 1000
+                                ? <Value value={c.value} kind="count" digits={0} unit={c.unit ?? undefined} />
+                                : typeof c.value === 'number'
                                 ? <Value value={c.value} digits={c.digits ?? 2} unit={c.unit ?? undefined} signed={false} tone={false} />
                                 : <span className="sys-num">{c.value ?? '—'}</span>}
                             </td>
@@ -453,7 +459,7 @@ export default function MarketWorkspace() {
                     <tbody>
                       {data.events.map((e, i) => (
                         <tr key={`${e.date}-${i}`}>
-                          <td className="num">{e.date}</td>
+                          <td><span className="sys-num">{formatDay(e.date)}</span></td>
                           <td className="num"><Value value={n(e.days_away)} kind="count" unit="d" /></td>
                             <td style={{ whiteSpace: 'normal' }} title={e.explain}>{e.title ?? '—'}</td>
                           <td><Status state={importanceState(e.importance)} label={e.importance ?? 'unknown'} /></td>
@@ -468,7 +474,7 @@ export default function MarketWorkspace() {
       </div>
 
       <p className="ws-footnote">
-        Live vendor data, generated {data.generated_at ? formatTimestamp(data.generated_at) : 'at an unrecorded time'}
+        Live vendor data, generated {data.generated_at ? formatMoment(data.generated_at) : 'at an unrecorded time'}
         {data.cached ? ' and served from cache' : ''}. It describes the market now and
         changes between one view and the next, unlike the recorded research elsewhere
         in this product. No factor and no experiment is built from it.

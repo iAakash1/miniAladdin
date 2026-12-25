@@ -9,8 +9,11 @@
  * the rows are in the order the lines end.
  *
  * The lines are all one ink. Which way a fund has gone is already drawn, and
- * eleven colours would say nothing the heights do not. Pointing at a line, or
- * moving to its row, brings that one forward.
+ * eleven colours would say nothing the heights do not. At rest the leader and
+ * the laggard, the first and last rows, are drawn a step darker over the
+ * others, so the picture says where the spread runs before anything is
+ * pointed at. Pointing at a line, or moving to its row, brings that one
+ * forward.
  *
  * Reads the same market snapshot as the band above it, through the shared
  * cache, so the two cannot disagree and the page asks once.
@@ -71,6 +74,9 @@ export default function SectorFan() {
   const x = (day: number) => (last > 0 ? (day / last) * 1000 : 0)
   const y = (v: number) => (fan ? down(fan, v) : 0)
   const shown = at?.symbol ?? on
+  // The first and last funds with a change: the two ends of the spread.
+  const ranked = rows.filter((r) => r.change !== null)
+  const edges = new Set(ranked.length ? [ranked[0].symbol, ranked[ranked.length - 1].symbol] : [])
   const read = at ? rows.find((r) => r.symbol === at.symbol) : undefined
   const short = answer && 'sectors' in answer && answer.expected && answer.available !== undefined && answer.available < answer.expected
     ? ` ${answer.available} of ${answer.expected} funds answered.` : ''
@@ -137,7 +143,10 @@ export default function SectorFan() {
                 {fan.ticks.map((t) => (
                   <path key={t} className="fan__grid" data-zero={t === 0 ? '' : undefined} d={`M0 ${(y(t) * 1000).toFixed(1)}H1000`} />
                 ))}
-                {drawn.map((r) => <path key={r.symbol} className="fan__line" d={paths.get(r.symbol)} />)}
+                {/* The two ends last, so the band does not cross over them. */}
+                {[...drawn.filter((r) => !edges.has(r.symbol)), ...drawn.filter((r) => edges.has(r.symbol))].map((r) => (
+                  <path key={r.symbol} className="fan__line" data-edge={edges.has(r.symbol) ? '' : undefined} d={paths.get(r.symbol)} />
+                ))}
                 {/* The line brought forward is drawn again on top, so no other line crosses over it. */}
                 {shown && paths.has(shown) ? <path className="fan__line fan__line--on" d={paths.get(shown)} /> : null}
               </svg>
@@ -151,6 +160,7 @@ export default function SectorFan() {
                     key={r.symbol}
                     className="fan__end"
                     data-on={r.symbol === shown ? '' : undefined}
+                    data-edge={edges.has(r.symbol) ? '' : undefined}
                     style={{ top: pct(y(r.change ?? 0)) }}
                     aria-hidden
                   />
@@ -180,6 +190,7 @@ export default function SectorFan() {
                 key={r.symbol}
                 className="fan__lead"
                 data-on={r.symbol === shown ? '' : undefined}
+                data-edge={edges.has(r.symbol) ? '' : undefined}
                 d={`M0 ${from}C${LEAD / 2} ${from} ${LEAD / 2} ${to} ${LEAD} ${to}`}
               />
             )

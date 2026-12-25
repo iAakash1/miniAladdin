@@ -337,12 +337,32 @@ span.sys-clip { display: block; }
 .sys-strip-item .v > .sys-badge::before { width: 8px; height: 8px; }
 .sys-strip-item .sys-unit[data-hug] { margin-left: 2px; }
 .sys-strip-item .v > .u:first-child { margin-left: 0; }
+/* A phone: two figures a row, and a figure left over takes the whole row
+   rather than sitting beside an empty cell, with room for a long value such
+   as a date and time. */
+@media (max-width: 480px) {
+  .sys-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sys-strip > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 /* Inside a panel the panel is the frame. The figures sit on it, divided by the
    same hairlines, rather than in a second box, and the first one lines up with
    the text above and below it. */
 .sys-panel-body .sys-strip { border: 0; border-radius: 0; background: none; }
 .sys-panel-body .sys-strip { box-shadow: none; }
 .sys-panel-body:not(.sys-panel-body--flush) > .sys-strip { margin-inline: calc(-1 * var(--d-4)); }
+/* A table does the same. Its rows, their rules and their hover run to the
+   card's edges, as in a flush panel, and each row's own inset puts the first
+   column under the title and the text, not a step to the right of them. */
+.sys-panel-body:not(.sys-panel-body--flush) > .sys-table,
+.sys-panel-body:not(.sys-panel-body--flush) > .mk-group > .sys-table {
+  width: calc(100% + 2 * var(--d-4));
+  margin-inline: calc(-1 * var(--d-4));
+}
+.sys-panel-body:not(.sys-panel-body--flush) > .sys-scroll-x:has(> .sys-table),
+.sys-panel-body:not(.sys-panel-body--flush) > .mk-group > .sys-scroll-x:has(> .sys-table) {
+  max-width: none;
+  margin-inline: calc(-1 * var(--d-4));
+}
 .sys-panel-body:not(.sys-panel-body--flush) > .sys-strip:last-child { margin-bottom: calc(-1 * var(--d-3)); }
 .sys-panel-body--flush > .sys-strip:not(:last-child) { border-bottom: 1px solid var(--rule-soft); }
 
@@ -1255,6 +1275,13 @@ a.status-key-link:hover { color: var(--ink); }
 /* A table's own filter and sort controls: the first line of the table, on the card. */
 .sys-dt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-2); padding: var(--d-1) var(--d-4) var(--d-3); border-bottom: 1px solid var(--rule-soft); }
 .sys-panel-body--flush > div:first-child > .sys-dt-bar { padding-top: 0; }
+/* A phone: the filter takes its own line, the row count and the buttons share
+   the next, and the keyboard hint goes, since there is no keyboard. */
+@media (max-width: 640px) {
+  .sys-dt-bar > .sys-input { flex: 1 1 100%; }
+  .sys-dt-bar > .sys-kbd-hint { display: none; }
+  .sys-dt-bar > .sys-meta:not(.sys-kbd-hint) { flex: 1 1 auto; }
+}
 .sys-dt-more { display: flex; justify-content: center; padding: var(--d-2) var(--d-4); border-top: 1px solid var(--rule-soft); }
 .sys-toolbar-sep { width: 1px; align-self: stretch; background: var(--rule); margin: 0 var(--d-1); }
 .sys-toolbar-spacer { margin-left: auto; }
@@ -1845,11 +1872,20 @@ a.tape:hover .tape__sym { color: var(--ink); }
    an unreadable width. */
 @media (max-width: 860px) {
   .band__tape { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .band__tape > * { border-left: 1px solid var(--rule); }
+  .band__tape > * { border-left: 1px solid var(--rule-soft); }
   .band__tape > :nth-child(3n+1) { border-left: 0; }
+  /* Under the whole first row, so the line runs the full width however many
+     tiles the second row has. */
+  .band__tape:has(> :nth-child(4)) > :nth-child(-n+3) { border-bottom: 1px solid var(--rule-soft); }
   /* Wrapped facts need a row gap: their values are set at line-height 1, so
      a second row sat on the first and clipped REGIME. */
   .band__facts { gap: var(--d-2) var(--d-4); }
+}
+/* A phone: the name goes under its symbol, where it has the tile's width,
+   instead of being cut to "Nasda…" beside it. */
+@media (max-width: 560px) {
+  .tape__sym { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .tape__px { margin-top: var(--d-2); }
 }
 
 /* A named section with nothing in it. It is drawn like every other section,
@@ -2742,8 +2778,12 @@ a.tape:hover .tape__sym { color: var(--ink); }
   white-space: nowrap;
 }
 
+/* Narrow: one filter a row, every label in one column and every control the
+   same width beside it, so the controls share both edges rather than ending
+   wherever their content does. */
 @media (max-width: 720px) {
-  .xp__field { flex: 1 1 100%; justify-content: space-between; }
+  .xp__field { flex: 1 1 100%; display: grid; grid-template-columns: 128px minmax(0, 1fr); }
+  .xp__field :is(input, select) { width: 100%; }
 }
 
 /* ── beginner ─────────────────────────────────────────────────────────────
@@ -3280,7 +3320,10 @@ a.tape:hover .tape__sym { color: var(--ink); }
 .cw-slot { min-width: 0; }
 .cw-slot > .sys-panel { height: 100%; }
 @media (max-width: 1180px) {
-  .cw-cols, .ws-cols { display: flex; flex-direction: column; }
+  /* One column: each section takes the full width. The grid's start
+     alignment would leave them at their content's width, past a phone's
+     edge whenever a table inside is wider than the screen. */
+  .cw-cols, .ws-cols { display: flex; flex-direction: column; align-items: stretch; }
   .cw-col { display: contents; }
 }
 .cw-grid { display: grid; gap: var(--d-4); align-items: start; min-width: 0; }
@@ -3538,7 +3581,7 @@ a.cid:hover .cid__sym { color: var(--accent); }
 @media (max-width: 640px) {
   .sys-table tbody td:has(> .cid) { min-width: 176px; }
   .sys-table .cid__line { flex-wrap: wrap; gap: 2px 8px; }
-  .sys-table .cid__name { flex-basis: 100%; white-space: normal; line-height: 1.25; }
+  .sys-table .cid__name { display: -webkit-box; flex-basis: 100%; white-space: normal; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .sys-table td > .cid { padding: 4px 0; }
 }
 
@@ -3856,16 +3899,18 @@ a.cid:hover .cid__sym { color: var(--accent); }
 .fan__grid[data-zero] { stroke: var(--rule-control); }
 /* Fine and soft, like pencil on paper: where lines run together they read
    a little stronger, and none of them is louder than the figures beside it.
-   Only the line being read is drawn in full ink. */
+   The two ends of the spread are a step darker; only the line being read is
+   drawn in full ink. */
 .fan__line {
-  --fan-ink: color-mix(in srgb, var(--ink) 30%, transparent);
+  --fan-ink: color-mix(in srgb, var(--ink) 22%, transparent);
   stroke: var(--fan-ink);
   stroke-width: 1;
   stroke-linejoin: round;
   stroke-linecap: round;
   transition: stroke var(--t-fast) var(--ease);
 }
-.fan__body[data-on] .fan__line { --fan-ink: color-mix(in srgb, var(--ink) 16%, transparent); }
+.fan__line[data-edge] { --fan-ink: color-mix(in srgb, var(--ink) 56%, transparent); stroke-width: 1.25; }
+.fan__body[data-on] .fan__line { --fan-ink: color-mix(in srgb, var(--ink) 16%, transparent); stroke-width: 1; }
 .fan__body[data-on] .fan__line--on { stroke: var(--ink); stroke-width: 1.5; }
 .fan__origin, .fan__end {
   position: absolute;
@@ -3878,8 +3923,10 @@ a.cid:hover .cid__sym { color: var(--accent); }
 }
 .fan__origin { left: 0; }
 .fan__end { left: 100%; }
+.fan__end[data-edge] { background: var(--ink-muted); }
 .fan__end[data-on] { width: 6px; height: 6px; background: var(--ink); }
 .fan__lead { stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: 1; transition: stroke var(--t-fast) var(--ease); }
+.fan__lead[data-edge] { stroke: color-mix(in srgb, var(--ink) 40%, transparent); }
 .fan__lead[data-on] { stroke: var(--ink-muted); }
 .fan__cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule-control); pointer-events: none; }
 .fan__dot {
