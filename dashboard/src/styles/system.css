@@ -26,8 +26,11 @@
   text-align: right;
   white-space: nowrap;
 }
-/* The unit after a figure: smaller and quieter, in the figure's own colour. */
-.sys-unit { font-size: 0.85em; color: inherit; opacity: 0.72; margin-left: 0.3em; letter-spacing: 0; }
+/* The unit after a figure: smaller, in the faint ink, or in the figure's own
+   colour when the figure is toned. Never faded with opacity: that took units
+   on toned and hovered rows below 4.5:1. */
+.sys-unit { font-size: 0.85em; color: var(--ink-faint); margin-left: 0.3em; letter-spacing: 0; }
+.sys-pos .sys-unit, .sys-neg .sys-unit { color: inherit; }
 .sys-unit[data-hug] { margin-left: 0.06em; }
 
 .sys-lead { font: 600 var(--t-lead) / var(--lh-tight) var(--font-sans); color: var(--ink); letter-spacing: var(--tracking-display); }
@@ -334,9 +337,10 @@ span.sys-clip { display: block; }
   white-space: nowrap;
 }
 .sys-strip-item .u { font: 400 var(--t-small) / 1 var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--ink-faint); margin-left: 4px; }
-.sys-strip-item .sys-unit { opacity: 1; }
-/* The line under a figure that says what it is out of, or what qualifies it. */
-.sys-strip-item .sub { display: block; margin-top: 6px; overflow: hidden; font: 400 var(--t-small) / 1.3 var(--font-sans); color: var(--ink-faint); text-overflow: ellipsis; white-space: nowrap; }
+/* The line under a figure that says what it is out of, or what qualifies it.
+   It wraps: it is often the only place a count or a warning appears, and an
+   ellipsis hid exactly that. */
+.sys-strip-item .sub { display: block; margin-top: 6px; font: 400 var(--t-small) / 1.4 var(--font-sans); color: var(--ink-faint); overflow-wrap: anywhere; }
 .sys-strip-item .sub .sys-badge { font-size: inherit; }
 /* A grade read as the cell's value takes the value's size; its dot scales with it. */
 .sys-strip-item .v > .sys-badge { gap: 8px; font: inherit; color: var(--ink); }
@@ -448,11 +452,15 @@ a.sys-btn, a.sys-relation, a.sys-method { text-decoration: none; }
 /* Too many options for a narrow screen: the row scrolls inside its own border
    rather than spilling past the page edge. */
 /* A track with the chosen option lifted out of it. */
-.sys-seg { display: inline-flex; gap: 2px; max-width: 100%; padding: 2px; background: var(--p-sunken); border: 1px solid var(--rule-soft); border-radius: var(--r-md); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+/* The track is 30px, the height of every other control: a 26px option inside
+   1px of padding and a 1px border. */
+.sys-seg { display: inline-flex; gap: 2px; max-width: 100%; padding: 1px; background: var(--p-sunken); border: 1px solid var(--rule-soft); border-radius: var(--r-md); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .sys-seg::-webkit-scrollbar { display: none; }
 .sys-seg > .sys-btn:focus-visible, .sys-tabs > .sys-tab:focus-visible, .ws-tabs > .ws-tab:focus-visible { outline-offset: -2px; }
 .sys-seg > .sys-btn { flex: none; border: 1px solid transparent; border-radius: var(--r-sm); height: 26px; padding: 0 10px; background: transparent; color: var(--ink-muted); }
-.sys-seg > .sys-btn:hover { background: transparent; color: var(--ink); }
+/* Hovering an option darkens its word only. The general button hover would
+   draw an outline stronger than the chosen option's own edge. */
+.sys-seg > .sys-btn:hover { background: transparent; border-color: transparent; color: var(--ink); }
 .sys-seg > .sys-btn[aria-pressed='true'], .sys-seg > .sys-btn.is-active { background: var(--p-panel); border-color: var(--rule); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
 
 .sys-input {
@@ -555,11 +563,11 @@ select.sys-input {
 
 .sys-skeleton-row {
   height: var(--row-normal);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule-soft);
   display: flex;
   align-items: center;
   gap: var(--d-3);
-  padding: 0 var(--d-3);
+  padding: 0 var(--d-4);
 }
 .sys-skeleton-cell { height: 8px; }
 
@@ -567,7 +575,7 @@ select.sys-input {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: var(--d-3);
+  padding: var(--d-3) var(--d-4);
 }
 .sys-loading__line {
   display: flex;
@@ -1103,7 +1111,7 @@ a.status-key-link:hover { color: var(--ink); }
   :root {
     --p-base: #fff; --p-panel: #fff; --p-raised: #fff; --p-sunken: #f4f4f4; --p-chrome: #fff;
     --ink: #000; --ink-muted: #444; --ink-faint: #666;
-    --rule: #ccc; --rule-strong: #999;
+    --rule: #ccc; --rule-strong: #999; --rule-soft: #ddd;
   }
 }
 
@@ -1880,7 +1888,7 @@ a.tape:hover .tape__sym { color: var(--ink); }
 .band__none { color: var(--ink-faint); }
 
 /* No index quotes this time: the sentence takes the tape's place and rule. */
-.band__absent { padding: var(--d-3); border-bottom: 1px solid var(--rule); }
+.band__absent { padding: var(--d-3) var(--d-4); border-bottom: 1px solid var(--rule-soft); }
 
 /* Narrow: the tape wraps to two rows rather than crushing five columns into
    an unreadable width. */
@@ -3219,6 +3227,8 @@ a.tape:hover .tape__sym { color: var(--ink); }
 /* In a flush panel the block keeps the panel's own inset, so its first word
    lines up with the title above it. */
 .sys-panel-body--flush > .sys-state { padding-inline: var(--d-4); }
+/* Tab labels in a flush panel start where the panel title does. */
+.sys-panel-body--flush > .sys-tabs { padding-inline: var(--d-1); }
 .sys-state__head { display: flex; align-items: center; gap: var(--d-2); flex-wrap: wrap; }
 .sys-state__title { font: 600 var(--t-body) / 1.35 var(--font-sans); color: var(--ink); }
 .sys-state__detail { margin: 6px 0 0; max-width: 68ch; font-size: var(--t-small); line-height: var(--lh-body); color: var(--ink-muted); }
@@ -3341,8 +3351,11 @@ a.tape:hover .tape__sym { color: var(--ink); }
      alignment would leave them at their content's width, past a phone's
      edge whenever a table inside is wider than the screen. */
   .cw-cols, .ws-cols { display: flex; flex-direction: column; align-items: stretch; }
-  .cw-col { display: contents; }
 }
+/* A column with nothing in it (Markets without its macro panel) gives its
+   width back instead of leaving a blank stripe beside the other one. */
+.ws-col:empty { display: none; }
+.ws-cols:has(> .ws-col:empty) { grid-template-columns: minmax(0, 1fr); }
 .cw-grid { display: grid; gap: var(--d-4); align-items: start; min-width: 0; }
 .cw-grid > * { min-width: 0; }
 .cw-note { margin: 10px 0 0; font-size: var(--t-meta); line-height: 1.5; color: var(--ink-faint); }

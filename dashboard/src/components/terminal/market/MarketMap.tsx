@@ -49,9 +49,9 @@ import { fmtSigned } from '@/lib/format'
  * It previously took the full dashboard `Breadth`, which meant every caller had
  * to produce fields the map never touches — and the one caller that could not
  * was reaching for a cast to get past it. A component that declares its real
- * requirements can be handed real data. The index quotes and the note on how
- * breadth is measured are drawn further down the page, in Leadership and
- * Breadth, so the map no longer repeats them.
+ * requirements can be handed real data. The index quotes are drawn further down
+ * the page in Leadership, and the server's note on how breadth is measured in
+ * Breadth, so the map does not repeat them.
  */
 export interface MapBreadth {
   breadth_score: number | null
@@ -314,8 +314,10 @@ function SectorMap({ sectors, horizon, active, onActive }: {
 
 /* ── panel ────────────────────────────────────────────────────────────────── */
 
-export default function MarketMap({ breadth, sectors }: {
+export default function MarketMap({ breadth, sectors, source }: {
   breadth: MapBreadth; sectors: SectorRow[]
+  /** The vendors the sector prices came from, named in the panel's footer. */
+  source?: string
 }) {
   const [active, setActive] = useState<string | null>(null)
   const [horizon, setHorizon] = useState<Horizon>('strength_21d')
@@ -335,6 +337,7 @@ export default function MarketMap({ breadth, sectors }: {
         </>
       ) : undefined}
       flush
+      source={source}
     >
       <div className="mm-body">
         <BreadthRead breadth={breadth} verdict={verdict}

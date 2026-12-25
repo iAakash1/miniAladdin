@@ -106,7 +106,8 @@ function niceTicks(lo: number, hi: number, count = 4): number[] {
 function stepDigits(step: number): number {
   for (let d = 0; d <= 6; d++) {
     const scaled = step * 10 ** d
-    if (Math.abs(Math.round(scaled) - scaled) < 1e-6) return d
+    // A step that rounds to nothing at this many decimals is not written by it.
+    if (Math.round(scaled) !== 0 && Math.abs(Math.round(scaled) - scaled) < 1e-6 * Math.max(1, Math.abs(scaled))) return d
   }
   return 6
 }
@@ -114,12 +115,15 @@ function stepDigits(step: number): number {
 /** An axis label. Given the tick step, every label on the axis carries the same
  *  number of decimals and no more than the step needs, so an axis reads
  *  20, 40, 60 rather than 20.00, 40.00, 60.00. */
-function fmtTick(v: number, step?: number): string {
+export function fmtTick(v: number, step?: number): string {
   const a = Math.abs(v)
   if (a === 0) return '0'
-  if (a >= 1e6) return `${(v / 1e6).toFixed(1)}M`
-  if (a >= 1000) return `${(v / 1000).toFixed(a >= 10000 ? 0 : 1)}k`
-  if (step && step > 0) return v.toFixed(stepDigits(step))
+  // Thousands and millions take their decimals from the step at that scale,
+  // so 99,500 / 100,000 / 100,500 read 99.5k / 100.0k / 100.5k, not 100k three times.
+  if (a >= 1e6) return `${(v / 1e6).toFixed(step && step > 0 ? stepDigits(step / 1e6) : 1)}M`
+  if (a >= 1000) return `${(v / 1000).toFixed(step && step > 0 ? stepDigits(step / 1000) : a >= 10000 ? 0 : 1)}k`
+  // A step too fine for six decimals is written as exponents, not as zeros.
+  if (step && step >= 1e-6) return v.toFixed(stepDigits(step))
   if (a < 0.0001) return v.toExponential(1)
   if (a < 1) return v.toFixed(a < 0.01 ? 4 : 3)
   return v.toFixed(2)
@@ -258,7 +262,9 @@ export function TimeSeries({
     )
   }
 
-  const [lo, hi] = extent([...all, ...bandValues, ...(zeroLine ? [0] : [])])
+  // A filled area is read by its size, so it is measured from zero. Filling
+  // from the lowest point made a 45% day look empty beside a 91% one.
+  const [lo, hi] = extent([...all, ...bandValues, ...(zeroLine || area ? [0] : [])])
   const W = width
   const H = height
   const iw = W - PAD.left - PAD.right

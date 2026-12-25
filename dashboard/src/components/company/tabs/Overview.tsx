@@ -110,23 +110,24 @@ export default function Overview({ symbol, analysis, noRun, isPro, requestUpgrad
   }
   // Two columns that each run down on their own, so neither waits for the
   // other's row to end: the reading column (price, the written case, the
-  // news) and the facts beside it. On a narrow screen they become one column,
-  // interleaved in reading order.
-  const at = (order: number, node: ReactNode) => <div className="cw-slot" style={{ order }}>{node}</div>
+  // news) and the facts beside it. On a narrow screen the reading column comes
+  // first and the facts follow, in the same order as the page source, so the
+  // tab order and a screen reader match what is drawn.
+  const at = (node: ReactNode) => <div className="cw-slot">{node}</div>
   return (
     <div className="cw-cols">
       <div className="cw-col">
-        {at(1, <ChartPanel symbol={symbol} isPro={isPro} requestUpgrade={requestUpgrade} />)}
-        {at(3, analysis ? <Synthesis analysis={analysis} /> : <Pending title="Grounded synthesis" rows={4} />)}
-        {analysis ? at(8, <Activity a={analysis} linked={isPro} />) : null}
+        {at(<ChartPanel symbol={symbol} isPro={isPro} requestUpgrade={requestUpgrade} />)}
+        {at(analysis ? <Synthesis analysis={analysis} /> : <Pending title="Grounded synthesis" rows={4} />)}
+        {analysis ? at(<Activity a={analysis} linked={isPro} />) : null}
       </div>
       <div className="cw-col">
-        {at(2, analysis ? <Drivers a={analysis} /> : <Pending title="Signal decomposition" rows={4} />)}
-        {at(4, analysis ? <EvidenceCondition a={analysis} /> : <Pending title="Evidence condition" rows={4} />)}
-        {at(5, analysis ? <Fundamentals a={analysis} /> : <Pending title="Fundamentals" />)}
-        {at(6, analysis ? <Technical a={analysis} /> : <Pending title="Technical state" />)}
-        {at(7, analysis ? <Macro a={analysis} /> : <Pending title="Macro context" />)}
-        {analysis ? at(9, <Profile profile={analysis.profile} />) : null}
+        {at(analysis ? <Drivers a={analysis} /> : <Pending title="Signal decomposition" rows={4} />)}
+        {at(analysis ? <EvidenceCondition a={analysis} /> : <Pending title="Evidence condition" rows={4} />)}
+        {at(analysis ? <Fundamentals a={analysis} /> : <Pending title="Fundamentals" />)}
+        {at(analysis ? <Technical a={analysis} /> : <Pending title="Technical state" />)}
+        {at(analysis ? <Macro a={analysis} /> : <Pending title="Macro context" />)}
+        {analysis ? at(<Profile profile={analysis.profile} />) : null}
       </div>
     </div>
   )

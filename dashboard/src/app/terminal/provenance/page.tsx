@@ -36,7 +36,9 @@ export default async function ProvenancePage({
             <Prose>
               Where a prediction came from: every dataset, transformation and
               inference between a vendor observation and the number on screen,
-              and which promotion gates the model has not cleared.
+              and which promotion gates the model has not cleared. Each chain is
+              rebuilt from the artifact its model recorded; a model with no
+              stored lineage says so rather than showing part of one.
             </Prose>
           </Panel>
           <Panel title="Stage kinds" flush>

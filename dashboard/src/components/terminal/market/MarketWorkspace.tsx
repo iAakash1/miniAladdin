@@ -179,7 +179,8 @@ export default function MarketWorkspace() {
     return (
       <>
         <StripSkeleton />
-        <Panel title="Sectors" state="waking" flush><TableSkeleton rows={11} columns={6} /></Panel>
+        {/* The shape the loaded page has: the map first, at its height. */}
+        <Panel title="Market map" state="waking" flush><TableSkeleton rows={11} columns={6} /></Panel>
       </>
     )
   }
@@ -215,7 +216,6 @@ export default function MarketWorkspace() {
         breadth_score: b.breadth_score ?? null,
         sectors_above_50d: b.sectors_above_50d,
         sector_count: b.sector_count,
-        explain: b.explain,
         history,
         // The map's tape reads change_1d, and so does the payload. It was
         // mapping from `i.change`, which no row carries, so every index on the
@@ -280,7 +280,13 @@ export default function MarketWorkspace() {
           checked for it rather than cast into the shape the map wants. A map
           with three of eleven sectors missing their line is a map that reports
           a flat sector as a quiet one. */}
-      {mappable ? <MarketMap breadth={mappable.breadth} sectors={mappable.sectors} /> : null}
+      {mappable ? (
+        <MarketMap
+          breadth={mappable.breadth}
+          sectors={mappable.sectors}
+          source={[...new Set(sectors.map((s) => sourceName(s.source)).filter(Boolean))].join(', ') || undefined}
+        />
+      ) : null}
 
       <Grid variant="wide">
         <Panel
@@ -300,9 +306,10 @@ export default function MarketWorkspace() {
             <StateBlock state="unavailable" title="No breadth history recorded" detail="The series behind the current reading was not returned." />
           )}
           <div className="mk-notes">
+            {/* The server's own account of the measure, including why it is a
+                proxy: advance/decline and put/call data have no free source. */}
             <Prose size="tight">
-              Worked out for each day from each sector fund&apos;s own prices, using
-              only the 50 closes before that day.
+              {b.explain ?? 'Worked out for each day from each sector fund’s own prices, using only the 50 closes before that day.'}
             </Prose>
           </div>
         </Panel>

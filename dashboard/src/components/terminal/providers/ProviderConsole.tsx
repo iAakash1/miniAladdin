@@ -97,7 +97,7 @@ export function Summary({ reg }: { reg: Registry }) {
     { label: 'Answered recently', value: s.answeringNow, kind: 'count', title: `At least one answer in the last ${windowLabel(reg.health_window_seconds)}`, sub: `of ${s.registered} registered, ${s.configured} configured` },
     { label: 'Failing', value: s.failing, kind: 'count', title: 'Latest answer was a failure, or the credential was rejected', sub: 'last answer failed' },
     { label: 'Limited', value: s.constrained, kind: 'count', title: 'Answering with limits, or with failures in the window', sub: 'rate limited or degraded' },
-    { label: 'Idle', value: s.staleOrIdle, kind: 'count', title: 'Configured, but nothing observed recently enough to say', sub: 'nothing seen recently' },
+    { label: 'Stale or idle', value: s.staleOrIdle, kind: 'count', title: 'Configured, but nothing observed recently enough to say', sub: 'nothing seen recently' },
     { label: 'Not configured', value: s.notConfigured, kind: 'count', title: 'No credential in this deployment, so never asked', sub: 'never asked' },
   ]
   if (s.disabled) metrics.push({ label: 'Disabled', value: s.disabled, kind: 'count', title: 'Taken out of routing by the operator', sub: 'taken out of routing' })
@@ -502,7 +502,7 @@ export default function ProviderConsole() {
                 onOpen={(p, el) => { opener.current = el; setOpen(p.id) }}
               />
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--d-2)', padding: 'var(--d-3)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--d-2)', padding: 'var(--d-3) var(--d-4)' }}>
                 <p className="sys-empty">No provider matches these filters.</p>
                 <button type="button" className="sys-btn" onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>
               </div>

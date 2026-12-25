@@ -121,7 +121,7 @@ export default function ChainPicker({ label, model }: { label: string; model: st
         </>
       ) : null}
       <ToolbarSpacer />
-      <span className="sys-meta" title="Each chain is rebuilt from the artifact its model recorded; a model with no stored lineage says so rather than showing part of one.">
+      <span className="sys-meta">
         {state.status === 'reading'
           ? 'Reading the registry…'
           : `${models.length} ${models.length === 1 ? 'model is' : 'models are'} registered for this target`}

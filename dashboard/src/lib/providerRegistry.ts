@@ -189,7 +189,8 @@ export type StateFilter =
 export const STATE_FILTERS: Array<{ value: StateFilter; label: string }> = [
   { value: 'all', label: 'Any state' },
   { value: 'failing', label: 'Failing' },
-  { value: 'constrained', label: 'Rate limited or degraded' },
+  // The same word as the strip's count above the list.
+  { value: 'constrained', label: 'Limited' },
   { value: 'healthy', label: 'Healthy' },
   { value: 'no_recent_success', label: 'No success in the window' },
   { value: 'stale_or_idle', label: 'Stale or idle' },

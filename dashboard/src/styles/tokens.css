@@ -212,8 +212,10 @@
   --sticky-inset: 36px;
 
   /* Elevation. A card lifts only in the light theme, where a hairline alone
-     reads as a drawn box; the dark theme separates by surface. */
-  --card-shadow: none;
+     reads as a drawn box; the dark theme separates by surface. Empty rather
+     than none: the panel state edges list it after their own inset line, and
+     none is not allowed inside a list, which dropped the edge altogether. */
+  --card-shadow: 0 0 #0000;
   --shadow-overlay: 0 0 0 1px var(--rule-strong), 0 24px 60px -20px rgb(0 0 0 / 0.55);
   --shadow-drawer: -1px 0 0 var(--rule-strong), -24px 0 64px -28px rgb(0 0 0 / 0.6);
 

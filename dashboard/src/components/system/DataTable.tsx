@@ -13,6 +13,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 
 import { useChartCursor } from './ChartCursor'
 
@@ -91,6 +92,7 @@ export function DataTable<T>({
 }) {
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState(false)
+  const [openedFor, setOpenedFor] = useState<string | undefined>(undefined)
   const cursor = useChartCursor()
   const [sort, setSort] = useState<{ key: string; direction: Direction } | null>(initialSort ?? null)
   const [hidden, setHidden] = useState<Set<string>>(
@@ -131,7 +133,15 @@ export function DataTable<T>({
   }, [filtered, sort, columns])
 
   const selectedIndex = selectedKey === undefined ? -1 : sorted.findIndex((r) => rowKey(r) === selectedKey)
-  const capped = limit > 0 && sorted.length > limit && !query.trim() && selectedIndex < limit
+  const capped = limit > 0 && sorted.length > limit && !query.trim()
+  // A row selected past the cap opens the table, and it stays open. Deriving
+  // the cap from the selection instead collapsed the table under the pointer
+  // as soon as a row near the top was clicked next. It opens once per
+  // selection, so "Show the first" still closes it.
+  if (capped && selectedIndex >= limit && !expanded && openedFor !== selectedKey) {
+    setOpenedFor(selectedKey)
+    setExpanded(true)
+  }
   const shown = capped && !expanded ? sorted.slice(0, limit) : sorted
 
   const toggleSort = (key: string) => {
@@ -279,8 +289,12 @@ export function DataTable<T>({
                       const up = e.key === 'ArrowUp' || e.key === 'k'
                       const rows = e.currentTarget.parentElement?.children
 
+                      // Moving past the last row shown opens the rest, so the
+                      // keyboard reaches every row the pointer can.
+                      const more = capped && !expanded
                       if (down || up) {
                         e.preventDefault()
+                        if (down && more && index === shown.length - 1) flushSync(() => setExpanded(true))
                         const next = rows?.[index + (down ? 1 : -1)] as HTMLElement | undefined
                         next?.focus()
                         return
@@ -292,6 +306,7 @@ export function DataTable<T>({
                       }
                       if (e.key === 'End' || e.key === 'G') {
                         e.preventDefault()
+                        if (more) flushSync(() => setExpanded(true))
                         ;(rows?.[rows.length - 1] as HTMLElement | undefined)?.focus()
                         return
                       }

@@ -122,7 +122,11 @@ export function SignalGrid({ a }: { a: Analysis }) {
           : dash}
       </Item>
 
-      <Item label="Risk" title={note.Risk} sub={a.riskLevel ? `out of 100 · ${a.riskLevel.toLowerCase()} class` : 'out of 100'}>
+      <Item
+        label="Risk"
+        title={note.Risk}
+        sub={[q ? 'out of 100' : null, a.riskLevel ? `${a.riskLevel.toLowerCase()} class` : null].filter(Boolean).join(' · ') || undefined}
+      >
         {/* Two deterministic readings, not one. The score ranks today's risk
             mostly against the security's own history; the class applies fixed
             thresholds to volatility, beta, drawdown and the macro multiplier.
@@ -148,12 +152,15 @@ export function SignalGrid({ a }: { a: Analysis }) {
         title={note['Provider agreement']}
         sub={conflicts
           ? <Badge tone="warn">{`${conflicts} conflict${conflicts === 1 ? '' : 's'} between sources`}</Badge>
-          : 'no conflicts between sources'}
+          // A clean result only where a comparison was made: one source, or
+          // none, has nothing to disagree with.
+          : cp && cp.provider_count > 1 ? 'no conflicts between sources'
+            : cp ? 'nothing to compare it with' : undefined}
       >
         {cp ? (
           cp.provider_count > 1
             ? <><span className="sys-num">{cp.agreeing}/{cp.provider_count}</span><span className="u">price sources agree</span></>
-            : <span>One price source</span>
+            : <><span className="sys-num">1</span><span className="u">price source</span></>
         ) : dash}
       </Item>
     </section>
