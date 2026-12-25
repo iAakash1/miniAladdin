@@ -374,7 +374,6 @@ export default function MarketWorkspace() {
               ) : null}
               {data.macro?.cards?.length ? (
                 <div className="mk-group">
-                  <div className="sys-label">Series</div>
                   <div className="sys-scroll-x">
                     <table className="sys-table">
                       <thead>

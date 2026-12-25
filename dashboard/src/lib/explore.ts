@@ -160,7 +160,9 @@ export function freshness(iso: string | null): string | null {
   if (minutes < 1) return 'just now'
   if (minutes < 60) return `${minutes} min ago`
   const hours = Math.round(minutes / 60)
-  return hours < 24 ? `${hours} h ago` : `${Math.round(hours / 24)} d ago`
+  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+  const days = Math.round(hours / 24)
+  return `${days} ${days === 1 ? 'day' : 'days'} ago`
 }
 
 /** Tone for a model signal. Never the only carrier of meaning — the label
