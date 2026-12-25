@@ -9,13 +9,14 @@ import { entityName } from '@/lib/text'
  */
 const ROOM = { wide: 24, usual: 18 }
 
-/** A drawing wider than it is tall has room for long names at its sides. */
-function shorten(text: string, degrees: number, wide: boolean): string {
-  const room = wide && Math.abs(Math.cos((degrees * Math.PI) / 180)) > 0.7 ? ROOM.wide : ROOM.usual
+/** A drawing wider than it is tall has room for long names at its sides. A
+ *  drawing framed for its names says how many characters it has room for. */
+function shorten(text: string, degrees: number, wide: boolean, fixed?: number): string {
+  const room = fixed ?? (wide && Math.abs(Math.cos((degrees * Math.PI) / 180)) > 0.7 ? ROOM.wide : ROOM.usual)
   return text.length > room ? `${text.slice(0, room - 1).trimEnd()}…` : text
 }
 
-export default function SpokeLabel({ text, degrees, gap = 10, strong = false, quiet = false, wide = false }: {
+export default function SpokeLabel({ text, degrees, gap = 10, strong = false, quiet = false, wide = false, room }: {
   text: string
   /** Direction from the centre: 0 is right, 90 is down. */
   degrees: number
@@ -25,6 +26,8 @@ export default function SpokeLabel({ text, degrees, gap = 10, strong = false, qu
   /** A note on the lines themselves: it clears the lines beneath it. */
   quiet?: boolean
   wide?: boolean
+  /** Characters written before a name is shortened, in every direction. */
+  room?: number
 }) {
   const turned = Math.cos((degrees * Math.PI) / 180) < -1e-6
   return (
@@ -39,7 +42,7 @@ export default function SpokeLabel({ text, degrees, gap = 10, strong = false, qu
       fill={strong ? 'var(--ink)' : quiet ? 'var(--ink-faint)' : 'var(--ink-muted)'}
       {...(quiet ? { stroke: 'var(--p-panel)', strokeWidth: 4, paintOrder: 'stroke' } : null)}
     >
-      {shorten(entityName(text), degrees, wide)}
+      {shorten(entityName(text), degrees, wide, room)}
     </text>
   )
 }

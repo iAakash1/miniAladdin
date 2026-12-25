@@ -249,12 +249,12 @@ export function computeLayout(input: GraphInput): Layout {
   }
 }
 
-/** Viewbox that frames the whole graph, deterministically. */
-export function viewBoxFor(layout: Layout): string {
+/** Viewbox that frames the whole graph, deterministically. `pad` is the room
+ *  left round the outermost nodes for their names. */
+export function viewBoxFor(layout: Layout, pad = 124): string {
   if (layout.nodes.length === 0) return '-400 -300 800 600'
   const xs = layout.nodes.map((n) => n.x)
   const ys = layout.nodes.map((n) => n.y)
-  const pad = 124
   const minX = Math.min(...xs) - pad
   const minY = Math.min(...ys) - pad
   return `${minX} ${minY} ${Math.max(...xs) - minX + pad} ${Math.max(...ys) - minY + pad}`

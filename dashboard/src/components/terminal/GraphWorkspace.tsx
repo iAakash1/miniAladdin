@@ -1,6 +1,6 @@
 'use client'
 
-import { Grid, Panel, StateBlock, Strip } from '@/components/system'
+import { Panel, StateBlock, Strip, Value } from '@/components/system'
 import SpokeLabel from '@/components/system/SpokeLabel'
 import { Segmented, StripSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import CompanyMark from '@/components/ui/CompanyMark'
@@ -90,6 +90,11 @@ function logoHref(node: LayoutNode): string {
   if (!ticker) return ''
   return logoSources(ticker)[0] ?? ''
 }
+
+/** Names up to this many characters are written in full; the drawing is
+ *  framed wide enough for them (about 6.3 units a character at 11.5px). */
+const NAME_ROOM = 26
+const NAME_PAD = Math.round(NAME_ROOM * 6.3 + 24)
 
 /** A node id reduced to something legal in an SVG id attribute. Ids contain
  *  a colon, which is valid in HTML5 but breaks `url(#…)` selector parsing. */
@@ -257,6 +262,17 @@ export default function GraphWorkspace() {
   const selectedEdges = (data?.edges ?? []).filter(
     (e) => e.source_id === selected || e.target_id === selected,
   )
+  // A selection is marked on the drawing only when it singles some edges out.
+  // The one company a graph is built round touches every edge, and painting
+  // all of them in the accent marks nothing.
+  const singlesOut = selectedEdges.length < (data?.edges.length ?? 0)
+  // The relationships list shows its first eight until asked for the rest;
+  // a list scrolling inside its panel hides where it ends.
+  const [allRelationsFor, setAllRelationsFor] = useState<string | null>(null)
+  const allRelations = allRelationsFor !== null && allRelationsFor === selected
+  // Most connected only says something when more than one entity has more
+  // than one link; round a single company every other entity has one.
+  const connected = (data?.analytics.most_connected ?? []).filter((row) => row.degree > 1)
   const nodeById = new Map((data?.nodes ?? []).map((n) => [n.id, n]))
 
   const togglePin = (id: string) => {
@@ -347,9 +363,9 @@ export default function GraphWorkspace() {
         <ToolbarGroup>
           <label htmlFor="ws-before" className="sys-label" style={{ whiteSpace: 'nowrap' }}>Observed before</label>
           <input
-            id="ws-before" type="date" className="sys-input sys-input--block num" defaultValue={before}
+            id="ws-before" type="date" className="sys-input num" defaultValue={before}
             title="Shows only relationships OmniSignal recorded before this date. Not a historical reconstruction — providers do not supply relationship start dates."
-            style={{ maxWidth: 150 }}
+            style={{ width: 150 }}
             onChange={(e) => setParam('before', e.target.value)}
           />
         </ToolbarGroup>
@@ -381,8 +397,16 @@ export default function GraphWorkspace() {
         )}
       </Toolbar>
 
-      <Grid variant="wide">
-        <Panel title="Graph" subtitle={`${symbols} · ${hopWord}`}>
+      {/* The drawing gets two thirds of the width: a radial graph needs room
+          for its names. The inspector reads beside it. */}
+      <div className="gw-grid">
+        <Panel
+          title="Graph"
+          subtitle={`${symbols} · ${hopWord}`}
+          source={readable && Object.keys(data.analytics.provider_coverage ?? {}).length
+            ? Object.entries(data.analytics.provider_coverage).map(([p, n]) => `${sourceName(p)} (${n})`).join(', ')
+            : undefined}
+        >
           {data?.status === 'partial' && (
             <p className="sys-empty" role="status" style={{ marginBottom: 'var(--d-2)' }}>
               {data.unavailable_symbols?.length
@@ -424,14 +448,14 @@ export default function GraphWorkspace() {
             </div>
           ) : (
             <svg
-              viewBox={viewBoxFor(layout)}
+              viewBox={viewBoxFor(layout, NAME_PAD)}
               role="application"
-              className={`gfocus${related ? ' is-focusing' : ''}`}
+              className={`gfocus${related && singlesOut ? ' is-focusing' : ''}`}
               aria-label={`Knowledge graph for ${symbols}`}
               style={{ display: 'block', width: '100%', height: 'auto', maxHeight: 620 }}
             >
               {layout.edges.map((edge, i) => {
-                const active = edge.source === selected || edge.target === selected
+                const active = singlesOut && (edge.source === selected || edge.target === selected)
                 return (
                   <g key={`${edge.source}-${edge.target}-${i}`}>
                   <line
@@ -474,7 +498,7 @@ export default function GraphWorkspace() {
                      tabIndex={0}
                      role="button"
                      aria-pressed={isSelected}
-                     aria-label={`${node.label} — ${node.type}`}
+                     aria-label={`${entityName(node.label)}, ${(TYPE_NAME[node.type] ?? node.type).toLowerCase()}`}
                      onKeyDown={(e) => {
                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(node.id) }
                        if (e.key === 'Escape') setSelected(null)
@@ -486,6 +510,8 @@ export default function GraphWorkspace() {
                        setMenu({ id: node.id, x: event.clientX, y: event.clientY })
                      }}
                      style={{ cursor: 'pointer' }}>
+                    {/* The full name on hover, for the few too long to write out. */}
+                    <title>{entityName(node.label)}</title>
                     {isPinned && <circle r={radius + 4} fill="none" stroke="var(--e-warn)" strokeWidth={1.2} />}
                     <NodeShape type={node.type} r={radius} fill={color(node.type)} selected={isSelected} />
                     {/* Company nodes carry their real logo, clipped to the
@@ -523,7 +549,7 @@ export default function GraphWorkspace() {
                         {entityName(node.label)}
                       </text>
                     ) : isSelected || node.degree > 3 || node.depth <= 1 ? (
-                      <SpokeLabel text={node.label} degrees={node.degrees} gap={radius + 6} strong={isSelected} />
+                      <SpokeLabel text={node.label} degrees={node.degrees} gap={radius + 6} strong={isSelected} room={NAME_ROOM} />
                     ) : null}
                   </g>
                 )
@@ -587,10 +613,9 @@ export default function GraphWorkspace() {
           )}
         </Panel>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d-3)', minWidth: 0 }}>
+        <div>
           <Panel
             title="Selected entity"
-            subtitle={selectedNode ? TYPE_NAME[selectedNode.type] ?? selectedNode.type : undefined}
             actions={selectedNode ? (
               <>
                 <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
@@ -599,7 +624,7 @@ export default function GraphWorkspace() {
                 </button>
                 {selectedNode.route?.startsWith('/company/') && (
                   <Link href={selectedNode.route} className="sys-meta sys-meta--strong">
-                    Open company research →
+                    Open research →
                   </Link>
                 )}
               </>
@@ -611,18 +636,21 @@ export default function GraphWorkspace() {
                     scanned, and it is the one place in this view with room
                     for a mark at a size that resolves — a node circle is
                     four screen pixels across. */}
-                <p style={{ margin: 0, fontSize: 'var(--t-base)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="gw-who">
                   {selectedNode.type === 'company' && selectedNode.id.split(':')[1] && (
                     <CompanyMark
                       ticker={selectedNode.id.split(':')[1]}
                       name={selectedNode.label}
-                      size={26}
+                      size={32}
                     />
                   )}
-                  {entityName(selectedNode.label)}
-                </p>
+                  <div>
+                    <p className="gw-who__name">{entityName(selectedNode.label)}</p>
+                    <p className="gw-who__kind">{TYPE_NAME[selectedNode.type] ?? selectedNode.type}</p>
+                  </div>
+                </div>
                 {selectedNode.description && (
-                  <p style={{ fontSize: 'var(--t-small)', color: 'var(--ink-muted)', margin: '4px 0 0' }}>{selectedNode.description}</p>
+                  <p className="gw-who__about">{selectedNode.description}</p>
                 )}
               </>
             ) : (
@@ -650,54 +678,62 @@ export default function GraphWorkspace() {
           {selectedNode ? (
             <Panel
               title="Relationships"
-              subtitle={selectedEdges.length > 24 ? `First 24 of ${selectedEdges.length}` : `${selectedEdges.length} recorded`}
+              subtitle={`${selectedEdges.length} recorded`}
               flush
             >
               {selectedEdges.length ? (
-                <div className="sys-scroll-x" style={{ maxHeight: 300, overflowY: 'auto' }}>
+                <div className="sys-scroll-x">
                   <table className="sys-table">
                     <thead>
                       <tr>
                         <th scope="col">Entity</th>
-                        <th scope="col">Relationship</th>
-                        <th scope="col">Source</th>
                         <th scope="col" className="num">Confidence</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {selectedEdges.slice(0, 24).map((edge, i) => {
+                      {(allRelations ? selectedEdges : selectedEdges.slice(0, 8)).map((edge, i) => {
                         const otherId = edge.source_id === selected ? edge.target_id : edge.source_id
                         const other = nodeById.get(otherId)
                         if (!other) return null
                         return (
                           <tr key={`${otherId}-${i}`}>
                             <td>
-                              <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
-                                      onClick={() => setSelected(otherId)}>
+                              {/* The role and who asserts it, under the name: four
+                                  columns in this width wrapped every name. */}
+                              <button type="button" className="gw-entity" onClick={() => setSelected(otherId)}>
                                 {entityName(other.label)}
                               </button>
+                              <span className="gw-entity__meta">
+                                {edgeRole(edge.type, other.type)} · {sourceName(edge.provider)}
+                              </span>
                             </td>
-                            <td className="u-note">{edgeRole(edge.type, other.type)}</td>
-                            <td className="u-note">{sourceName(edge.provider)}</td>
-                            <td className="num">{edge.confidence.toFixed(2)}</td>
+                            <td className="num"><Value value={edge.confidence} kind="share" digits={2} /></td>
                           </tr>
                         )
                       })}
                     </tbody>
                   </table>
+                  {selectedEdges.length > 8 ? (
+                    <div className="sys-dt-more">
+                      <button
+                        type="button"
+                        className="sys-btn sys-btn--ghost sys-btn--xs"
+                        aria-expanded={allRelations}
+                        onClick={() => setAllRelationsFor(allRelations ? null : selected)}
+                      >
+                        {allRelations ? 'Show the first 8' : `Show all ${selectedEdges.length}`}
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               ) : (
-                <p className="sys-empty" style={{ padding: 'var(--d-3)' }}>No relationship is recorded for this entity.</p>
+                <p className="sys-empty" style={{ padding: 'var(--d-3) var(--d-4)' }}>No relationship is recorded for this entity.</p>
               )}
             </Panel>
           ) : null}
 
-          {data && data.analytics.most_connected.length > 0 && (
-            <Panel
-              title="Most connected"
-              subtitle={`Relationships by source: ${Object.entries(data.analytics.provider_coverage).map(([p, n]) => `${sourceName(p)} ${n}`).join(' · ')}`}
-              flush
-            >
+          {connected.length > 1 && (
+            <Panel title="Most connected" subtitle="Entities with more than one relationship" flush>
               <table className="sys-table">
                 <thead>
                   <tr>
@@ -706,11 +742,10 @@ export default function GraphWorkspace() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.analytics.most_connected.slice(0, 6).map((row) => (
+                  {connected.slice(0, 6).map((row) => (
                     <tr key={row.id}>
                       <td>
-                        <button type="button" className="sys-btn sys-btn--ghost sys-btn--xs"
-                                onClick={() => setSelected(row.id)}>
+                        <button type="button" className="gw-entity" onClick={() => setSelected(row.id)}>
                           {entityName(row.label)}
                         </button>
                       </td>
@@ -722,7 +757,7 @@ export default function GraphWorkspace() {
             </Panel>
           )}
         </div>
-      </Grid>
+      </div>
 
       {/* Notebook — belongs to the session, references what is selected */}
       {session && (
