@@ -40,5 +40,7 @@ test('no number or date is formatted in the viewer\'s locale', () => {
 
 test('a system health check time is shown in UTC, like every other timestamp', () => {
   const board = readFileSync(join(SRC, 'components', 'terminal', 'system', 'SystemHealthBoard.tsx'), 'utf8')
-  assert.match(board, /formatTimestamp\(health\.checked_at\)\} UTC/)
+  // formatMoment names the zone itself ("Dec 11, 00:52 UTC").
+  assert.match(board, /formatMoment\(health\.checked_at\)/)
+  assert.doesNotMatch(board, /formatMoment\(health\.checked_at\)\} UTC/)
 })
