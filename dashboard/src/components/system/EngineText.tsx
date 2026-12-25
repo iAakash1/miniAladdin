@@ -2,10 +2,10 @@ import { Fragment } from 'react'
 
 import { capitalised } from '@/lib/text'
 
-/** An identifier inside a sentence: a field such as inner_cv_scheme or
- *  fwd_rank_21, a dotted one such as pandas.merge_asof, or a protocol name
- *  such as MODEL-LAB. */
-const IDENT = /(\b[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)*(?:_[a-z0-9]+)+(?:\.[a-z][a-z0-9_]*)*\b|\b[A-Z]+(?:-[A-Z]+)+\b)/
+/** An identifier inside a sentence: a file such as docs/HOLDOUT_CONTRACT.md,
+ *  a field such as inner_cv_scheme or fwd_rank_21, a dotted one such as
+ *  pandas.merge_asof, or a protocol name such as MODEL-LAB. */
+const IDENT = /((?:\b[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_-]+\.[a-z]{1,5}\b|\b[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)*(?:_[a-z0-9]+)+(?:\.[a-z][a-z0-9_]*)*\b|\b[A-Z]+(?:-[A-Z]+)+\b)/
 
 /** States the engine writes in capitals for emphasis. Inside a sentence they
  *  read as shouting, so they are set in lower case like any other word. */

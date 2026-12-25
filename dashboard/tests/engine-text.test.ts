@@ -34,3 +34,10 @@ test('full-precision floats are rounded to four places', () => {
 test('a state shouted in capitals reads as an ordinary word', () => {
   assert.equal(html('this makes it a DEVELOPMENT candidate'), 'This makes it a development candidate')
 })
+
+test('a file path is set as code in one piece', () => {
+  assert.equal(
+    html('no holdout contract at docs/HOLDOUT_CONTRACT.md. Retry'),
+    'No holdout contract at <span class="sys-mono">docs/HOLDOUT_CONTRACT.md</span>. Retry',
+  )
+})

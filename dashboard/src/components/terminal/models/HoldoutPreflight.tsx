@@ -28,6 +28,7 @@
 import { useEffect, useState } from 'react'
 
 import { Panel, Prose, StateBlock, Status } from '@/components/system'
+import EngineText from '@/components/system/EngineText'
 import { quantFetch } from '@/lib/quantApi'
 import { researchLabel } from '@/lib/researchLabels'
 
@@ -114,8 +115,12 @@ export default function HoldoutPreflight() {
       source={state.study_artifact}
       asOf={state.fingerprint ? `fingerprint ${state.fingerprint.slice(0, 12)}` : undefined}
     >
+      {/* Said from the checks themselves, so the blocking gates are named in
+          words rather than as the field names the engine's summary uses. */}
       <Prose>
-        {state.summary}. Holdout window {state.holdout_start} → {state.holdout_end}.
+        {passed.length} of {checks.length} fast gates pass
+        {blocking.length ? <>; blocking: {blocking.map((c) => researchLabel(c.check)).join(', ')}</> : null}.
+        {' '}Holdout window {state.holdout_start} → {state.holdout_end}.
       </Prose>
 
       <div className="sys-scroll-x" style={{ marginTop: 'var(--d-3)' }}>
@@ -133,7 +138,7 @@ export default function HoldoutPreflight() {
                     label={gate.passed ? 'Pass' : gate.blocking ? 'Blocking' : 'Advisory'}
                   />
                 </td>
-                <td><span className="sys-meta sys-note">{gate.detail}</span></td>
+                <td><span className="sys-meta sys-note"><EngineText text={gate.detail} /></span></td>
               </tr>
             ))}
           </tbody>
@@ -149,7 +154,7 @@ export default function HoldoutPreflight() {
               <strong>Not run here: the contamination probe.</strong> {state.contamination_probe.why}
             </Prose>
           ) : null}
-          {state.note ? <Prose size="tight" caution>{state.note}</Prose> : null}
+          {state.note ? <Prose size="tight" caution><EngineText text={state.note} /></Prose> : null}
         </div>
       ) : null}
     </Panel>

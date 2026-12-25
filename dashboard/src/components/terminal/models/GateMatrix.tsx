@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
-import { Panel, Prose, StateBlock, Strip, Value } from '@/components/system'
+import { Panel, Prose, StateBlock, Strip } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { Segmented, StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { readerError } from '@/lib/failure'
@@ -85,8 +85,9 @@ export default function GateMatrix() {
 
   const columns: DataColumn<{ gate: string; unrecorded: number; failed: number; met: number }>[] = [
     { key: 'gate', header: 'Gate', width: '30%', sort: (r) => r.gate, text: (r) => `${researchLabel(r.gate)} ${r.gate}`, render: (r) => <span title={r.gate}>{researchLabel(r.gate)}</span> },
-    { key: 'met', header: 'Met', unit: 'of all entries', numeric: true, sort: (r) => r.met, render: (r) => <span className="sys-num sys-pos">{r.met}</span> },
-    { key: 'failed', header: 'Failed', unit: 'a number missed it', numeric: true, sort: (r) => r.failed, render: (r) => <span className="sys-num sys-neg">{r.failed}</span> },
+    // A zero is not coloured: a red 0 failed says something went wrong.
+    { key: 'met', header: 'Met', unit: 'of all entries', numeric: true, sort: (r) => r.met, render: (r) => <span className={r.met ? 'sys-num sys-pos' : 'sys-num'}>{r.met}</span> },
+    { key: 'failed', header: 'Failed', unit: 'a number missed it', numeric: true, sort: (r) => r.failed, render: (r) => <span className={r.failed ? 'sys-num sys-neg' : 'sys-num'}>{r.failed}</span> },
     { key: 'unrec', header: 'Not recorded', unit: 'never measured', numeric: true, sort: (r) => r.unrecorded, render: (r) => <span className="sys-num sys-null">{r.unrecorded}</span> },
     {
       key: 'bar', header: 'Share met',
@@ -138,25 +139,16 @@ export default function GateMatrix() {
           subtitle={`${universal.length} ${universal.length === 1 ? 'gate' : 'gates'} no model has cleared`}
           state="blocked"
         >
+          {/* Named in a sentence, not tabled: their counts are in the table
+              below, and the same rows twice is the same data twice. */}
           <Prose>
-            No registered model has met {universal.length === 1 ? 'this gate' : 'these gates'}.
-            That is a statement about the research program rather than about any
-            model in it: more search will not move a threshold that nothing has
-            ever cleared.
+            {universal.length === gates.length
+              ? <>No registered model has met any of the {gates.length} gates below.</>
+              : <>No registered model has met {universal.length === 1 ? 'this gate' : 'these gates'}: {universal.map((u) => researchLabel(u.gate)).join(', ')}.</>}
+            {' '}That is a statement about the research program rather than about
+            any model in it: more search will not move a threshold that nothing
+            has ever cleared.
           </Prose>
-          <div className="sys-scroll-x" style={{ marginTop: 'var(--d-2)' }}>
-            <table className="sys-table">
-              <tbody>
-                {universal.map((u) => (
-                  <tr key={u.gate}>
-                    <td title={u.gate}>{researchLabel(u.gate)}</td>
-                    <td className="num sys-neg"><Value value={u.failed} kind="count" /> failed</td>
-                    <td className="num sys-null"><Value value={u.unrecorded} kind="count" /> never measured</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </Panel>
       ) : null}
 
