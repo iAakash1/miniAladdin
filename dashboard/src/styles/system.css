@@ -4049,6 +4049,10 @@ a.cid:hover .cid__sym { color: var(--accent); }
    scrolls past it, so the left column never runs out into empty space. */
 .nw-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: start; gap: var(--d-5); padding: var(--d-3) var(--d-4) var(--d-4); }
 .nw-body--single { grid-template-columns: minmax(0, 1fr); }
+/* With no picture beside it, the list's text sits on the panel inset like the
+   line above it; the rows' own padding moves outside it, keeping the hover wash. */
+.nw-body--single > .nw-list { margin-inline: -8px; }
+.nw-empty { padding: var(--d-3) var(--d-4); }
 .nw-list { display: flex; flex-direction: column; min-width: 0; }
 /* The first row's text starts level with the top of the lead picture. */
 .nw-body > .nw-list { margin-top: -10px; }
@@ -4061,16 +4065,23 @@ a.nw-story--lead:hover { background: none; }
 .nw-story__text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; min-width: 0; }
 .nw-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 500 var(--t-body) / 1.45 var(--font-sans); color: var(--ink); }
 .nw-title--lead { -webkit-line-clamp: 4; font: 600 var(--t-title) / 1.35 var(--font-sans); letter-spacing: var(--tracking-display); }
+.nw-story--lead .nw-story__text { transition: opacity var(--t-fast) var(--ease); }
+.nw-story__text[data-pending] { visibility: hidden; opacity: 0; }
 .nw-listings { padding: var(--d-3) var(--d-4); border-top: 1px solid var(--rule); }
 .nw-listings > summary { width: fit-content; }
-.nw-listings > .wl-note { margin: var(--d-2) 0 var(--d-1); }
+.nw-listings > .wl-note { margin: var(--d-2) 0 var(--d-1); padding: 0; border-top: 0; }
+.nw-listings > .nw-list { margin-inline: -8px; }
 .nw-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--t-meta); color: var(--ink-faint); }
 .nw-meta__src { color: var(--ink-muted); }
 .nw-corrob { color: var(--accent); }
 .nw-vendor { color: var(--ink-muted); }
 .nw-tone[data-tone='pos'] { color: var(--e-pos); }
 .nw-tone[data-tone='neg'] { color: var(--e-neg); }
-@media (max-width: 980px) { .nw-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 980px) {
+  .nw-body { grid-template-columns: minmax(0, 1fr); }
+  /* One column: the lead scrolls with the list instead of sitting over it. */
+  .nw-story--lead { position: static; }
+}
 
 /* ── official record (Federal Register, FDA, ClinicalTrials.gov) ─────── */
 .or-body { display: flex; flex-direction: column; gap: 18px; }

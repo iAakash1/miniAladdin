@@ -434,7 +434,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
               <p className="rp-src">
                 {stories.length} {stories.length === 1 ? 'story' : 'stories'} from {spokenList(a.newsStream.providers.map((p) => sourceName(p)))}
                 {a.newsStream.corroborated ? `, ${a.newsStream.corroborated} carried by more than one` : ''}.
-                {listings.length ? ` The vendors also returned ${listings.length} package ${listings.length === 1 ? 'listing' : 'listings'} matching the ticker, not shown here.` : ''}
+                {listings.length ? ` The vendors also returned ${listings.length} package-registry ${listings.length === 1 ? 'listing' : 'listings'}, not shown here.` : ''}
               </p>
             ) : null}
           </Section>

@@ -15,16 +15,22 @@ test('a publisher name sent in capitals reads in title case, initials kept', () 
   assert.equal(publisherCase('EUROPE SAYS'), 'Europe Says')
   assert.equal(publisherCase('CNBC MARKETS'), 'CNBC Markets')
   assert.equal(publisherCase('CNBC'), 'CNBC')
-  assert.equal(publisherCase('BBC NEWS'), 'BBC NEWS')
+  assert.equal(publisherCase('BBC NEWS'), 'BBC News')
+  assert.equal(publisherCase('BBC'), 'BBC')
+  assert.equal(publisherCase('USA TODAY'), 'USA Today')
+  assert.equal(publisherCase('THE WALL STREET JOURNAL'), 'The Wall Street Journal')
+  assert.equal(publisherCase('BANK OF AMERICA'), 'Bank of America')
+  assert.equal(publisherCase('NEW YORK POST'), 'New York Post')
+  assert.equal(publisherCase('NASA WATCH'), 'NASA Watch')
   assert.equal(publisherCase('SiliconANGLE News'), 'SiliconANGLE News')
   assert.equal(sourceLabel('🔴 BREAKING | EUROPE SAYS'), 'Europe Says')
 })
 
-test('package listings are set apart only when real stories remain', () => {
+test('package listings are always set apart, even when nothing else came back', () => {
   const pypi = { source: 'Pypi.org', url: 'https://pypi.org/project/x/' }
   const story = { source: 'Reuters', url: 'https://www.reuters.com/a' }
   assert.deepEqual(companyNews([story, pypi]), { stories: [story], listings: [pypi] })
-  assert.deepEqual(companyNews([pypi]), { stories: [pypi], listings: [] })
+  assert.deepEqual(companyNews([pypi]), { stories: [], listings: [pypi] })
   assert.equal(spokenList(['GNews', 'Marketaux', 'NewsAPI']), 'GNews, Marketaux and NewsAPI')
   assert.equal(spokenList(['GNews', 'Marketaux']), 'GNews and Marketaux')
 })

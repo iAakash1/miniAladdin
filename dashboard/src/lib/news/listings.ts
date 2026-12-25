@@ -2,9 +2,9 @@ import { sourceDomain } from '../identity'
 import type { Headline } from '../types'
 
 /**
- * Package registries list a release whenever a package's name contains the
- * ticker, and the news vendors pass those listings on as stories. They are
- * not news about the company, so every view sets them apart from it.
+ * The news vendors sometimes return package-registry listings (a new release
+ * on PyPI, say) as stories about a ticker. They are not news about the
+ * company, so every view sets them apart from it.
  */
 const REGISTRIES = ['pypi.org', 'npmjs.com', 'crates.io', 'rubygems.org', 'nuget.org', 'packagist.org', 'pkg.go.dev']
 
@@ -15,12 +15,14 @@ export function isPackageListing(h: Pick<Headline, 'source' | 'url'>): boolean {
 
 /**
  * The stories that are news about the company, and the listings set apart
- * from them. A list of nothing but listings is kept whole, so a company is
- * never shown as having no news when the vendors did return something.
+ * from them. When nothing but listings came back there are no stories; the
+ * views say so and still show what the vendors returned.
  */
 export function companyNews<T extends Pick<Headline, 'source' | 'url'>>(headlines: T[]): { stories: T[]; listings: T[] } {
-  const stories = headlines.filter((h) => !isPackageListing(h))
-  return stories.length ? { stories, listings: headlines.filter(isPackageListing) } : { stories: headlines, listings: [] }
+  return {
+    stories: headlines.filter((h) => !isPackageListing(h)),
+    listings: headlines.filter(isPackageListing),
+  }
 }
 
 /** "a", "a and b", "a, b and c". */

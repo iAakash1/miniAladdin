@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { EmptyLine, Panel, StateBlock } from '@/components/system'
 import EntityMark from '@/components/visual/EntityMark'
@@ -48,13 +48,23 @@ function Meta({ h }: { h: Headline }) {
   )
 }
 
-function Story({ h, lead, linked, onImageFailed }: { h: Headline; lead?: boolean; linked: boolean; onImageFailed?: () => void }) {
+function Story({ h, lead, linked, pending, noImage, onImageReady, onImageFailed }: {
+  h: Headline
+  lead?: boolean
+  linked: boolean
+  /** The lead's headline waits for its picture, so a picture that fails never shows the wrong story first. */
+  pending?: boolean
+  /** The picture already failed once on this page; it is not tried again. */
+  noImage?: boolean
+  onImageReady?: () => void
+  onImageFailed?: () => void
+}) {
   // The lead is chosen for its picture; every other story is text first, with
   // the publisher's picture beside it only when there is one to show.
   const body = lead ? (
     <>
-      <Thumb src={h.imageUrl} source={h.source} url={h.url} width="100%" ratio="16 / 9" onFailed={onImageFailed} />
-      <span className="nw-story__text">
+      <Thumb src={h.imageUrl} source={h.source} url={h.url} width="100%" ratio="16 / 9" onReady={onImageReady} onFailed={onImageFailed} />
+      <span className="nw-story__text" data-pending={pending ? '' : undefined}>
         <span className="nw-title nw-title--lead">{h.title}</span>
         <Meta h={h} />
       </span>
@@ -65,7 +75,7 @@ function Story({ h, lead, linked, onImageFailed }: { h: Headline; lead?: boolean
         <span className="nw-title">{h.title}</span>
         <Meta h={h} />
       </span>
-      <Thumb src={h.imageUrl} source={h.source} url={h.url} width={96} ratio="16 / 10" missing="none" />
+      <Thumb src={noImage ? null : h.imageUrl} source={h.source} url={h.url} width={96} ratio="16 / 10" missing="none" />
     </>
   )
   const cls = lead ? 'nw-story nw-story--lead' : 'nw-story'
@@ -92,6 +102,18 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
   // Publisher pictures fail often (hotlink rules, expired links). A lead whose
   // picture cannot be shown gives its place to the next story that has one.
   const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
+  // Pictures that showed, or waited long enough that the headline should not wait longer.
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set())
+  const { stories, listings } = companyNews(headlines)
+  const lead = stories.find((h) => /^https:\/\//i.test(h.imageUrl) && !broken.has(h.imageUrl)) ?? null
+  const leadSrc = lead?.imageUrl ?? null
+  const reveal = (src: string) => setRevealed((prev) => (prev.has(src) ? prev : new Set(prev).add(src)))
+  useEffect(() => {
+    if (!leadSrc) return
+    // A slow picture keeps loading in its tile; the headline is not held for it.
+    const t = window.setTimeout(() => setRevealed((prev) => (prev.has(leadSrc) ? prev : new Set(prev).add(leadSrc))), 1200)
+    return () => window.clearTimeout(t)
+  }, [leadSrc])
   if (!headlines.length) {
     // Three different facts that used to share one sentence. "No stories"
     // while the news vendors were down told the reader the company was quiet.
@@ -118,8 +140,6 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
     }
     return <EmptyLine label="Company news">{copy.title}. {copy.detail}</EmptyLine>
   }
-  const { stories, listings } = companyNews(headlines)
-  const lead = stories.find((h) => /^https:\/\//i.test(h.imageUrl) && !broken.has(h.imageUrl)) ?? null
   const rest = lead ? stories.filter((h) => h !== lead) : stories
   const leadFailed = () => {
     if (!lead) return
@@ -136,7 +156,7 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
       title="Company news"
       subtitle={(
         <>
-          {`${stories.length} ${stories.length === 1 ? 'story' : 'stories'}`}
+          {stories.length ? `${stories.length} ${stories.length === 1 ? 'story' : 'stories'}` : 'No stories'}
           {stream?.providers.length ? ` from ${spokenList(stream.providers.map((p) => sourceName(p)))}` : ''}
           {stream?.corroborated ? ` · ${stream.corroborated} carried by more than one` : ''}
           {stream?.sentiment?.scored ? ` · tone scored on ${stream.sentiment.scored} by ${toneBy}` : ''}
@@ -147,30 +167,44 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
       ) : undefined}
       flush
     >
-      {categories.length ? (
+      {stories.length && categories.length ? (
         <p className="nw-cats sys-meta">
+          {/* The topics are counted by the engine over everything returned,
+              listings included, so the line says so when that differs. */}
+          {listings.length ? `Across all ${headlines.length} items returned: ` : null}
           {categories.map(([label, n], i) => (
             <span key={label}>{i ? ' · ' : ''}{label.toLowerCase()} <b className="sys-num">{n}</b></span>
           ))}
         </p>
       ) : null}
-      <div className={lead ? 'nw-body' : 'nw-body nw-body--single'}>
-        {lead ? <Story key={lead.imageUrl} h={lead} lead linked={isPro} onImageFailed={leadFailed} /> : null}
-        <div className="nw-list">
-          {rest.map((h, i) => <Story key={`${h.url || h.title}-${i}`} h={h} linked={isPro} />)}
+      {stories.length ? (
+        <div className={lead ? 'nw-body' : 'nw-body nw-body--single'}>
+          {lead ? (
+            <Story
+              key={lead.imageUrl} h={lead} lead linked={isPro}
+              pending={!revealed.has(lead.imageUrl)}
+              onImageReady={() => reveal(lead.imageUrl)}
+              onImageFailed={leadFailed}
+            />
+          ) : null}
+          <div className="nw-list">
+            {rest.map((h) => <Story key={h.url || h.title} h={h} linked={isPro} noImage={broken.has(h.imageUrl)} />)}
+          </div>
         </div>
-      </div>
+      ) : (
+        <p className="sys-empty nw-empty">No company stories came back this run, only the package-registry listings below.</p>
+      )}
       {listings.length ? (
         <details className="disclosure nw-listings">
           <summary className="sys-meta">
-            {listings.length} package {listings.length === 1 ? 'release' : 'releases'} whose name contains the ticker
+            {listings.length} package-registry {listings.length === 1 ? 'listing' : 'listings'}
           </summary>
           <p className="wl-note">
-            The news vendors returned {listings.length === 1 ? 'this listing' : 'these listings'} as stories. {listings.length === 1 ? 'It is' : 'They are'} not
+            The news vendors returned {listings.length === 1 ? 'this as a story' : 'these as stories'} about the ticker. {listings.length === 1 ? 'It is' : 'They are'} not
             news about the company.
           </p>
           <div className="nw-list">
-            {listings.map((h, i) => <Story key={`${h.url || h.title}-${i}`} h={h} linked={isPro} />)}
+            {listings.map((h) => <Story key={h.url || h.title} h={h} linked={isPro} />)}
           </div>
         </details>
       ) : null}

@@ -179,17 +179,37 @@ export function sourceLabel(name?: string | null, url?: string | null): string {
   return sourceDomain(null, url) || 'Unattributed'
 }
 
+/** Short words that are words, not initials, in a masthead sent in capitals. */
+const MINOR_WORDS = new Set(['A', 'AN', 'AND', 'AT', 'BY', 'FOR', 'IN', 'OF', 'ON', 'THE', 'TO'])
+const SHORT_WORDS = new Set(['NEW', 'DAY', 'TOP', 'BIG', 'OUR', 'ONE', 'NOW', 'LE', 'LA', 'DE', 'EL'])
+/** Initials of four letters or more that carry a vowel. */
+const LONG_INITIALS = new Set(['NYSE', 'NASA', 'IEEE', 'ESPN', 'AARP', 'OPEC', 'NATO', 'NASDAQ'])
+
+function isInitials(word: string): boolean {
+  return (word.length <= 3 && !MINOR_WORDS.has(word) && !SHORT_WORDS.has(word))
+    || LONG_INITIALS.has(word) || !/[AEIOUY]/.test(word)
+}
+
 /**
- * A publisher name a feed sent in capitals ("EUROPE SAYS") in ordinary title
- * case. Initials stay as sent: a word of two letters, or one with no vowel
- * ("CNBC", "BBC"), is a set of initials, and a name made only of short words
- * is left alone.
+ * A publisher name a feed sent in capitals ("EUROPE SAYS", "USA TODAY") in
+ * ordinary title case ("Europe Says", "USA Today"). Initials stay as sent:
+ * a word of three letters or fewer that is not a common word, a word with no
+ * vowel, or a known longer set ("NASA"). A name made only of initials
+ * ("CNBC", "BBC") is left alone.
  */
 export function publisherCase(name: string): string {
-  if (/[a-z]/.test(name) || !/[A-Z]{5,}/.test(name)) return name
-  return name
-    .split(/(\s+)/)
-    .map((w) => (w.length <= 2 || !/[AEIOUY]/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()))
+  if (/[a-z]/.test(name) || !/[A-Z]/.test(name)) return name
+  const words = name.split(/(\s+)/)
+  if (words.every((w) => !/[A-Z]/.test(w) || isInitials(w))) return name
+  let first = true
+  return words
+    .map((w) => {
+      if (!/[A-Z]/.test(w)) return w
+      const lead = first
+      first = false
+      if (!lead && MINOR_WORDS.has(w)) return w.toLowerCase()
+      return isInitials(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()
+    })
     .join('')
 }
 

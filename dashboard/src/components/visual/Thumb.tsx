@@ -12,7 +12,7 @@ import { settledImage } from '@/lib/settledImage'
  * fails — the tile shows the publisher's mark instead. Decorative: the
  * headline beside it carries the meaning.
  */
-export default function Thumb({ src, source, url, width = 112, ratio = '16 / 10', missing = 'mark', onFailed }: {
+export default function Thumb({ src, source, url, width = 112, ratio = '16 / 10', missing = 'mark', onReady, onFailed }: {
   src?: string | null
   source?: string | null
   url?: string | null
@@ -20,6 +20,8 @@ export default function Thumb({ src, source, url, width = 112, ratio = '16 / 10'
   ratio?: string
   /** What a tile without a usable image shows: the publisher's mark, or nothing at all. */
   missing?: 'mark' | 'none'
+  /** Told when the image is showing. */
+  onReady?: () => void
   /** Told when the image cannot be shown, so a caller can give its place to another. */
   onFailed?: () => void
 }) {
@@ -27,6 +29,7 @@ export default function Thumb({ src, source, url, width = 112, ratio = '16 / 10'
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>(usable ? 'loading' : 'failed')
   const img = useRef<HTMLImageElement>(null)
   useEffect(() => settledImage(img.current, () => setState('ready'), () => setState('failed')), [src])
+  useEffect(() => { if (state === 'ready') onReady?.() }, [state, onReady])
   useEffect(() => { if (state === 'failed') onFailed?.() }, [state, onFailed])
   const domain = sourceDomain(source, url)
   const label = sourceLabel(source, url)
