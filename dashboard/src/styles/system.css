@@ -478,10 +478,10 @@ select.sys-input {
   column-gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
-  /* The baseline is drawn under every row of tabs (each 36px tall), across the
+  /* The baseline is drawn under every row of tabs (each 40px tall), across the
      whole width, rather than once under the block: when the tabs wrap, each
      row keeps its line and the selected tab's mark sits on its own row's. */
-  background: repeating-linear-gradient(to bottom, transparent 0 35px, var(--rule) 35px 36px);
+  background: repeating-linear-gradient(to bottom, transparent 0 39px, var(--rule) 39px 40px);
 }
 .sys-tabs::-webkit-scrollbar { display: none; }
 .sys-tabs > .sys-tab { margin-bottom: 0; }
@@ -3252,9 +3252,9 @@ a.tape:hover .tape__sym { color: var(--ink); }
   align-items: center;
   gap: 16px 8px;
   box-sizing: border-box;
-  height: 35px;
+  height: 39px;
   min-width: 0;
-  padding-top: 8px;
+  padding-top: 10px;
   max-width: 0;
   overflow: hidden;
   opacity: 0;
