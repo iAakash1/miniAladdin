@@ -204,7 +204,7 @@ export default function FactorWorkbench({ linked }: { linked?: string }) {
           { label: 'Dates', value: lab.window?.observation_dates ?? null, digits: 0 , kind: 'count'},
           { label: 'Horizon', value: lab.window?.horizon_days ?? null, digits: 0, unit: 'd' , kind: 'sessions'},
           { label: 'Step', value: lab.window?.step_days ?? null, digits: 0, unit: 'd' , kind: 'sessions'},
-          { label: 'Build', value: lab.build_seconds ?? null, digits: 1, unit: 's' , kind: 'seconds'},
+          { label: 'Build', value: lab.build_seconds ?? null, kind: 'seconds' },
         ]}
       />
 

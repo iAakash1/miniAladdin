@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 
 import Workbench from '@/components/system/Workbench'
 import ExperimentRegistry from '@/components/terminal/experiments/ExperimentRegistry'
-import ResearchHistory from '@/components/terminal/experiments/ResearchHistory'
 import SearchLab from '@/components/terminal/experiments/SearchLab'
 import ExperimentRelations from '@/components/terminal/experiments/ExperimentRelations'
 import { Panel, Prose } from '@/components/system'
@@ -35,7 +34,6 @@ export default async function ExperimentsPage({ searchParams }: { searchParams: 
         </>
       }
     >
-      <ResearchHistory />
       <ExperimentRegistry key={params.id} linked={params.id} />
       {/* The search that produced the candidates above: 873 configurations of
           worker time, and what spending them cost the study in significance.

@@ -192,6 +192,15 @@ export function format(
     return { text: withSign(text, value, signed), unit, tone, absent: false }
   }
 
+  if (kind === 'seconds' && overrides?.unit === undefined) {
+    /* A long run in seconds is a figure nobody reads: 35,516 s is ten hours,
+       and the eye has to divide to find that out. Past a minute the unit
+       grows with the value, as a market capitalisation's does. */
+    const size = Math.abs(value)
+    const [scale, grown] = size >= 3600 ? [3600, 'h'] : size >= 60 ? [60, 'min'] : [1, 's']
+    return { text: withSign((value / scale).toFixed(digits), value, signed), unit: grown, tone, absent: false }
+  }
+
   const magnitude = Math.abs(value)
   if (spec.exponentialBelow !== undefined && magnitude > 0 && magnitude < spec.exponentialBelow) {
     const text = value.toExponential(Math.max(1, digits - 1))

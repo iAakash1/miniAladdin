@@ -170,13 +170,14 @@ export function DataTable<T>({
             j k move · ⏎ open{actions?.some((a) => a.key) ? ` · ${actions.filter((a) => a.key).map((a) => `${a.key} ${a.label.toLowerCase()}`).join(' · ')}` : ''}
           </span>
         ) : null}
-        {sort ? (
-          <button className="sys-btn" onClick={() => setSort(null)}>Clear sort</button>
+        {/* Only a sort the reader chose can be cleared, back to the table's own order. */}
+        {sort && (sort.key !== initialSort?.key || sort.direction !== initialSort?.direction) ? (
+          <button className="sys-btn" onClick={() => setSort(initialSort ?? null)}>Clear sort</button>
         ) : null}
         {query ? (
           <button className="sys-btn" onClick={() => setQuery('')}>Clear filter</button>
         ) : null}
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 'var(--d-2)', alignItems: 'center', position: 'relative' }}>
+        <div className="sys-dt-bar__end">
           {toolbar}
           {columns.some((c) => c.optional) || columns.length > 4 ? (
             <button className="sys-btn" aria-expanded={columnsOpen} onClick={() => setColumnsOpen((v) => !v)}>

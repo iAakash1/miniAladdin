@@ -1297,6 +1297,10 @@ a.status-key-link:hover { color: var(--ink); }
 /* A table's own filter and sort controls: the first line of the table, on the card. */
 .sys-dt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-2); padding: var(--d-1) var(--d-4) var(--d-3); border-bottom: 1px solid var(--rule-soft); }
 .sys-panel-body--flush > div:first-child > .sys-dt-bar { padding-top: 0; }
+/* The controls at the row's end. With a key hint before them, the hint takes
+   the free space and they follow it, rather than splitting the gap. */
+.sys-dt-bar__end { position: relative; display: flex; align-items: center; gap: var(--d-2); margin-left: auto; }
+.sys-kbd-hint ~ .sys-dt-bar__end { margin-left: 0; }
 /* A phone: the filter takes its own line, the row count and the buttons share
    the next, and the keyboard hint goes, since there is no keyboard. */
 @media (max-width: 640px) {

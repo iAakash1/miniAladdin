@@ -27,6 +27,8 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { readerError } from '@/lib/failure'
+import { formatMoment } from '@/lib/quantity'
+import { modelName } from '@/lib/text'
 import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
 import { plainWords } from '@/components/system/state-meaning'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
@@ -137,7 +139,7 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
       key: 'config', header: 'Configuration', sort: (r) => r.config_id,
       render: (r) => <span className="sys-mono">{r.config_id}</span>,
     },
-    { key: 'family', header: 'Family', sort: (r) => r.family, render: (r) => <span className="sys-meta">{r.family}</span> },
+    { key: 'family', header: 'Family', sort: (r) => r.family, text: (r) => modelName(r.family), render: (r) => <span title={r.family}>{modelName(r.family)}</span> },
     { key: 'stage', header: 'Stage', optional: true, sort: (r) => r.stage, render: (r) => <span className="sys-meta">{r.stage}</span> },
     {
       key: 'diagnosis', header: 'Diagnosis', sort: (r) => r.diagnosis,
@@ -145,15 +147,17 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
       // is frequently the least trustworthy row in it.
       render: (r) => <Status state={DIAGNOSIS_STATE[r.diagnosis] ?? 'unavailable'} label={r.diagnosis} />,
     },
-    { key: 'ic', header: 'IC', numeric: true, sort: (r) => r.mean_ic, render: (r) => <Value value={r.mean_ic} kind="ic" /> },
+    // Rank correlations, so the unit is the column's, not every cell's.
+    { key: 'ic', header: 'Rank IC', numeric: true, sort: (r) => r.mean_ic, render: (r) => <Value value={r.mean_ic} kind="ic" unit="" tone={false} /> },
     { key: 't', header: 't-stat', numeric: true, sort: (r) => r.ic_t_stat, render: (r) => <Value value={r.ic_t_stat} kind="tstat" /> },
     {
       key: 'gap', header: 'Train gap', numeric: true, sort: (r) => r.train_ic_gap,
-      render: (r) => <Value value={r.train_ic_gap} kind="ic" />,
+      // A wider gap is worse, so it is never painted the colour of a gain.
+      render: (r) => <Value value={r.train_ic_gap} kind="ic" unit="" tone={false} />,
     },
     {
       key: 'pos', header: 'Folds positive', numeric: true, optional: true, sort: (r) => r.fold_ic_positive_rate,
-      render: (r) => <Value value={r.fold_ic_positive_rate} kind="share" />,
+      render: (r) => <Value value={r.fold_ic_positive_rate === null ? null : r.fold_ic_positive_rate * 100} kind="percent" digits={0} />,
     },
     {
       key: 'folds', header: 'Folds', numeric: true, optional: true, sort: (r) => r.folds,
@@ -195,7 +199,7 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
         state={running ? 'experimental' : 'recorded'}
         badge={running ? 'Partial, search running' : 'Complete'}
         badgeTone={running ? 'warn' : 'muted'}
-        asOf={data.generated_at ?? undefined}
+        asOf={data.generated_at ? formatMoment(data.generated_at) : undefined}
       >
         <Strip metrics={[
           { label: 'Evaluated', value: data.configurations_evaluated ?? null, kind: 'count' },
@@ -243,9 +247,10 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
             { label: 'Prior trials', value: mt.prior_trials, kind: 'count' },
             { label: 'This search', value: mt.new_trials, kind: 'count' },
             { label: 'Cumulative', value: mt.cumulative_trials, kind: 'count' },
-            { label: 'Observed max |t|', value: mt.observed_max_abs_t, kind: 'tstat' },
-            { label: 'Expected under null', value: mt.expected_max_abs_t_under_null, kind: 'tstat' },
-            { label: 'Bonferroni 5%', value: mt.bonferroni_threshold_5pct ?? null, kind: 'tstat' },
+            // Sizes of |t|, so no sign: a plus would claim a direction.
+            { label: 'Observed max |t|', value: mt.observed_max_abs_t, kind: 'tstat', signed: false },
+            { label: 'Expected under null', value: mt.expected_max_abs_t_under_null, kind: 'tstat', signed: false },
+            { label: 'Bonferroni 5%', value: mt.bonferroni_threshold_5pct ?? null, kind: 'tstat', signed: false },
           ]} />
           {mt.interpretation ? <Prose>{mt.interpretation}</Prose> : null}
           {mt.caveat ? <Prose caution>{mt.caveat}</Prose> : null}
@@ -292,7 +297,7 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
               <thead>
                 <tr>
                   <th scope="col">Family</th><th scope="col" className="num">Evaluated</th><th scope="col" className="num">Overfit</th>
-                  <th scope="col" className="num">Best IC</th><th scope="col" className="num">Best t</th>
+                  <th scope="col" className="num">Best rank IC</th><th scope="col" className="num">Best t</th>
                   <th scope="col" className="num">Best gap</th><th scope="col" className="num">Worst gap</th>
                   <th scope="col" className="num">Worker time</th>
                 </tr>
@@ -300,16 +305,18 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
               <tbody>
                 {data.families.map((fam) => (
                   <tr key={fam.family}>
-                    <td className="sys-mono">{fam.family}</td>
+                    <td title={fam.family}>{modelName(fam.family)}</td>
                     <td className="num"><Value value={fam.evaluated} kind="count" /></td>
                     <td className="num">
                       <Value value={fam.overfit} kind="count" />
-                      <span className="sys-meta"> / <Value value={fam.overfit / Math.max(1, fam.evaluated)} kind="share" /></span>
+                      <span className="sys-meta"> · <Value value={(fam.overfit / Math.max(1, fam.evaluated)) * 100} kind="percent" digits={0} /></span>
                     </td>
-                    <td className="num"><Value value={fam.best_ic} kind="ic" /></td>
+                    {/* The best of a family is a selection, not a finding: shown
+                        plain, as the diagnosis above says to read it. */}
+                    <td className="num"><Value value={fam.best_ic} kind="ic" unit="" tone={false} /></td>
                     <td className="num"><Value value={fam.best_t} kind="tstat" /></td>
-                    <td className="num"><Value value={fam.best_gap} kind="ic" /></td>
-                    <td className="num"><Value value={fam.worst_gap} kind="ic" /></td>
+                    <td className="num"><Value value={fam.best_gap} kind="ic" unit="" tone={false} /></td>
+                    <td className="num"><Value value={fam.worst_gap} kind="ic" unit="" tone={false} /></td>
                     <td className="num"><Value value={fam.seconds} kind="seconds" /></td>
                   </tr>
                 ))}
@@ -318,7 +325,7 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
           </div>
           {data.families_advanced?.length ? (
             <Prose size="tight">
-              Advanced to the next stage: {data.families_advanced.join(', ')}.
+              Advanced to the next stage: {data.families_advanced.map(modelName).join(', ')}.
             </Prose>
           ) : null}
         </Panel>
