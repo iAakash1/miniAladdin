@@ -639,7 +639,9 @@ export function TimeSeries({
 
 /* ── drawdown ──────────────────────────────────────────────────────────── */
 
-export function DrawdownChart({ points, height = 150, title = 'Drawdown' }: { points: Point[]; height?: number; title?: string }) {
+export function DrawdownChart({
+  points, height = 150, title = 'Drawdown', unit = 'return, from peak', method = 'peak_to_trough on the wealth path',
+}: { points: Point[]; height?: number; title?: string; unit?: string; method?: string }) {
   const [measure, width] = useChartWidth()
   const finite = points.map((p) => p.y).filter((v): v is number => v !== null && Number.isFinite(v))
   if (finite.length < 2) return <ChartFrame title={title} height={height} empty>{null}</ChartFrame>
@@ -661,7 +663,7 @@ export function DrawdownChart({ points, height = 150, title = 'Drawdown' }: { po
   const trough = finite.reduce((a, b) => Math.min(a, b), 0)
 
   return (
-    <ChartFrame title={title} unit="return, from peak" method="peak_to_trough on the wealth path">
+    <ChartFrame title={title} unit={unit} method={method}>
       <svg ref={measure} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label="drawdown" style={{ display: 'block' }}>
         <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top} y2={PAD.top} stroke="var(--rule-strong)" />
         <path d={area} fill="var(--e-neg)" opacity={0.16} stroke="var(--e-neg)" strokeWidth={1} vectorEffect="non-scaling-stroke" />

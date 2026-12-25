@@ -182,7 +182,7 @@ export default function Calibration({ symbol }: { symbol: string }) {
                 ))}
               </tbody>
             </table>
-            <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+            <p className="sys-caption">
               A model can rank well and be badly calibrated. Where it is, every
               threshold decision taken on its output is wrong even though the IC
               looks fine — which is why this sits beside the IC rather than under it.
@@ -219,7 +219,7 @@ export default function Calibration({ symbol }: { symbol: string }) {
                 </tbody>
               </table>
             </div>
-            <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+            <p className="sys-caption">
               A hit rate averages this away. A model right about one direction and
               wrong about the other scores the same as one that is mediocre at
               both, and only the split separates them. A flat verdict makes no

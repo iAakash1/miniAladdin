@@ -17,10 +17,14 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
 import { BarRows, DrawdownChart, Histogram, TimeSeries } from '@/components/system/charts'
-import { Grid, Panel, Prose, Section, StateBlock, Strip, Value } from '@/components/system'
-import { ChartSkeleton, ObjectHeader, StripSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { Grid, Panel, Prose, Section, StateBlock, Value } from '@/components/system'
+import { ChartSkeleton, ObjectHeader, StripSkeleton } from '@/components/system/composition'
+import EngineText from '@/components/system/EngineText'
 import { AvailabilityPanel, isAvailable } from '@/components/system/Availability'
 import { readResource } from '@/lib/resource'
+import { curveView, type SeriesAnswer } from '@/lib/research/series'
+import { researchLabel } from '@/lib/researchLabels'
+import { modelName, targetName } from '@/lib/text'
 
 interface Period {
   date: string
@@ -60,8 +64,8 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
 
   useEffect(() => {
     let alive = true
-    readResource<Curve>(`/api/quant/experiments/${encodeURIComponent(experiment)}/series/${encodeURIComponent(model)}`, 'artifact')
-      .then((d) => { if (alive) setCurve(d) })
+    readResource<SeriesAnswer<object, Curve>>(`/api/quant/experiments/${encodeURIComponent(experiment)}/series/${encodeURIComponent(model)}`, 'artifact')
+      .then((d) => { if (alive) setCurve(curveView(d) as Curve) })
       .catch((e: Error) => { if (alive) setError(e.message) })
     return () => { alive = false }
   }, [experiment, model])
@@ -163,7 +167,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
       </>
     )
   }
-  if (curve.status !== 'ok' || !periods.length) {
+  if (!periods.length) {
     return <Panel title="Spread curve" state="unavailable"><StateBlock state="unavailable" title="No series is recorded" detail={curve.detail} /></Panel>
   }
 
@@ -179,48 +183,40 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
 
   return (
     <>
-      {/* The unit warning is a panel, not a footnote. */}
-      <Panel title="This is not an equity curve" state="experimental">
-        <Prose tone="strong">
-          {String(curve.assumptions?.not_a_return_series ?? '')}
-        </Prose>
-      </Panel>
-
       <ObjectHeader
         glyph="∿"
         name="Performance"
         kind="quantile spread in rank points"
         state="experimental"
-        detail={`${curve.model_id} · ${curve.target}`}
+        detail={[curve.model_id ? modelName(curve.model_id) : null, curve.target ? targetName(curve.target) : null].filter(Boolean).join(' · ') || undefined}
         facts={[
-          { label: 'Periods', value: s.periods ?? null, digits: 0 , kind: 'count'},
+          { label: 'Periods', value: s.periods ?? null, digits: 0, kind: 'count' },
+          { label: 'Gross cumulative', value: s.gross_cumulative ?? null, digits: 2, unit: 'rp', signed: true },
           { label: 'Net cumulative', value: s.net_cumulative ?? null, digits: 2, unit: 'rp', signed: true, tone: true },
-          { label: 'Cost paid', value: s.total_cost ?? null, digits: 3, unit: 'rp' },
-          { label: 'Turnover', value: s.mean_turnover ?? null, digits: 3 , kind: 'multiple', method: 'annualised_turnover' },
-          { label: 'Max DD', value: s.net_max_drawdown_rank_points ?? null, digits: 2, unit: 'rp', tone: true , kind: 'drawdown', method: 'max_drawdown' },
+          { label: 'Cost paid', value: s.total_cost ?? null, digits: 3, unit: 'rp', kind: 'magnitude' },
+          { label: 'Turnover', value: s.mean_turnover ?? null, digits: 3, kind: 'multiple', method: 'annualised_turnover', title: 'One-way. Costs are charged on the round-trip figure, which is twice this.' },
+          { label: 'Max DD', value: s.net_max_drawdown_rank_points ?? null, digits: 2, unit: 'rp', tone: true, kind: 'drawdown', method: 'max_drawdown' },
         ]}
+        actions={
+          <>
+            <Link href={curve.experiment_id ? `/terminal/experiments?id=${encodeURIComponent(curve.experiment_id)}` : '/terminal/experiments'} className="sys-btn">Experiment</Link>
+            <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
+            <Link href="/terminal/risk" className="sys-btn">Risk</Link>
+          </>
+        }
       />
 
-      <Toolbar>
-        <ToolbarGroup label="Trace">
-          <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
-          <Link href="/terminal/experiments" className="sys-btn">Experiment</Link>
-          <Link href="/terminal/risk" className="sys-btn">Risk</Link>
-          <Link href="/terminal/handbook" className="sys-btn">Handbook</Link>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <span className="sys-meta">rank points, not returns</span>
-      </Toolbar>
-
-      <Strip metrics={[
-        { label: 'Gross cumulative', value: s.gross_cumulative ?? null, digits: 3, unit: 'rank pts', signed: true },
-        { label: 'Mean turnover', value: s.mean_turnover ?? null, digits: 4, title: 'One-way. Costs are charged on the round-trip figure, which is twice this.' , kind: 'multiple'},
-        { label: 'Net max drawdown', value: s.net_max_drawdown_rank_points ?? null, digits: 3, unit: 'rank pts', tone: true },
-      ]} />
+      {/* The unit warning is a panel, not a footnote, and the first thing
+          under the header: this chart looks like an equity curve and is not. */}
+      <Panel title="This is not an equity curve" state="experimental">
+        <Prose tone="strong">
+          <EngineText text={String(curve.assumptions?.not_a_return_series ?? '')} />
+        </Prose>
+      </Panel>
 
       <Panel
         title="Cumulative spread"
-        subtitle={`${curve.model_id} · ${curve.target}`}
+        subtitle="Net of costs, rank points accumulated per rebalance"
         actions={
           <div style={{ display: 'flex', gap: 'var(--d-2)', alignItems: 'center' }}>
             <div className="sys-seg">
@@ -243,7 +239,12 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
 
       <Grid>
         <Panel title="Drawdown" subtitle="On the net spread path">
-          <DrawdownChart points={periods.map((p) => ({ x: p.date, y: p.net_drawdown }))} title="" />
+          <DrawdownChart
+            points={periods.map((p) => ({ x: p.date, y: p.net_drawdown }))}
+            title=""
+            unit="rank points, from peak"
+            method="peak_to_trough on the cumulative net spread"
+          />
         </Panel>
 
         <Panel title="Per-period spread">
@@ -281,7 +282,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
             method="both accumulated additively in rank points"
             height={160}
           />
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             A single total hides whether friction is eating a stable fraction of
             the edge or a growing one. It is undefined wherever cumulative gross
             has not yet turned positive, and it is left blank there rather than
@@ -297,7 +298,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
                 unit="standard deviation of the per-period spread"
                 height={160}
               />
-              <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+              <p className="sys-caption">
                 A cumulative curve shows the sum and not the ride. Two stretches
                 reaching the same level through very different volatility look
                 identical above and are separated here.
@@ -313,7 +314,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
             unit="rank points"
             rows={byYear.map(([year, value]) => ({ label: year, value }))}
           />
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             The first and last years are usually partial. They are shown as
             recorded rather than annualised, since scaling a partial year to a
             full one invents observations that were never made.
@@ -330,9 +331,9 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
                   .filter(([k, v]) => k !== 'not_a_return_series' && (typeof v === 'number' || typeof v === 'string'))
                   .map(([k, v]) => (
                     <tr key={k}>
-                      <td style={{ fontFamily: 'var(--font-mono)', width: '48%' }}>{k}</td>
+                      <td style={{ width: '48%' }} title={k}>{researchLabel(k)}</td>
                       <td className="num" style={{ textAlign: 'left', whiteSpace: 'normal' }}>
-                        {typeof v === 'number' ? <Value value={v} digits={2} /> : <span className="sys-meta sys-meta--strong">{String(v)}</span>}
+                        {typeof v === 'number' ? <Value value={v} digits={2} /> : <span className="sys-meta sys-meta--strong"><EngineText text={String(v)} /></span>}
                       </td>
                     </tr>
                   ))}

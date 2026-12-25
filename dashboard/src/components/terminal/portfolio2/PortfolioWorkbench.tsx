@@ -281,7 +281,7 @@ export default function PortfolioWorkbench() {
             title=""
             marks={[{ at: 0, label: '0', color: 'var(--rule-focus)' }]}
           />
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             A book that is dollar-neutral by construction should be roughly
             symmetric here; a lean to one side is a net exposure the gross figure
             above does not show.
@@ -307,7 +307,7 @@ export default function PortfolioWorkbench() {
                 </tr>
               </tbody>
             </table>
-            <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+            <p className="sys-caption">
               Effective names counts by size, not by ticker. It is a statement
               about weights only — whether those names are really independent bets
               is a covariance question, answered in Risk.

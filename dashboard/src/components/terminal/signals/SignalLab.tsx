@@ -28,6 +28,7 @@ import { readResource } from '@/lib/resource'
 import { sourceName } from '@/lib/sources'
 import { researchLabel } from '@/lib/researchLabels'
 import EngineText from '@/components/system/EngineText'
+import { modelName } from '@/lib/text'
 
 interface Finalist {
   config_id: string
@@ -118,7 +119,7 @@ export default function SignalLab({ linked }: { linked?: string }) {
 
   const columns: DataColumn<Finalist>[] = useMemo(() => [
     { key: 'id', header: 'Config', width: '20%', sort: (f) => f.config_id, text: (f) => f.config_id, render: (f) => <span className="sys-mono">{f.config_id}</span> },
-    { key: 'family', header: 'Family', width: '18%', sort: (f) => f.family ?? null, text: (f) => f.family ?? '', render: (f) => f.family ?? '—' },
+    { key: 'family', header: 'Family', width: '18%', sort: (f) => f.family ?? null, text: (f) => (f.family ? `${modelName(f.family)} ${f.family}` : ''), render: (f) => (f.family ? <span title={f.family}>{modelName(f.family)}</span> : '—') },
     { key: 'arm', header: 'Arm', width: '14%', sort: (f) => f.arm ?? null, text: (f) => f.arm ?? '', render: (f) => <span className="sys-meta sys-meta--strong">{f.arm ?? '—'}</span> },
     { key: 'stage', header: 'Stage', width: '16%', sort: (f) => f.stage ?? null, text: (f) => f.stage ?? '', render: (f) => <Status state="recorded" label={f.stage ?? 'recorded'} /> },
     {
@@ -161,7 +162,7 @@ export default function SignalLab({ linked }: { linked?: string }) {
         { label: 'Prior trials', value: mt.prior_trials ?? null, digits: 0, kind: 'count' },
         { label: 'This search', value: mt.new_trials ?? null, digits: 0, kind: 'count' },
         { label: 'Cumulative trials', value: mt.cumulative_trials ?? null, digits: 0, kind: 'count', title: 'The count every significance claim is corrected against' },
-        { label: 'Expected max |t| by chance', value: mt.expected_max_abs_t_under_null ?? null, kind: 'tstat', digits: 2, signed: false, tone: false, title: 'The best of this many zero-skill configurations would reach roughly this t by chance' },
+        { label: 'Chance max |t|', value: mt.expected_max_abs_t_under_null ?? null, kind: 'tstat', digits: 2, signed: false, tone: false, title: 'The best of this many zero-skill configurations would reach roughly this t by chance' },
         { label: 'Bonferroni 5%', value: mt.bonferroni_threshold_5pct ?? null, kind: 'tstat', digits: 2, signed: false, tone: false, title: 'The |t| a single finding must clear once corrected for every trial' },
         { label: 'Finalists', value: finalists.length, digits: 0, kind: 'count' },
         { label: 'Unmet gates', value: data.verdict?.failed?.length ?? null, digits: 0, kind: 'count' },
@@ -275,7 +276,7 @@ export default function SignalLab({ linked }: { linked?: string }) {
               detail="The deflation needs the trial-Sharpe dispersion. Where the search did not record it, no probability is reported rather than one computed from a substitute."
             />}
             {dsr?.note ? (
-              <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>{dsr.note}</p>
+              <p className="sys-caption">{dsr.note}</p>
             ) : null}
           </Panel>
 

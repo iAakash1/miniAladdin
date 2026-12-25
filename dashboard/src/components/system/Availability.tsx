@@ -95,7 +95,9 @@ export function AvailabilityNote({ payload }: { payload: AvailabilityPayload }) 
     <StateBlock
       state={STATE[status]}
       title={TITLE[status]}
-      detail={payload.reason ? `${plainWords(payload.reason)}.` : undefined}
+      // The reason code in words only when there is no sentence to say it:
+      // "No artifact." above a message that explains the same thing is noise.
+      detail={payload.reason && !payload.message ? `${plainWords(payload.reason)}.` : undefined}
     >
       {payload.message ? <Prose>{payload.message}</Prose> : null}
       {payload.remedy ? <Prose>{payload.remedy}</Prose> : null}
@@ -121,8 +123,11 @@ export function AvailabilityPanel(
   { title, payload }: { title: string; payload: AvailabilityPayload },
 ) {
   const status = normalise(payload.status)
+  // A calm absence carries no badge: "Recorded" over "Nothing recorded" says
+  // two opposite things about the same panel.
+  const state = STATE[status] === 'recorded' ? undefined : STATE[status]
   return (
-    <Panel title={title} state={STATE[status]}>
+    <Panel title={title} state={state}>
       <AvailabilityNote payload={payload} />
     </Panel>
   )

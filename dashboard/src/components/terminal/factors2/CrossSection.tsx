@@ -175,7 +175,7 @@ export default function CrossSection({
                   xLabel="score" yLabel="forward return"
                   title=""
                 />
-                <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+                <p className="sys-caption">
                   One cross-section on one date. A slope here is not evidence of
                   predictive power — the information coefficient measured across
                   every date is, and it lives in the factor table above.
@@ -252,7 +252,7 @@ export default function CrossSection({
                   <tr><td>Median names</td><td className="num"><Value value={n(attribution.names_median)} kind="count" /></td></tr>
                 </tbody>
               </table>
-              <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+              <p className="sys-caption">
                 {attribution.assessment}
               </p>
               <Prose size="fine">

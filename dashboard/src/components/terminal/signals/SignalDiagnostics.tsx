@@ -27,6 +27,8 @@ import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
 import { yesNo } from '@/lib/format'
 import { readResource } from '@/lib/resource'
+import { foldView, type SeriesAnswer } from '@/lib/research/series'
+import { targetName } from '@/lib/text'
 
 interface Fold {
   fold: number
@@ -87,8 +89,8 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
 
   useEffect(() => {
     let alive = true
-    readResource<Payload>(`/api/quant/experiments/${encodeURIComponent(experiment)}/series/${encodeURIComponent(model)}?view=folds`, 'artifact')
-      .then((d) => { if (alive) setData(d) })
+    readResource<SeriesAnswer<Payload, object>>(`/api/quant/experiments/${encodeURIComponent(experiment)}/series/${encodeURIComponent(model)}?view=folds`, 'artifact')
+      .then((d) => { if (alive) setData(foldView(d) as Payload) })
       .catch((e: Error) => { if (alive) setError(e.message) })
     return () => { alive = false }
   }, [experiment, model])
@@ -143,12 +145,12 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
 
   return (
     <>
-      <Panel title="Label geometry" subtitle={g.target} state="recorded">
+      <Panel title="Label geometry" subtitle={g.target ? targetName(g.target) : undefined} state="recorded">
         <Strip metrics={[
           { label: 'Horizon', value: g.horizon_sessions ?? null, digits: 0, unit: 'sess' , kind: 'sessions'},
           { label: 'Step', value: g.step_sessions ?? null, digits: 0, unit: 'sess' , kind: 'sessions'},
           { label: 'Overlap', value: g.overlapping_sessions ?? null, digits: 0, kind: 'count', unit: 'sess' },
-          { label: 'Overlap fraction', value: g.overlap_fraction ?? null, digits: 3 },
+          { label: 'Overlap fraction', value: g.overlap_fraction ?? null, digits: 3, kind: 'share' },
           { label: 'Bootstrap block', value: g.block_length ?? null, digits: 0, kind: 'count', title: 'Consecutive observations resampled together, because they share label windows' },
           { label: 'Purge', value: g.purge_sessions ?? null, digits: 0, kind: 'count', unit: 'sess' },
           { label: 'Embargo', value: g.embargo_sessions ?? null, digits: 0, kind: 'count', unit: 'sess' },
@@ -168,10 +170,10 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
           <Section title="Interval">
             <table className="sys-table">
               <tbody>
-                <tr><td>Point estimate</td><td className="num"><Value value={p.point ?? null} digits={5} signed tone /></td></tr>
-                <tr><td>Lower</td><td className="num"><Value value={p.lower ?? null} digits={5} signed /></td></tr>
-                <tr><td>Upper</td><td className="num"><Value value={p.upper ?? null} digits={5} signed /></td></tr>
-                <tr><td>Confidence</td><td className="num"><Value value={p.confidence ?? null} digits={2} /></td></tr>
+                <tr><td>Point estimate</td><td className="num"><Value value={p.point ?? null} kind="ic" digits={4} signed tone /></td></tr>
+                <tr><td>Lower</td><td className="num"><Value value={p.lower ?? null} kind="ic" digits={4} signed tone={false} /></td></tr>
+                <tr><td>Upper</td><td className="num"><Value value={p.upper ?? null} kind="ic" digits={4} signed tone={false} /></td></tr>
+                <tr><td>Confidence</td><td className="num"><Value value={p.confidence ?? null} kind="share" digits={2} /></td></tr>
                 <tr><td>Block length</td><td className="num"><Value value={p.block ?? null} kind="count" /></td></tr>
                 <tr><td>Resamples</td><td className="num"><Value value={p.samples ?? null} kind="count" /></td></tr>
                 <tr>
@@ -247,7 +249,7 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
               note: `${f.start} → ${f.end}, ${f.dates} dates`,
             }))}
           />
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             A mean IC earned consistently and one earned by folds that alternate
             sign are different objects, and the average cannot tell them apart.
           </p>

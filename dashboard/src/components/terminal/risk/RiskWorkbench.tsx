@@ -367,7 +367,7 @@ export default function RiskWorkbench() {
               { label: 'Worst', value: metrics.worst_realization?.value ?? null, note: 'the single worst observed period', method: 'worst_realization' },
             ]}
           />
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             The first three rise by construction, so the gap between them is the
             information: a wide spread means the tail is heavier than a quantile
             alone can express.
@@ -385,7 +385,7 @@ export default function RiskWorkbench() {
               { label: 'EDaR 95', value: metrics.entropic_drawdown_risk_95?.value ?? null, note: 'entropic bound on the path' },
             ]}
           />
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             A large gap between maximum and average drawdown says one decline
             dominates; a small gap says the book is underwater most of the time.
           </p>

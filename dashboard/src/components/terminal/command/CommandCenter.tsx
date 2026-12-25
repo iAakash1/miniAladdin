@@ -223,7 +223,7 @@ export default function CommandCenter() {
             </tbody>
           </table>
           {status?.message ? (
-            <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>{status.message}</p>
+            <p className="sys-caption">{status.message}</p>
           ) : null}
         </Panel>
 
@@ -240,7 +240,7 @@ export default function CommandCenter() {
             </tbody>
           </table>
           {status?.firewall?.headline ? (
-            <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>{plainHead(status.firewall.headline)}</p>
+            <p className="sys-caption">{plainHead(status.firewall.headline)}</p>
           ) : null}
         </Panel>
 
@@ -250,7 +250,7 @@ export default function CommandCenter() {
               <tr><td>Touched</td><td className="num">{yesNo(selection?.holdout?.touched)}</td></tr>
             </tbody>
           </table>
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             {selection?.holdout?.note
               ?? (holdoutTouched === undefined
                 ? 'The holdout state could not be read. It is not described as sealed on the strength of a failed request.'
