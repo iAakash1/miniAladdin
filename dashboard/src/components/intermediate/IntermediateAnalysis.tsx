@@ -63,7 +63,11 @@ function FactorList({ factors, direction }: { factors: QuantFactor[]; direction:
 }
 
 /** The same decision surface as Advanced, with research detail between plain and dense. */
-export default function IntermediateAnalysis({ ticker }: { ticker: string }) {
+export default function IntermediateAnalysis({ ticker, named = false }: {
+  ticker: string
+  /** The page header already carries the company's name, so the strip does not repeat it. */
+  named?: boolean
+}) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
 
   useEffect(() => {
@@ -93,10 +97,10 @@ export default function IntermediateAnalysis({ ticker }: { ticker: string }) {
 
   return (
     <>
-      {/* The page's figures, first: the ticker is the page title, so the
-          strip names the company instead of repeating it. */}
+      {/* The page's figures, first. The header names the company once it is
+          known; until then the strip does, so the name is never missing. */}
       <Strip metrics={[
-        { label: 'Company', value: a.companyName || ticker },
+        ...(named ? [] : [{ label: 'Company', value: a.companyName || ticker }]),
         { label: 'Sector', value: a.sector ?? null },
         { label: 'Price', value: a.price === null ? null : `$${a.price.toFixed(2)}` },
         { label: '5-session return', value: a.return5d === null ? null : a.return5d * 100, kind: 'percent', digits: 2 },

@@ -41,7 +41,11 @@ type Load =
   | { kind: 'error'; detail: string }
   | { kind: 'ready'; analysis: Analysis }
 
-export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
+export default function BeginnerAnalysis({ ticker, named = false }: {
+  ticker: string
+  /** The page header already carries the company's name, so the strip does not repeat it. */
+  named?: boolean
+}) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
 
   useEffect(() => {
@@ -86,7 +90,7 @@ export default function BeginnerAnalysis({ ticker }: { ticker: string }) {
           strip names the company instead of repeating it. */}
       <Strip
         metrics={[
-          { label: 'Company', value: a.companyName || ticker },
+          ...(named ? [] : [{ label: 'Company', value: a.companyName || ticker }]),
           { label: 'Price', value: a.price === null ? dash : `$${a.price.toFixed(2)}` },
           // return5d arrives as a fraction; scaled once, here, because no
           // formatter in this product multiplies. Null stays null — a
