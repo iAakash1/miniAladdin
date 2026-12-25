@@ -17,7 +17,8 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 
 import { Grid, Panel, Strip } from '@/components/system'
-import { Segmented, Toolbar, ToolbarGroup } from '@/components/system/composition'
+import { Segmented } from '@/components/system/composition'
+import SeeAlso from '@/components/system/SeeAlso'
 import { addReference, createMemo, deleteMemo, removeReference, updateMemo, useMemos, type Memo } from '@/lib/research/memos'
 import { usePinnedObjects, useRecentObjects } from '@/lib/research/history'
 import { KINDS, href as objectHref, type ResearchObject } from '@/lib/research/objects'
@@ -59,21 +60,16 @@ export default function Memos({ initialId }: { initialId?: string }) {
 
   return (
     <>
-      <Strip metrics={[
-        { label: 'Memos', value: all.length, kind: 'count' },
-        { label: 'Drafts', value: all.filter((m) => m.status === 'draft').length, kind: 'count' },
-        { label: 'Open', value: all.filter((m) => m.status === 'open').length, kind: 'count' },
-        { label: 'Resolved', value: all.filter((m) => m.status === 'resolved').length, kind: 'count' },
-        { label: 'References', value: all.reduce((s, m) => s + m.references.length, 0), kind: 'count' },
-      ]} />
-
-      <Toolbar>
-        <ToolbarGroup label="Related pages">
-          <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
-          <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
-          <Link href="/terminal/timeline" className="sys-btn">Timeline</Link>
-        </ToolbarGroup>
-      </Toolbar>
+      {/* A row of zeros says nothing the empty notebook does not. */}
+      {all.length ? (
+        <Strip metrics={[
+          { label: 'Memos', value: all.length, kind: 'count' },
+          { label: 'Drafts', value: all.filter((m) => m.status === 'draft').length, kind: 'count' },
+          { label: 'Open', value: all.filter((m) => m.status === 'open').length, kind: 'count' },
+          { label: 'Resolved', value: all.filter((m) => m.status === 'resolved').length, kind: 'count' },
+          { label: 'References', value: all.reduce((s, m) => s + m.references.length, 0), kind: 'count' },
+        ]} />
+      ) : null}
 
       <Grid variant="wide">
         <Panel
@@ -130,6 +126,7 @@ export default function Memos({ initialId }: { initialId?: string }) {
               </table>
             </div>
           )}
+          {all.length && !selected ? <p className="wl-note">Choose a memo to read or edit it.</p> : null}
         </Panel>
 
         {selected ? (
@@ -173,16 +170,17 @@ export default function Memos({ initialId }: { initialId?: string }) {
                   <div className="sys-label" style={{ marginBottom: 'var(--d-1)' }}>{f.label}</div>
                   {editing ? (
                     <>
+                      {/* Said once, above the box, so it is still there after typing starts. */}
+                      <p id={`memo-hint-${f.key}`} style={{ margin: '0 0 6px', fontSize: 'var(--t-small)', color: 'var(--ink-faint)' }}>{f.hint}</p>
                       <textarea
                         className="sys-input"
                         style={{ width: '100%', height: 'auto', padding: '6px 8px', resize: 'vertical', fontFamily: 'var(--font-sans)', fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)' }}
                         rows={f.rows}
                         value={selected[f.key]}
                         onChange={(e) => updateMemo(selected.id, { [f.key]: e.target.value })}
-                        placeholder={f.hint}
                         aria-label={f.label}
+                        aria-describedby={`memo-hint-${f.key}`}
                       />
-                      <p style={{ margin: '2px 0 0', fontSize: 'var(--t-micro)', color: 'var(--ink-faint)' }}>{f.hint}</p>
                     </>
                   ) : selected[f.key] ? (
                     <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink)', whiteSpace: 'pre-wrap', maxWidth: '78ch' }}>
@@ -245,12 +243,12 @@ export default function Memos({ initialId }: { initialId?: string }) {
               )}
             </Panel>
           </div>
-        ) : (
-          <Panel title="Memo">
-            <p className="sys-empty">No memo selected. Create one, or choose one from the notebook.</p>
-          </Panel>
-        )}
+        ) : null}
       </Grid>
+
+      <p className="ws-footnote">
+        <SeeAlso hrefs={['/terminal/evidence', '/terminal/experiments']} />
+      </p>
     </>
   )
 }

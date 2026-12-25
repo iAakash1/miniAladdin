@@ -19,8 +19,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
-import { Panel, Prose, StateBlock, Status, Strip, type ResearchState } from '@/components/system'
-import { Segmented, StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { Panel, StateBlock, Status, Strip, type ResearchState } from '@/components/system'
+import { Segmented, StripSkeleton, TableSkeleton } from '@/components/system/composition'
+import EngineText from '@/components/system/EngineText'
+import SeeAlso from '@/components/system/SeeAlso'
 import { readerError } from '@/lib/failure'
 import { useMemos } from '@/lib/research/memos'
 import { KINDS, href as objectHref, type ObjectKind } from '@/lib/research/objects'
@@ -225,16 +227,6 @@ export default function ResearchTimeline() {
         { label: 'Last', value: events.length ? events[0].at.slice(0, 10) : null },
       ]} />
 
-      <Toolbar>
-        <ToolbarGroup label="Related pages">
-          <Link href="/terminal/evidence" className="sys-btn">Registry</Link>
-          <Link href="/terminal/experiments" className="sys-btn">Experiments</Link>
-          <Link href="/terminal/memos" className="sys-btn">Memos</Link>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <span className="sys-meta">Recorded timestamps only</span>
-      </Toolbar>
-
       <Panel
         title="Events"
         subtitle={`${filtered.length} of ${events.length} events`}
@@ -302,7 +294,7 @@ export default function ResearchTimeline() {
                             {one && b.what === 'updated' ? <Status state={one.state} /> : null}
                           </div>
                           {targets.length === 1 && targets[0] ? <p className="lin-detail">Target <span className="sys-mono">{targets[0]}</span></p> : null}
-                          {b.detail ? <p className="lin-detail">{plainHead(b.detail)}</p> : null}
+                          {b.detail ? <p className="lin-detail"><EngineText text={plainHead(b.detail)} /></p> : null}
                           {one ? null : targets.length === 1 ? <Records events={b.events} /> : targets.map((t) => (
                             <Records key={t} target={t || 'No target'} events={b.events.filter((e) => (e.target ?? '') === t)} />
                           ))}
@@ -317,16 +309,13 @@ export default function ResearchTimeline() {
         )}
       </Panel>
 
-      <Panel title="What is and is not here">
-        <Prose>
-          Only timestamps that were actually recorded: model registrations, status
-          changes where the registry captured one, and memos written in this
-          browser. Experiment runs, data ingestions and backtests do not all carry
-          an event timestamp in the artifacts, so they are absent rather than
-          reconstructed from file modification times — an inferred timestamp on a
-          research record is a fact the record does not contain.
-        </Prose>
-      </Panel>
+      <p className="ws-footnote">
+        Only timestamps that were actually recorded: model registrations, status
+        changes where the registry captured one, and memos written in this
+        browser. Experiment runs, data ingestions and backtests do not all carry
+        one, so they are left out rather than dated from file times.{' '}
+        <SeeAlso hrefs={['/terminal/evidence', '/terminal/experiments']} />
+      </p>
     </>
   )
 }

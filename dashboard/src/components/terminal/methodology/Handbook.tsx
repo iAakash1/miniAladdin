@@ -11,11 +11,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
 
 import { Grid, Panel, Prose, Section, StateBlock, Status, Strip, Value } from '@/components/system'
-import { StripSkeleton, TableSkeleton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
+import { StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
+import EngineText from '@/components/system/EngineText'
+import SeeAlso from '@/components/system/SeeAlso'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
 import { researchLabel } from '@/lib/researchLabels'
@@ -110,16 +111,6 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
         { label: 'Minimum observations', value: book.minimum_observations, kind: 'count' },
       ]} />
 
-      <Toolbar>
-        <ToolbarGroup label="Related pages">
-          <Link href="/terminal/risk" className="sys-btn">Risk</Link>
-          <Link href="/terminal/evidence" className="sys-btn">Evidence</Link>
-          <Link href="/terminal/signals" className="sys-btn">Signals</Link>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <span className="sys-meta">Generated from the engine&apos;s own methodology table, so it cannot drift</span>
-      </Toolbar>
-
       <Panel
         title="Measures"
         subtitle={`${rows.length} of ${book.total}`}
@@ -134,6 +125,9 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
             recordVisit({ kind: 'method', id: e.name, label: researchLabel(e.name), detail: UNIT_LABEL[e.unit] ?? e.unit })
           }}
         />
+        {entry ? null : (
+          <p className="wl-note">Choose a measure to read its unit, how it is annualised, what it is computed from and what makes it fail.</p>
+        )}
       </Panel>
 
       {entry ? (
@@ -167,17 +161,12 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
             </Section>
           </Grid>
         </Panel>
-      ) : (
-        <Panel title="Measure">
-          <p className="sys-empty">Choose a row to see its unit, how it is annualised, what it is computed from, and what makes it fail.</p>
-        </Panel>
-      )}
+      ) : null}
 
-      <Panel title="Why this page is generated">
-        <Prose>
-          {book.note}
-        </Prose>
-      </Panel>
+      <p className="ws-footnote">
+        <EngineText text={book.note} />{' '}
+        <SeeAlso hrefs={['/terminal/risk', '/terminal/evidence', '/terminal/signals']} />
+      </p>
     </>
   )
 }
