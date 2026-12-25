@@ -2583,7 +2583,7 @@ a.tape:hover .tape__sym { color: var(--ink); }
    be combined with its neighbours at all. */
 .fin__identity {
   margin: 0;
-  padding: var(--d-3);
+  padding: var(--d-3) var(--d-4);
   border-top: 1px solid var(--rule);
 }
 .fin__identity p {
@@ -2602,7 +2602,7 @@ a.tape:hover .tape__sym { color: var(--ink); }
 
 /* A position, not a score. The track shows where the last price sits between
    the annual extremes; it carries no judgement about whether that is good. */
-.mkt__range { padding: var(--d-3); border-bottom: 1px solid var(--rule); }
+.mkt__range { padding: var(--d-3) var(--d-4); border-bottom: 1px solid var(--rule); }
 
 .mkt__range-head {
   display: flex;
@@ -2689,7 +2689,7 @@ a.tape:hover .tape__sym { color: var(--ink); }
 
 .dq__alert {
   margin: 0;
-  padding: var(--d-3);
+  padding: var(--d-3) var(--d-4);
   border-top: 1px solid var(--rule);
 }
 .dq__alert p {
@@ -2724,7 +2724,7 @@ a.tape:hover .tape__sym { color: var(--ink); }
 
 /* ── observed session: reported figures, kept apart from derived ones ───── */
 
-.mkt__session { padding: var(--d-3); border-bottom: 1px solid var(--rule); }
+.mkt__session { padding: var(--d-3) var(--d-4); border-bottom: 1px solid var(--rule); }
 .mkt__obs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
@@ -2751,10 +2751,11 @@ a.tape:hover .tape__sym { color: var(--ink); }
 
 /* ── street: analyst coverage from vendors polling different panels ─────── */
 
-.st__block { padding: var(--d-3); border-bottom: 1px solid var(--rule); }
+.st__block { padding: var(--d-3) var(--d-4); border-bottom: 1px solid var(--rule); }
 .st__block:last-of-type { border-bottom: 0; }
 .st__block .mkt__track { margin-top: var(--d-2); }
-.st__block .sys-scroll-x { margin-top: var(--d-2); }
+/* A table bleeds to the panel edge, so its own 16px cell inset lines up with the text above it. */
+.st__block .sys-scroll-x { margin: var(--d-2) calc(-1 * var(--d-4)) 0; }
 
 /* ── explore ──────────────────────────────────────────────────────────────
    Cross-sectional rankings in a flush Panel: the tabs, a row of filters
@@ -4042,19 +4043,27 @@ a.cid:hover .cid__sym { color: var(--accent); }
 .cw-model__disc { color: var(--ink-faint); }
 
 /* ── company news ────────────────────────────────────────────────────── */
-.nw-cats { margin: 0; padding: var(--d-3) var(--d-3) 0; }
+.nw-cats { margin: 0; padding: var(--d-3) var(--d-4) 0; }
 .nw-cats b { font-weight: 500; color: var(--ink-muted); }
-.nw-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 18px; padding: var(--d-3); }
+/* The lead and the list side by side; the lead stays in view while the list
+   scrolls past it, so the left column never runs out into empty space. */
+.nw-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: start; gap: var(--d-5); padding: var(--d-3) var(--d-4) var(--d-4); }
+.nw-body--single { grid-template-columns: minmax(0, 1fr); }
 .nw-list { display: flex; flex-direction: column; min-width: 0; }
-.nw-story { display: flex; gap: 12px; min-width: 0; padding: 8px; border-radius: var(--r-sm); color: inherit; text-decoration: none; }
+/* The first row's text starts level with the top of the lead picture. */
+.nw-body > .nw-list { margin-top: -10px; }
+.nw-story { display: flex; align-items: flex-start; gap: var(--d-4); min-width: 0; padding: 10px 8px; border-radius: var(--r-sm); color: inherit; text-decoration: none; }
 .nw-list .nw-story + .nw-story { border-top: 1px solid var(--rule); border-radius: 0; }
 a.nw-story:hover { background: var(--p-hover); }
 a.nw-story:hover .nw-title { color: var(--accent); }
-.nw-story--lead { flex-direction: column; gap: 10px; padding: 0; }
+.nw-story--lead { position: sticky; top: calc(var(--sticky-inset) + 20px); flex-direction: column; gap: 12px; padding: 0; }
 a.nw-story--lead:hover { background: none; }
-.nw-story__text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.nw-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font: 500 var(--t-body) / 1.45 var(--font-sans); color: var(--ink); }
-.nw-title--lead { -webkit-line-clamp: 4; font: 600 var(--t-title) / 1.35 var(--font-sans); }
+.nw-story__text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; min-width: 0; }
+.nw-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 500 var(--t-body) / 1.45 var(--font-sans); color: var(--ink); }
+.nw-title--lead { -webkit-line-clamp: 4; font: 600 var(--t-title) / 1.35 var(--font-sans); letter-spacing: var(--tracking-display); }
+.nw-listings { padding: var(--d-3) var(--d-4); border-top: 1px solid var(--rule); }
+.nw-listings > summary { width: fit-content; }
+.nw-listings > .wl-note { margin: var(--d-2) 0 var(--d-1); }
 .nw-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--t-meta); color: var(--ink-faint); }
 .nw-meta__src { color: var(--ink-muted); }
 .nw-corrob { color: var(--accent); }

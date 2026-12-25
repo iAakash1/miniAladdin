@@ -174,10 +174,23 @@ export function sourceLabel(name?: string | null, url?: string | null): string {
   const raw = (name ?? '').trim()
   if (raw) {
     const tail = raw.split('|').pop()?.trim()
-    if (tail) return tail
-    return raw
+    return publisherCase(tail || raw)
   }
   return sourceDomain(null, url) || 'Unattributed'
+}
+
+/**
+ * A publisher name a feed sent in capitals ("EUROPE SAYS") in ordinary title
+ * case. Initials stay as sent: a word of two letters, or one with no vowel
+ * ("CNBC", "BBC"), is a set of initials, and a name made only of short words
+ * is left alone.
+ */
+export function publisherCase(name: string): string {
+  if (/[a-z]/.test(name) || !/[A-Z]{5,}/.test(name)) return name
+  return name
+    .split(/(\s+)/)
+    .map((w) => (w.length <= 2 || !/[AEIOUY]/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()))
+    .join('')
 }
 
 /* ── Sector identity ──────────────────────────────────────────────────────

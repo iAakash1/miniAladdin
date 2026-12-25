@@ -20,6 +20,7 @@ import { READING_GAP, currentSectionId, pinnedSection, scrollToSection, stickyIn
 import { ordinal, fmtSigned } from '@/lib/format'
 import type { Analysis } from '@/lib/types'
 import { sourceName } from '@/lib/sources'
+import { companyNews, spokenList } from '@/lib/news/listings'
 
 /** Height of the sticky tab bar the report scrolls beneath. */
 /** Where a section's heading settles: below the measured sticky bar. The
@@ -253,6 +254,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
   const many = (k: string) => (Array.isArray(links[k]) && Array.isArray((links[k] as unknown[])[0]) ? links[k] as string[][] : undefined)
   const q = a.quant
   const gen = status.generated && ai !== null
+  const { stories } = companyNews(a.headlines)
   const depth = ai?.depth ?? 'intermediate'
   const primaryDocs = (a.filings?.filings ?? []).filter((f) => groupOf(f.form) !== 'ownership')
   const ownershipCount = (a.filings?.filings.length ?? 0) - primaryDocs.length
@@ -427,8 +429,13 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
         {a.headlines.length ? (
           <Section id="news" title="News and events">
             {gen && ai?.newsReasoning ? <Written><p className="rp-prose">{ai.newsReasoning}<Cites ids={one('news_reasoning')} index={index} symbol={a.ticker} /></p></Written> : null}
-            <Timeline items={a.headlines.map((h) => newsItem(h, { linked: isPro }))} limit={8} />
-            {a.newsStream ? <p className="rp-src">{a.newsStream.unique} distinct stories from {a.newsStream.providers.map((p) => sourceName(p)).join(', ')} · {a.newsStream.corroborated} corroborated by more than one vendor.</p> : null}
+            <Timeline items={stories.map((h) => newsItem(h, { linked: isPro }))} limit={8} />
+            {a.newsStream?.providers.length ? (
+              <p className="rp-src">
+                {stories.length} {stories.length === 1 ? 'story' : 'stories'} from {spokenList(a.newsStream.providers.map((p) => sourceName(p)))}
+                {a.newsStream.corroborated ? `, ${a.newsStream.corroborated} carried by more than one` : ''}.
+              </p>
+            ) : null}
           </Section>
         ) : null}
 

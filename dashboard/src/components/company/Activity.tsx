@@ -9,6 +9,8 @@ import { Inspectable, Panel } from '@/components/system'
 import Thumb from '@/components/visual/Thumb'
 import Timeline, { type TimelineItem, type TimelineKind } from '@/components/visual/Timeline'
 import { filingItems } from '@/lib/filings'
+import { sourceLabel } from '@/lib/identity'
+import { companyNews } from '@/lib/news/listings'
 import { diffSnapshots, useHistory, type AnalysisSnapshot } from '@/lib/history'
 import type { Analysis, CompanyProfile, Headline, SecFiling } from '@/lib/types'
 import { sourceName } from '@/lib/sources'
@@ -54,10 +56,10 @@ export function newsItem(h: Headline, { linked = false, thumbs = true }: { linke
     date: h.publishedAt,
     kind: 'news',
     title: h.title,
-    detail: [h.source, carried, tone].filter(Boolean).join(' · '),
+    detail: [sourceLabel(h.source, h.url), carried, tone].filter(Boolean).join(' · '),
     href: linked && h.url ? h.url : undefined,
     external: true,
-    media: thumbs ? <Thumb src={h.imageUrl} source={h.source} url={h.url} width={72} ratio="16 / 10" /> : undefined,
+    media: thumbs ? <Thumb src={h.imageUrl} source={h.source} url={h.url} width={72} ratio="16 / 10" missing="none" /> : undefined,
   }
 }
 
@@ -111,7 +113,7 @@ export function runItems(runs: AnalysisSnapshot[]): TimelineItem[] {
 export function activityItems(a: Analysis, runs: AnalysisSnapshot[], linked = false): TimelineItem[] {
   return [
     ...(a.filings?.filings ?? []).map(filingItem),
-    ...a.headlines.map((h) => newsItem(h, { linked })),
+    ...companyNews(a.headlines).stories.map((h) => newsItem(h, { linked })),
     ...runItems(runs),
   ]
 }

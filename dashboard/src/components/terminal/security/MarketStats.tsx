@@ -330,7 +330,7 @@ export default function MarketStats({ symbol }: { symbol: string }) {
           </dl>
           {settled.excluded.length ? (
             <Prose size="fine">
-              {settled.excluded.join(', ')} answered for an earlier session or
+              {settled.excluded.map((p) => sourceName(p)).join(', ')} answered for an earlier session or
               carried no timestamp, so {settled.excluded.length === 1 ? 'it contributes' : 'they contribute'} nothing
               above. That is a difference of timing, not a provider failure.
             </Prose>

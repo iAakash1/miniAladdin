@@ -1,10 +1,13 @@
 'use client'
 
+import { useState } from 'react'
+
 import { EmptyLine, Panel, StateBlock } from '@/components/system'
 import EntityMark from '@/components/visual/EntityMark'
 import Thumb from '@/components/visual/Thumb'
 import { timeAgo, fmtSigned } from '@/lib/format'
-import { sourceDomain } from '@/lib/identity'
+import { sourceDomain, sourceLabel } from '@/lib/identity'
+import { companyNews, spokenList } from '@/lib/news/listings'
 import type { Headline, NewsStream } from '@/lib/types'
 import { sourceName } from '@/lib/sources'
 
@@ -26,8 +29,8 @@ function KeywordTone({ h }: { h: Headline }) {
 function Meta({ h }: { h: Headline }) {
   return (
     <span className="nw-meta">
-      <EntityMark domain={sourceDomain(h.source, h.url)} label={h.source} size={14} />
-      <span className="nw-meta__src">{h.source}</span>
+      <EntityMark domain={sourceDomain(h.source, h.url)} label={sourceLabel(h.source, h.url)} size={14} />
+      <span className="nw-meta__src">{sourceLabel(h.source, h.url)}</span>
       {h.publishedAt ? <span>{timeAgo(h.publishedAt)}</span> : null}
       {h.author ? <span>by {h.author}</span> : null}
       {h.corroboratedBy.length > 1 ? (
@@ -45,14 +48,24 @@ function Meta({ h }: { h: Headline }) {
   )
 }
 
-function Story({ h, lead, linked }: { h: Headline; lead?: boolean; linked: boolean }) {
-  const body = (
+function Story({ h, lead, linked, onImageFailed }: { h: Headline; lead?: boolean; linked: boolean; onImageFailed?: () => void }) {
+  // The lead is chosen for its picture; every other story is text first, with
+  // the publisher's picture beside it only when there is one to show.
+  const body = lead ? (
     <>
-      <Thumb src={h.imageUrl} source={h.source} url={h.url} width={lead ? '100%' : 124} ratio={lead ? '16 / 9' : '16 / 10'} />
+      <Thumb src={h.imageUrl} source={h.source} url={h.url} width="100%" ratio="16 / 9" onFailed={onImageFailed} />
       <span className="nw-story__text">
-        <span className={lead ? 'nw-title nw-title--lead' : 'nw-title'}>{h.title}</span>
+        <span className="nw-title nw-title--lead">{h.title}</span>
         <Meta h={h} />
       </span>
+    </>
+  ) : (
+    <>
+      <span className="nw-story__text">
+        <span className="nw-title">{h.title}</span>
+        <Meta h={h} />
+      </span>
+      <Thumb src={h.imageUrl} source={h.source} url={h.url} width={96} ratio="16 / 10" missing="none" />
     </>
   )
   const cls = lead ? 'nw-story nw-story--lead' : 'nw-story'
@@ -76,6 +89,9 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
   isPro: boolean
   onUpgrade: () => void
 }) {
+  // Publisher pictures fail often (hotlink rules, expired links). A lead whose
+  // picture cannot be shown gives its place to the next story that has one.
+  const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
   if (!headlines.length) {
     // Three different facts that used to share one sentence. "No stories"
     // while the news vendors were down told the reader the company was quiet.
@@ -102,20 +118,28 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
     }
     return <EmptyLine label="Company news">{copy.title}. {copy.detail}</EmptyLine>
   }
-  const leadIndex = Math.max(0, headlines.findIndex((h) => h.imageUrl && /^https:/i.test(h.imageUrl)))
-  const lead = headlines[leadIndex]
-  const rest = headlines.filter((_, i) => i !== leadIndex)
-  const categories = Object.entries(stream?.categories ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+  const { stories, listings } = companyNews(headlines)
+  const lead = stories.find((h) => /^https:\/\//i.test(h.imageUrl) && !broken.has(h.imageUrl)) ?? null
+  const rest = lead ? stories.filter((h) => h !== lead) : stories
+  const leadFailed = () => {
+    if (!lead) return
+    setBroken((prev) => (prev.has(lead.imageUrl) ? prev : new Set(prev).add(lead.imageUrl)))
+  }
+  // Largest topic first, and the catch-all last whatever its size.
+  const categories = Object.entries(stream?.categories ?? {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => Number(a[0] === 'Other') - Number(b[0] === 'Other') || b[1] - a[1])
+  const toneBy = stream?.sentiment?.source ? sourceName(stream.sentiment.source) : 'one vendor'
 
   return (
     <Panel
       title="Company news"
       subtitle={(
         <>
-          {stream
-            ? `${stream.unique} stories from ${stream.providers.map((p) => sourceName(p)).join(', ')} · ${stream.corroborated} corroborated`
-            : `${headlines.length} stories`}
-          {stream?.sentiment ? ` · tone scored on ${stream.sentiment.scored} of ${stream.sentiment.scored + stream.sentiment.unscored} by ${stream.sentiment.source ?? 'one vendor'}` : ''}
+          {`${stories.length} ${stories.length === 1 ? 'story' : 'stories'}`}
+          {stream?.providers.length ? ` from ${spokenList(stream.providers.map((p) => sourceName(p)))}` : ''}
+          {stream?.corroborated ? ` · ${stream.corroborated} carried by more than one` : ''}
+          {stream?.sentiment?.scored ? ` · tone scored on ${stream.sentiment.scored} by ${toneBy}` : ''}
         </>
       )}
       actions={!isPro ? (
@@ -130,12 +154,26 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
           ))}
         </p>
       ) : null}
-      <div className="nw-body">
-        <Story h={lead} lead linked={isPro} />
+      <div className={lead ? 'nw-body' : 'nw-body nw-body--single'}>
+        {lead ? <Story key={lead.imageUrl} h={lead} lead linked={isPro} onImageFailed={leadFailed} /> : null}
         <div className="nw-list">
           {rest.map((h, i) => <Story key={`${h.url || h.title}-${i}`} h={h} linked={isPro} />)}
         </div>
       </div>
+      {listings.length ? (
+        <details className="disclosure nw-listings">
+          <summary className="sys-meta">
+            {listings.length} package {listings.length === 1 ? 'release' : 'releases'} whose name contains the ticker
+          </summary>
+          <p className="wl-note">
+            The news vendors returned {listings.length === 1 ? 'this listing' : 'these listings'} as stories. {listings.length === 1 ? 'It is' : 'They are'} not
+            news about the company.
+          </p>
+          <div className="nw-list">
+            {listings.map((h, i) => <Story key={`${h.url || h.title}-${i}`} h={h} linked={isPro} />)}
+          </div>
+        </details>
+      ) : null}
     </Panel>
   )
 }

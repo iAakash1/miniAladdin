@@ -1,0 +1,30 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+
+import { companyNews, isPackageListing, spokenList } from '../src/lib/news/listings'
+import { publisherCase, sourceLabel } from '../src/lib/identity'
+
+test('a package-registry listing is told apart from company news', () => {
+  assert.equal(isPackageListing({ source: 'Pypi.org', url: 'https://pypi.org/project/octio/' }), true)
+  assert.equal(isPackageListing({ source: 'npm', url: 'https://www.npmjs.com/package/aapl-quote' }), true)
+  assert.equal(isPackageListing({ source: 'Reuters', url: 'https://www.reuters.com/markets/apple' }), false)
+  assert.equal(isPackageListing({ source: 'Biztoc.com', url: '' }), false)
+})
+
+test('a publisher name sent in capitals reads in title case, initials kept', () => {
+  assert.equal(publisherCase('EUROPE SAYS'), 'Europe Says')
+  assert.equal(publisherCase('CNBC MARKETS'), 'CNBC Markets')
+  assert.equal(publisherCase('CNBC'), 'CNBC')
+  assert.equal(publisherCase('BBC NEWS'), 'BBC NEWS')
+  assert.equal(publisherCase('SiliconANGLE News'), 'SiliconANGLE News')
+  assert.equal(sourceLabel('🔴 BREAKING | EUROPE SAYS'), 'Europe Says')
+})
+
+test('package listings are set apart only when real stories remain', () => {
+  const pypi = { source: 'Pypi.org', url: 'https://pypi.org/project/x/' }
+  const story = { source: 'Reuters', url: 'https://www.reuters.com/a' }
+  assert.deepEqual(companyNews([story, pypi]), { stories: [story], listings: [pypi] })
+  assert.deepEqual(companyNews([pypi]), { stories: [pypi], listings: [] })
+  assert.equal(spokenList(['GNews', 'Marketaux', 'NewsAPI']), 'GNews, Marketaux and NewsAPI')
+  assert.equal(spokenList(['GNews', 'Marketaux']), 'GNews and Marketaux')
+})

@@ -23,6 +23,7 @@ import OrderTicket from '@/components/terminal/paper/OrderTicket'
 import CompanyMark from '@/components/ui/CompanyMark'
 import { SignalWord } from '@/components/ui/DataMarks'
 import { companyHref } from '@/lib/context-commands'
+import { companyNews } from '@/lib/news/listings'
 import { fetchPaperStatus } from '@/lib/paper'
 import { readResource } from '@/lib/resource'
 import { publishStickyInset, workspaceRoot } from '@/lib/section-nav'
@@ -162,7 +163,7 @@ export default function CompanyWorkspace({ ticker }: { ticker: string }) {
     ? <Awaiting run={run} tab="overview" label="Analysis" what="signal, its reasons and the company figures" />
     : null
   const counts: Partial<Record<TabKey, number>> = analysis ? {
-    news: analysis.headlines.length || undefined,
+    news: companyNews(analysis.headlines).stories.length || undefined,
     filings: analysis.filings?.filings.length || undefined,
   } : {}
 
