@@ -26,7 +26,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { readerError } from '@/lib/failure'
 import { Panel, Prose, StateBlock, Status, Strip, Value } from '@/components/system'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
-import { targetName } from '@/lib/text'
+import { modelName, targetName } from '@/lib/text'
 import EngineText from '@/components/system/EngineText'
 
 interface ModelRow {
@@ -86,15 +86,20 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
 
   const columns = useMemo<DataColumn<ModelRow>[]>(() => [
     {
-      key: 'model', header: 'Model', sort: (r) => r.model_id,
-      render: (r) => (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--d-2)' }}>
-          <span className="sys-mono">{r.model_id}</span>
-          {/* Marked, never hidden. A model that cannot beat the historical mean
-              has not shown anything, and the mean has to be visible to say so. */}
-          {r.kind === 'baseline' ? <Status state="recorded" label="baseline" /> : null}
-        </span>
-      ),
+      // Named as the gates and the registry name it. A baseline is marked,
+      // never hidden: a model that cannot beat the historical mean has not
+      // shown anything, and the mean has to be visible to say so. Its name
+      // already says baseline; the mark is for one whose name does not.
+      key: 'model', header: 'Model', sort: (r) => modelName(r.model_id),
+      render: (r) => {
+        const name = modelName(r.model_id)
+        return (
+          <span title={r.model_id} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--d-2)' }}>
+            {name}
+            {r.kind === 'baseline' && !/baseline/i.test(name) ? <Status state="recorded" label="Baseline" /> : null}
+          </span>
+        )
+      },
     },
     { key: 'ic', header: 'IC', numeric: true, sort: (r) => r.mean_ic, render: (r) => <Value value={r.mean_ic} kind="ic" /> },
     { key: 't', header: 't-stat', numeric: true, sort: (r) => r.ic_t_stat, render: (r) => <Value value={r.ic_t_stat} kind="tstat" /> },
@@ -105,7 +110,9 @@ export default function SelectionPopulation({ label = 'fwd_rank_21' }: { label?:
     },
     {
       key: 'gap', header: 'Train gap', numeric: true, sort: (r) => r.train_ic_gap,
-      render: (r) => <Value value={r.train_ic_gap} kind="ic" />,
+      // Train minus validation: a large gap is overfitting, so it is not
+      // coloured as if more were better.
+      render: (r) => <Value value={r.train_ic_gap} kind="ic" tone={false} />,
     },
     {
       key: 'pos', header: 'Folds positive', numeric: true, sort: (r) => r.fold_ic_positive_rate,

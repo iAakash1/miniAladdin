@@ -13,13 +13,13 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Compare, CompareLegend, type CompareField, type CompareSubject } from '@/components/system/Compare'
-import { Panel, Prose, StateBlock, Status } from '@/components/system'
+import { Panel, Prose, StateBlock, Status, Value } from '@/components/system'
 import { ObjectHeader, TableSkeleton } from '@/components/system/composition'
 import { DataTable, type DataColumn } from '@/components/system/DataTable'
 import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
 import { readResource } from '@/lib/resource'
-import { targetName } from '@/lib/text'
+import { targetName, modelName, versionOf } from '@/lib/text'
 
 interface Row {
   key: string
@@ -89,16 +89,23 @@ export default function ModelCompare() {
             setPicked((p) => (p.includes(r.key) ? p.filter((k) => k !== r.key) : [...p, r.key]))
           }}
           onClick={(e) => e.stopPropagation()}
-          aria-label={`Compare ${r.model_id}`}
+          aria-label={`Compare ${modelName(r.model_id)}`}
         />
       ),
     },
-    { key: 'model', header: 'Model', width: '24%', sort: (r) => r.model_id, text: (r) => r.model_id, render: (r) => <span className="sys-mono">{r.model_id}</span> },
+    // Named as the gates name it; the registry id is on hover and still filters.
+    { key: 'model', header: 'Model', width: '24%', sort: (r) => modelName(r.model_id), text: (r) => `${modelName(r.model_id)} ${r.model_id}`, render: (r) => (
+      <span title={r.model_id}>
+        {modelName(r.model_id)}
+        {versionOf(r.key) ? <span className="sys-meta"> v{versionOf(r.key)}</span> : null}
+      </span>
+    ) },
     { key: 'label', header: 'Target', width: '14%', sort: (r) => r.label, text: (r) => `${targetName(r.label)} ${r.label}`, render: (r) => <span className="sys-meta sys-meta--strong" title={r.label}>{targetName(r.label)}</span> },
     { key: 'status', header: 'Status', width: '13%', sort: (r) => r.status, text: (r) => r.status, render: (r) => <Status state={r.status === 'retired' ? 'retired' : 'experimental'} label={r.status} /> },
-    { key: 'ic', header: 'Mean IC', unit: 'rank corr.', numeric: true, sort: (r) => n(r.mean_ic), render: (r) => <span className="sys-num">{r.mean_ic?.toFixed(4) ?? '—'}</span> },
-    { key: 't', header: 'IC t', unit: 'Newey-West', numeric: true, sort: (r) => n(r.ic_t_stat), render: (r) => <span className="sys-num">{r.ic_t_stat?.toFixed(2) ?? '—'}</span> },
-    { key: 'ns', header: 'Net Sharpe', unit: 'after costs', numeric: true, sort: (r) => n(r.net_sharpe), render: (r) => <span className="sys-num">{r.net_sharpe?.toFixed(3) ?? '—'}</span> },
+    // The same figures, formatted as Governance formats them.
+    { key: 'ic', header: 'Mean IC', unit: 'rank corr.', numeric: true, sort: (r) => n(r.mean_ic), render: (r) => <Value measure="mean_ic" kind="ic" value={n(r.mean_ic)} digits={4} signed tone /> },
+    { key: 't', header: 'IC t-stat', unit: 'Newey-West', numeric: true, sort: (r) => n(r.ic_t_stat), render: (r) => <Value measure="ic_t_stat" kind="tstat" value={n(r.ic_t_stat)} digits={2} signed /> },
+    { key: 'ns', header: 'Net Sharpe', unit: 'after costs', numeric: true, sort: (r) => n(r.net_sharpe), render: (r) => <Value measure="net_sharpe" kind="sharpe" value={n(r.net_sharpe)} digits={3} signed tone /> },
   ], [picked])
 
   if (error) return <Panel title="Compare" state="unavailable"><StateBlock state="unavailable" title="The registry could not be read" detail={`${readerError(error)}.`} /></Panel>
@@ -116,8 +123,8 @@ export default function ModelCompare() {
     // painted green whenever it came out positive.
     .map((r) => ({
       id: r.key,
-      label: r.model_id,
-      detail: r.label,
+      label: modelName(r.model_id),
+      detail: targetName(r.label),
       basis: r.label,
       data: r as unknown as Record<string, unknown>,
     }))

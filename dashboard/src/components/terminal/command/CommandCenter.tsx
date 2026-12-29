@@ -12,7 +12,6 @@
 'use client'
 
 import { yesNo } from '@/lib/format'
-import { Shortcut } from '@/components/system/Shortcut'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
@@ -263,20 +262,6 @@ export default function CommandCenter() {
         {experiments
           ? <DataTable columns={expColumns} rows={experiments} rowKey={(r) => r.experiment_id} density="normal" filterPlaceholder="Filter experiments" />
           : <StateBlock state="waking" title="Reading experiments" />}
-      </Panel>
-
-      <Panel title="Where to look next">
-        <div style={{ display: 'flex', gap: 'var(--d-2)', flexWrap: 'wrap' }}>
-          <Link href="/terminal/gates" className="sys-btn">Which gate blocks everything</Link>
-          <Link href="/terminal/signals" className="sys-btn">How many ideas were tried</Link>
-          <Link href="/terminal/covariance" className="sys-btn">How much risk depends on the estimator</Link>
-          <Link href="/terminal/data" className="sys-btn">What the data contract says</Link>
-          <Link href="/terminal/provenance" className="sys-btn">Where a prediction came from</Link>
-          <Link href="/terminal/memos" className="sys-btn">Write it down</Link>
-        </div>
-        <p className="sys-caption">
-          Press <Shortcut k="K" /> to search every object, or ? for the keyboard map.
-        </p>
       </Panel>
 
       {errors.length ? (

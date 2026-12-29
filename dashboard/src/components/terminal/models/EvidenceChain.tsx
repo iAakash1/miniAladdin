@@ -31,7 +31,7 @@ import Inspector from '@/components/system/Inspector'
 import type { ResearchObject } from '@/lib/research/objects'
 import { readResource } from '@/lib/resource'
 import { researchLabel } from '@/lib/researchLabels'
-import { targetName } from '@/lib/text'
+import { targetName, modelName, versionOf } from '@/lib/text'
 
 interface LeaderboardRow {
   key: string
@@ -159,7 +159,13 @@ export default function EvidenceChain({ linked }: { linked?: string }) {
   }, [linked])
 
   const columns: DataColumn<LeaderboardRow>[] = useMemo(() => [
-    { key: 'model', header: 'Model', width: '26%', sort: (r) => r.model_id, text: (r) => r.model_id, render: (r) => <span className="sys-mono">{r.model_id}</span> },
+    // Named as the gates name it; the registry id is on hover and still filters.
+    { key: 'model', header: 'Model', width: '26%', sort: (r) => modelName(r.model_id), text: (r) => `${modelName(r.model_id)} ${r.model_id}`, render: (r) => (
+      <span title={r.model_id}>
+        {modelName(r.model_id)}
+        {versionOf(r.key) ? <span className="sys-meta"> v{versionOf(r.key)}</span> : null}
+      </span>
+    ) },
     { key: 'label', header: 'Target', width: '14%', sort: (r) => r.label, text: (r) => `${targetName(r.label)} ${r.label}`, render: (r) => <span className="sys-meta sys-meta--strong" title={r.label}>{targetName(r.label)}</span> },
     { key: 'status', header: 'Status', width: '14%', sort: (r) => r.status, text: (r) => r.status, render: (r) => <Status state={statusState(r.status)} label={r.status} /> },
     { key: 'ic', header: 'Mean IC', unit: 'rank corr.', numeric: true, sort: (r) => r.mean_ic, render: (r) => <Value measure="mean_ic" kind="ic" value={r.mean_ic} digits={4} signed tone /> },

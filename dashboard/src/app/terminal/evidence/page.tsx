@@ -6,6 +6,7 @@ import ResearchContext from '@/components/terminal/command/ResearchContext'
 import EvidenceChain from '@/components/terminal/models/EvidenceChain'
 import SelectionPopulation from '@/components/terminal/models/SelectionPopulation'
 import { Panel, Prose, Provenance, Section } from '@/components/system'
+import SeeAlso from '@/components/system/SeeAlso'
 
 export const metadata: Metadata = {
   title: 'Governance',
@@ -71,6 +72,10 @@ export default async function EvidencePage({ searchParams }: { searchParams: Pro
           on its own is an argument for its own top row, so the losers and the
           distribution the winner was drawn from go on the same page. */}
       <SelectionPopulation />
+      {/* Where to go from here, as a footnote rather than a card of buttons. */}
+      <p className="ws-footnote">
+        <SeeAlso hrefs={['/terminal/gates', '/terminal/signals', '/terminal/covariance', '/terminal/data', '/terminal/provenance', '/terminal/memos']} />
+      </p>
     </Workbench>
   )
 }
