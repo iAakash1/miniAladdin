@@ -12,6 +12,10 @@ test('a page title splits into the headline and its publisher', () => {
   // A dash tail that does not name the page's site is part of the headline.
   assert.deepEqual(splitTitle('Apple - the next decade', 'https://www.bloomberg.com/a'), { title: 'Apple - the next decade', publisher: null })
   assert.deepEqual(splitTitle('Deep Dive | MoatMap', 'https://example.org/x'), { title: 'Deep Dive', publisher: 'MoatMap' })
+  // A publisher known by its initials on its own site.
+  assert.deepEqual(splitTitle('Apple Unveils a Foldable iPhone - The New York Times', 'https://www.nytimes.com/2026/a'), { title: 'Apple Unveils a Foldable iPhone', publisher: 'The New York Times' })
+  assert.deepEqual(splitTitle('Apple and the courts - Los Angeles Times', 'https://www.latimes.com/b'), { title: 'Apple and the courts', publisher: 'Los Angeles Times' })
+  assert.deepEqual(splitTitle('Apple buys back stock - The Wall Street Journal', 'https://www.wsj.com/c'), { title: 'Apple buys back stock', publisher: 'The Wall Street Journal' })
 })
 
 test('a lifted sentence loses the page title, markdown marks and page furniture', () => {
@@ -30,6 +34,14 @@ test('a lifted sentence loses the page title, markdown marks and page furniture'
     'Apple is one of the greatest businesses ever built.',
   )
   assert.equal(cleanSentence('DEEP DIVE A long report on how Apple designs its devices.'), 'A long report on how Apple designs its devices.')
+  // As the page sent it: the label sits on a line of its own.
+  assert.equal(
+    cleanSentence(
+      'Apple (AAPL) Deep Dive: Moat, Valuation and Risks (Nov 2026) | MoatMap\n\n# Apple Deep Dive\n\nTechnology Generated 29 Nov 2026\n\nDEEP DIVE 10,000+ word research report\n\nApple designs a small number of personal devices: a phone, a laptop and desktop line, a tablet, a watch, earphones, a headset and now a home display.',
+      'Apple (AAPL) Deep Dive: Moat, Valuation and Risks (Nov 2026) | MoatMap',
+    ),
+    'Apple designs a small number of personal devices: a phone, a laptop and desktop line, a tablet, a watch, earphones, a headset and now a home display.',
+  )
   // Cut short by the page: said so.
   assert.equal(cleanSentence('At about $350 you are paying for perfection plus a premium, betting the AI narrative deliv'), 'At about $350 you are paying for perfection plus a premium, betting the AI narrative deliv\u2026')
 })
@@ -61,6 +73,8 @@ test('a sentence that opens with a brand or an acronym is kept whole', () => {
     'iPhone revenue rose 6% from a year earlier, led by the Pro models.',
   ])
   assert.equal(cleanSentence('SEC EDGAR filings show Apple bought back $25 billion of stock.'), 'SEC EDGAR filings show Apple bought back $25 billion of stock.')
+  assert.equal(cleanSentence('AMD CEO Lisa Su said the company is gaining share in data centers.'), 'AMD CEO Lisa Su said the company is gaining share in data centers.')
+  assert.equal(cleanSentence('GAAP EPS rose 12% to $1.85 in the quarter, ahead of estimates.'), 'GAAP EPS rose 12% to $1.85 in the quarter, ahead of estimates.')
 })
 
 test('claims from the same page are listed once under it, in order', () => {

@@ -17,13 +17,24 @@ function plural(word: string): string {
   return `${word}s`
 }
 
-/** True when a name reads like the site at `url`: "Reuters" for reuters.com. */
+/**
+ * True when a name reads like the site at `url`: "Reuters" for reuters.com,
+ * or by its initials, "The New York Times" for nytimes.com and "The Wall
+ * Street Journal" for wsj.com.
+ */
 function namesHost(name: string, url: string): boolean {
   let host = ''
   try { host = new URL(url).hostname.replace(/^www\./, '').toLowerCase() } catch { return false }
   const compact = name.toLowerCase().replace(/[^a-z0-9]/g, '')
   const site = host.split('.')[0]
-  return compact.length > 1 && (host.replace(/[^a-z0-9]/g, '').includes(compact) || compact.includes(site))
+  const initials = name.toLowerCase().split(/\s+/)
+    .filter((w) => /^[a-z]/.test(w) && !['the', 'of', 'and'].includes(w))
+    .map((w) => w[0]).join('')
+  return compact.length > 1 && (
+    host.replace(/[^a-z0-9]/g, '').includes(compact)
+    || compact.includes(site)
+    || (initials.length > 1 && site.startsWith(initials))
+  )
 }
 
 /**
@@ -68,10 +79,16 @@ function isFurniture(line: string, title: string, headline: string, publisher: s
 export function cleanSentence(statement: string, pageTitle = ''): string {
   const title = pageTitle.replace(/\s+/g, ' ').trim()
   const { title: headline, publisher } = splitTitle(title)
-  let text = statement
+  const lines = statement
     .replace(/[\u200b-\u200d\ufeff]/g, '')
     .split(/\n+/)
-    .filter((line) => !isFurniture(line.replace(/\s+/g, ' '), title, headline, publisher))
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+  let text = lines
+    // A line that stops short of a full stop while the next one starts a
+    // sentence is a label ("DEEP DIVE 10,000+ word research report").
+    .filter((line, i) => !isFurniture(line, title, headline, publisher)
+      && (i === lines.length - 1 || ENDS.test(line) || !/^[A-Z]/.test(lines[i + 1])))
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -79,9 +96,10 @@ export function cleanSentence(statement: string, pageTitle = ''): string {
   text = text
     .replace(/(^|\s)#{1,6}\s+/g, '$1')
     .replace(/^[\s|:\u2013-]+/, '')
-    // A shouted kicker ("DEEP DIVE ANALYSIS") goes only when a sentence
-    // starts after it; "SEC EDGAR filings show..." is a sentence already.
-    .replace(/^(?:[A-Z]{3,}\s+){2,}(?=[A-Z](?:[a-z]|\s))/, '')
+    // A shouted kicker ("DEEP DIVE") goes only when a sentence starts after
+    // it. Its words are long ones: "AMD CEO Lisa Su said..." and "SEC EDGAR
+    // filings show..." are sentences already.
+    .replace(/^(?:[A-Z]{4,}\s+){2,}(?=[A-Z](?:[a-z]|\s))/, '')
     .replace(/^\$[A-Z]{1,5}\s*\([^)]*\)\s*/, '')
     .trim()
   // Page furniture rather than a sentence: navigation trails joined with

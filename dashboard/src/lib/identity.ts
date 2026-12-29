@@ -181,20 +181,24 @@ export function sourceLabel(name?: string | null, url?: string | null): string {
 
 /** Short words that are words, not initials, in a masthead sent in capitals. */
 const MINOR_WORDS = new Set(['A', 'AN', 'AND', 'AT', 'BY', 'FOR', 'IN', 'OF', 'ON', 'THE', 'TO'])
-const SHORT_WORDS = new Set(['NEW', 'DAY', 'TOP', 'BIG', 'OUR', 'ONE', 'NOW', 'LE', 'LA', 'DE', 'EL'])
+/** Two-letter words that are words, not initials: "Le Monde", "El País". */
+const SHORT_WORDS = new Set(['LE', 'DE', 'EL'])
+/** Initials of three letters that carry a vowel; other three-letter words are words ("Fox", "Bee"). */
+const SHORT_INITIALS = new Set(['USA', 'ABC', 'AOL', 'AFP', 'UPI', 'ANI', 'PTI', 'IBT', 'MIT', 'ETF', 'SEC', 'IMF', 'EIA', 'IEA', 'AEI', 'OAN', 'NYT', 'NYC', 'NYU'])
 /** Initials of four letters or more that carry a vowel. */
 const LONG_INITIALS = new Set(['NYSE', 'NASA', 'IEEE', 'ESPN', 'AARP', 'OPEC', 'NATO', 'NASDAQ', 'CNET', 'IANS', 'TASS', 'WION'])
 
 function isInitials(word: string): boolean {
-  return (word.length <= 3 && !MINOR_WORDS.has(word) && !SHORT_WORDS.has(word))
-    || LONG_INITIALS.has(word) || !/[AEIOUY]/.test(word)
+  if (word.length <= 2) return !MINOR_WORDS.has(word) && !SHORT_WORDS.has(word)
+  if (word.length === 3) return SHORT_INITIALS.has(word) || !/[AEIOUY]/.test(word)
+  return LONG_INITIALS.has(word) || !/[AEIOUY]/.test(word)
 }
 
 /**
  * A publisher name a feed sent in capitals ("EUROPE SAYS", "USA TODAY") in
  * ordinary title case ("Europe Says", "USA Today"). Initials stay as sent:
- * a word of three letters or fewer that is not a common word, a word with no
- * vowel, or a known longer set ("NASA"). A name made only of initials
+ * a word of two letters that is not a common word ("LA", "AP"), a word with
+ * no vowel ("BBC"), or a known set ("USA", "NASA"). A name made only of initials
  * ("CNBC", "BBC") is left alone, and so is a single word of four letters or
  * fewer ("CNET", a call sign like "KTLA"), which is far more often initials
  * than a word.
