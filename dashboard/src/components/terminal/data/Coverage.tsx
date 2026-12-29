@@ -13,6 +13,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { readerError } from '@/lib/failure'
+import { readResource } from '@/lib/resource'
+import { plainWords } from '@/components/system/state-meaning'
 
 import { Panel, Prose, StateBlock, Status, Value, type ResearchState } from '@/components/system'
 import { TableSkeleton } from '@/components/system/composition'
@@ -38,15 +40,41 @@ function pitState(status?: string): ResearchState {
 
 const DAY = 86_400_000
 
+interface Run { experiment_id?: string; dataset_sources?: Source[] }
+interface Listed { experiment_id: string; void?: boolean; status?: string; generated_at?: string | null }
+
+/**
+ * The dataset sources of the newest run that recorded them. The newest run is
+ * not always one: a search over a frozen panel (EXP-007) names the panel's
+ * experiment rather than its sources, so the registry is walked back, newest
+ * first, to the run that did.
+ */
+export async function newestSources(
+  read: <T>(url: string) => Promise<T>,
+): Promise<{ sources: Source[]; experiment: string | null }> {
+  const latest = await read<Run>('/api/quant/latest')
+  if (latest.dataset_sources?.length) return { sources: latest.dataset_sources, experiment: latest.experiment_id ?? null }
+  const listing = await read<{ experiments?: Listed[] }>('/api/quant/experiments')
+  const earlier = (listing.experiments ?? [])
+    .filter((e) => !e.void && e.status === 'complete' && e.generated_at && e.experiment_id !== latest.experiment_id)
+    .sort((a, b) => String(b.generated_at).localeCompare(String(a.generated_at)))
+    .slice(0, 4)
+  for (const e of earlier) {
+    const run = await read<Run>(`/api/quant/experiments/${encodeURIComponent(e.experiment_id)}`)
+    if (run.dataset_sources?.length) return { sources: run.dataset_sources, experiment: e.experiment_id }
+  }
+  return { sources: [], experiment: null }
+}
+
 export default function Coverage() {
   const [sources, setSources] = useState<Source[] | null>(null)
+  const [from, setFrom] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
-    fetch('/api/quant/latest')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d) => { if (alive) setSources(d.dataset_sources ?? []) })
+    newestSources((url) => readResource(url, 'artifact'))
+      .then((r) => { if (alive) { setSources(r.sources); setFrom(r.experiment) } })
       .catch((e: Error) => { if (alive) setError(e.message) })
     return () => { alive = false }
   }, [])
@@ -80,7 +108,7 @@ export default function Coverage() {
     return <Panel title="Usable window" state="waking" flush><TableSkeleton rows={9} columns={5} /></Panel>
   }
   if (!dated.length) {
-    return <Panel title="Coverage" state="unavailable"><StateBlock state="unavailable" title="No source carries a date range" detail="Nothing is drawn where a range was not recorded." /></Panel>
+    return <Panel title="Coverage" state="unavailable"><StateBlock state="unavailable" title="No run records a dated source" detail="Nothing is drawn where a range was not recorded." /></Panel>
   }
 
   const span = Math.max(1, bounds!.last - bounds!.first)
@@ -93,24 +121,24 @@ export default function Coverage() {
     <>
       <Panel
         title="Usable window"
-        subtitle="The dates every source covers at once"
+        subtitle={`The dates every source covers at once${from ? ` · sources as ${from} recorded them` : ''}`}
         state={usableDays > 0 ? 'recorded' : 'blocked'}
       >
         {/* The page's one Strip, at the top, belongs to the catalog; the
             window's own figures are stated here in a sentence, and the counts
             sit in the subtitles of the two panels below. */}
         <Prose>
-          The sources together span {totalDays} days, but only{' '}
-          <strong style={{ color: 'var(--ink)' }}>{usableDays} days</strong> are covered by all of
-          them at once — {new Date(bounds!.usableFrom).toISOString().slice(0, 10)} to{' '}
-          {new Date(bounds!.usableTo).toISOString().slice(0, 10)}. That intersection, not the
+          The sources together span {totalDays.toLocaleString('en-US')} days, but only{' '}
+          <strong style={{ color: 'var(--ink)' }}>{usableDays.toLocaleString('en-US')} days</strong> are covered by all of
+          them at once — <span className="sys-num">{new Date(bounds!.usableFrom).toISOString().slice(0, 10)}</span> to{' '}
+          <span className="sys-num">{new Date(bounds!.usableTo).toISOString().slice(0, 10)}</span>. That intersection, not the
           union, bounds any experiment needing every source, and it is the figure no
           individual row shows.
         </Prose>
       </Panel>
 
       <Panel title="Coverage" subtitle={`${dated.length} dated sources`} flush>
-        <div style={{ padding: 'var(--d-3)' }}>
+        <div style={{ padding: 'var(--d-3) var(--d-4)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--d-2)' }}>
             <span className="sys-meta">{new Date(bounds!.first).toISOString().slice(0, 10)}</span>
             <span className="sys-meta">{new Date(bounds!.last).toISOString().slice(0, 10)}</span>
@@ -122,10 +150,10 @@ export default function Coverage() {
             return (
               <div
                 key={`${s.dataset_id}-${s.role ?? ''}`}
-                style={{ display: 'grid', gridTemplateColumns: '190px 1fr 96px', gap: 'var(--d-2)', alignItems: 'center', height: 'var(--row-compact)' }}
+                style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 296px) 1fr 96px', gap: 'var(--d-3)', alignItems: 'center', height: 'var(--row-compact)' }}
               >
                 <span
-                  className="sys-meta"
+                  className="sys-meta sys-mono"
                   style={{ color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                   title={`${s.dataset_id}${s.role ? ` · ${s.role}` : ''}`}
                 >
@@ -180,13 +208,13 @@ export default function Coverage() {
               {sources.map((s) => (
                 <tr key={`${s.dataset_id}-${s.role ?? ''}`}>
                   <td style={{ fontFamily: 'var(--font-mono)' }}>{s.dataset_id}</td>
-                  <td>{s.role ?? '—'}</td>
+                  <td>{s.role ? plainWords(s.role) : '—'}</td>
                   <td className="num"><Value value={s.rows ?? null} kind="count" /></td>
                   <td className="num"><Value value={s.partitions ?? null} kind="count" /></td>
                   <td className="num">{s.min_date ?? <span className="sys-null">—</span>}</td>
                   <td className="num">{s.max_date ?? <span className="sys-null">—</span>}</td>
                   <td><Status state={pitState(s.point_in_time_status)} label={s.point_in_time_status ?? 'unknown'} /></td>
-                  <td><span className="sys-meta sys-meta--strong">{s.survivorship_status ?? '—'}</span></td>
+                  <td><span className="sys-meta sys-meta--strong">{s.survivorship_status ? plainWords(s.survivorship_status) : '—'}</span></td>
                   <td><span className="sys-meta sys-meta--strong">{s.retrieved_at?.slice(0, 10) ?? '—'}</span></td>
                 </tr>
               ))}

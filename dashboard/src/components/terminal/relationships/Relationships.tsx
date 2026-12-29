@@ -128,21 +128,28 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
       render: (x) => (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 7, height: 7, background: typeTone(x.type, nodeTypes), flex: 'none' }} />
-          <span>{entityName(x.label)}</span>
+          <span title={x.description ?? undefined}>{entityName(x.label)}</span>
         </span>
       ),
     },
     { key: 'type', header: 'Type', width: '16%', sort: (x) => x.type, text: (x) => words(x.type), render: (x) => <span className="sys-meta sys-meta--strong">{words(x.type)}</span> },
     { key: 'deg', header: 'Connections', numeric: true, sort: (x) => degree.get(x.id) ?? 0, render: (x) => <Value value={degree.get(x.id) ?? 0} kind="count" /> },
-    { key: 'desc', header: 'Description', text: (x) => x.description ?? '', render: (x) => <span style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-muted)' }}>{x.description ?? '—'}</span> },
-  ], [nodeTypes, degree])
+    {
+      key: 'desc', header: 'Description', text: (x) => x.description ?? '',
+      // Most providers send no description, and a column of dashes says
+      // nothing; it starts hidden unless most entities carry one. The selected
+      // entity's panel shows it either way.
+      optional: allNodes.filter((x) => x.description).length * 2 < allNodes.length,
+      render: (x) => <span className="sys-meta">{x.description ?? '—'}</span>,
+    },
+  ], [nodeTypes, degree, allNodes])
 
   const edgeColumns: DataColumn<GraphEdge>[] = useMemo(() => {
     const label = (id: string) => allNodes.find((x) => x.id === id)?.label ?? id
     return [
-      { key: 'src', header: 'From', width: '22%', sort: (e) => label(e.source_id), text: (e) => label(e.source_id), render: (e) => <span className="sys-mono">{label(e.source_id)}</span> },
+      { key: 'src', header: 'From', width: '22%', sort: (e) => label(e.source_id), text: (e) => label(e.source_id), render: (e) => <span>{entityName(label(e.source_id))}</span> },
       { key: 'type', header: 'Relationship', width: '18%', sort: (e) => edgePhrase(e.type), text: (e) => `${edgePhrase(e.type)} ${relationName(e.type)} ${e.type}`, render: (e) => <span className="sys-meta sys-meta--strong" title={e.type}>{edgePhrase(e.type)}</span> },
-      { key: 'tgt', header: 'To', width: '22%', sort: (e) => label(e.target_id), text: (e) => label(e.target_id), render: (e) => <span className="sys-mono">{label(e.target_id)}</span> },
+      { key: 'tgt', header: 'To', width: '22%', sort: (e) => label(e.target_id), text: (e) => label(e.target_id), render: (e) => <span>{entityName(label(e.target_id))}</span> },
       {
         key: 'conf', header: 'Confidence', unit: '0 to 1', numeric: true, sort: (e) => n(e.confidence),
         render: (e) => <Value value={n(e.confidence)} kind="share" digits={2} title="How strongly the provider asserts this relationship" />,
@@ -401,9 +408,9 @@ export default function Relationships({ initialSymbol = 'AAPL' }: { initialSymbo
                     ))}
                   </tbody>
                 </table>
-                <p className="u-meta" style={{ margin: 0, padding: 'var(--d-2) var(--d-3)', borderTop: '1px solid var(--rule)' }}>
+                <p className="wl-note">
                   Every relationship here is a provider&apos;s assertion, not a
-                  measurement. The provider is named on each edge for that reason.
+                  measurement, which is why each edge names its provider.
                 </p>
               </Panel>
             ) : null}
