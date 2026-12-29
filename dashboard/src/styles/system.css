@@ -1273,8 +1273,9 @@ a.status-key-link:hover { color: var(--ink); }
 .env-body td { border-bottom: 1px solid var(--rule); }
 
 /* ── object header ───────────────────────────────────────────────────────
-   The identity block at the top of any object workspace. It shares the
-   panels' edges, so the page has one left and one right edge. */
+   The summary strip under a workspace's title: its subject, state, headline
+   figures and actions. It shares the panels' edges, so the page has one left
+   and one right edge, and it never repeats the page title. */
 
 .sys-object {
   display: flex;
@@ -1287,29 +1288,15 @@ a.status-key-link:hover { color: var(--ink); }
   flex-wrap: wrap;
 }
 
-.sys-object-id { display: flex; align-items: center; gap: var(--d-3); min-width: 0; }
-
-.sys-object-glyph {
-  width: 30px; height: 30px; flex: none;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid var(--rule-strong);
-  font: 500 var(--t-body)/1 var(--font-num);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-muted);
-}
+.sys-object-id { display: grid; align-content: center; gap: 6px; min-width: 0; min-height: 34px; }
 
 .sys-object-name {
-  font: 500 var(--t-title) / 1.05 var(--font-num);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--tracking-figure);
-  color: var(--ink);
   margin: 0;
+  font: 500 var(--t-body-lg) / 1.3 var(--font-sans);
+  color: var(--ink);
 }
 
-.sys-object-sub {
-  display: flex; align-items: center; gap: var(--d-2);
-  margin-top: 4px; flex-wrap: wrap;
-}
+.sys-object-sub { display: flex; align-items: center; gap: var(--d-2); flex-wrap: wrap; }
 
 .sys-object-facts {
   display: flex; align-items: stretch; gap: var(--d-3) 0;

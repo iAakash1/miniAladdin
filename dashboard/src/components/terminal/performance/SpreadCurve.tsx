@@ -184,11 +184,9 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
   return (
     <>
       <ObjectHeader
-        glyph="∿"
-        name="Performance"
-        kind="quantile spread in rank points"
+        subject={[curve.model_id ? modelName(curve.model_id) : null, curve.target ? targetName(curve.target) : null].filter(Boolean).join(' · ') || 'Quantile spread in rank points'}
         state="experimental"
-        detail={[curve.model_id ? modelName(curve.model_id) : null, curve.target ? targetName(curve.target) : null].filter(Boolean).join(' · ') || undefined}
+        detail={curve.model_id || curve.target ? 'Quantile spread in rank points' : undefined}
         facts={[
           { label: 'Periods', value: s.periods ?? null, digits: 0, kind: 'count' },
           { label: 'Gross cumulative', value: s.gross_cumulative ?? null, digits: 2, unit: 'rp', signed: true },

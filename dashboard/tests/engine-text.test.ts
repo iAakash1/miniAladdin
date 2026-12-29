@@ -35,6 +35,18 @@ test('a state shouted in capitals reads as an ordinary word', () => {
   assert.equal(html('this makes it a DEVELOPMENT candidate'), 'This makes it a development candidate')
 })
 
+test('shouted caveats and verdicts read as ordinary words', () => {
+  assert.equal(html('NOT APPLICABLE — the input is a rank series'), 'Not applicable — the input is a rank series')
+  assert.equal(html('NO PRODUCTION CANDIDATE'), 'No production candidate')
+  assert.equal(html('Signal survives significance but NOT costs'), 'Signal survives significance but not costs')
+})
+
+test('LOW is lowered as a level but kept as a ticker', () => {
+  assert.equal(html('The engine returns a Buy with LOW risk'), 'The engine returns a Buy with low risk')
+  assert.equal(html('Volatility is LOW this quarter'), 'Volatility is low this quarter')
+  assert.equal(html('LOW reported earnings above HD'), 'LOW reported earnings above HD')
+})
+
 test('a file path is set as code in one piece', () => {
   assert.equal(
     html('no holdout contract at docs/HOLDOUT_CONTRACT.md. Retry'),

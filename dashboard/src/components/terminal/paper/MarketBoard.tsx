@@ -151,7 +151,7 @@ export default function MarketBoard({
       <Panel
         title="Market"
         subtitle={response ? `Prices as of ${formatDay(response.data_as_of)}` : undefined}
-        actions={response?.stale ? <Status state="stale" label="STALE" title={response.stale_reason ?? undefined} /> : undefined}
+        actions={response?.stale ? <Status state="stale" title={response.stale_reason ?? undefined} /> : undefined}
         flush
       >
         <div className="sys-tabs" role="tablist" aria-label="Rank stocks by">

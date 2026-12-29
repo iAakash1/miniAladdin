@@ -677,7 +677,7 @@ export function DrawdownChart({
 /* ── histogram ─────────────────────────────────────────────────────────── */
 
 export function Histogram({
-  values, bins = 28, height = 160, title, unit, marks,
+  values, bins = 28, height = 160, title, unit, marks, sided = false,
 }: {
   values: number[]
   bins?: number
@@ -686,6 +686,9 @@ export function Histogram({
   unit?: string
   /** Vertical rules — a VaR cutoff, a mean, a threshold. */
   marks?: { at: number; label: string; color?: string }[]
+  /** Colour both sides of zero, as a book's shorts and longs are, rather
+   *  than only a loss tail. */
+  sided?: boolean
 }) {
   const [measure, canvas] = useChartWidth()
   const finite = values.filter((v) => Number.isFinite(v))
@@ -717,7 +720,7 @@ export function Histogram({
             x={bx(i)} width={Math.max(1, bw)}
             y={PAD.top + ih - (c / peak) * ih}
             height={(c / peak) * ih}
-            fill={lo + i * width < 0 ? 'var(--e-neg)' : 'var(--ink-muted)'}
+            fill={lo + i * width < 0 ? 'var(--e-neg)' : sided ? 'var(--e-pos)' : 'var(--ink-muted)'}
             opacity={0.55}
           />
         ))}

@@ -125,11 +125,8 @@ export default function ModelCompare() {
   return (
     <>
       <ObjectHeader
-        glyph="⇄"
-        name="Compare"
-        kind="model against model"
-        state={subjects.length >= 2 ? 'recorded' : 'unknown'}
-        detail={subjects.length >= 2 ? `${subjects[0].label} is the baseline` : 'Choose two or more'}
+        subject="Model against model"
+        state={subjects.length >= 2 ? 'recorded' : undefined}
         facts={[
           { label: 'Registered', value: rows.length, kind: 'count' },
           { label: 'Selected', value: picked.length, kind: 'count' },
@@ -146,7 +143,7 @@ export default function ModelCompare() {
 
       <Panel
         title="Select models"
-        subtitle={picked.length ? `${picked.length} selected` : 'Choose two or more'}
+        subtitle={picked.length < 2 ? 'Choose two or more' : undefined}
         flush
         actions={picked.length ? <button className="sys-btn" onClick={() => setPicked([])}>Clear</button> : null}
       >

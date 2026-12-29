@@ -348,9 +348,7 @@ export default function RiskWorkbench() {
   return (
     <>
       <ObjectHeader
-        glyph="R"
-        name="Risk"
-        kind={data.model_id ? [modelName(data.model_id), data.target ? targetName(data.target) : null].filter(Boolean).join(' · ') : 'research book'}
+        subject={data.model_id ? [modelName(data.model_id), data.target ? targetName(data.target) : null].filter(Boolean).join(' · ') : 'Research book'}
         state={data.risk_contributions_unavailable ? 'blocked' : 'recorded'}
         detail={data.as_of ? `As of ${data.as_of}` : undefined}
         facts={[

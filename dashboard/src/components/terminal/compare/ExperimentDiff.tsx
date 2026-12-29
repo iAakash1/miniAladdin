@@ -190,11 +190,8 @@ export default function ExperimentDiff() {
   return (
     <>
       <ObjectHeader
-        glyph="Δ"
-        name="Difference"
-        kind="experiment against experiment"
+        subject={`${left} against ${right}`}
         state={a && b ? 'recorded' : 'waking'}
-        detail={`${left} → ${right}`}
         facts={[
           { label: 'Fields compared', value: rows.length || null, kind: 'count' },
           { label: 'Changed', value: rows.length ? counts.changed : null, kind: 'count' },
@@ -225,7 +222,6 @@ export default function ExperimentDiff() {
           page needs no separate panel just to hold them. */}
       <Panel
         title="Difference"
-        subtitle={`${left} → ${right}`}
         state={a && b ? undefined : 'waking'}
         flush
         actions={

@@ -156,12 +156,14 @@ export default function PortfolioWorkbench() {
       ),
     },
     { key: 'side', header: 'Side', width: '12%', sort: (w) => w.side, text: (w) => w.side, render: (w) => <Status state={w.weight >= 0 ? 'recorded' : 'experimental'} label={w.side} /> },
-    { key: 'w', header: 'Weight', unit: 'share of capital', numeric: true, sort: (w) => w.weight, render: (w) => <Value value={w.weight} digits={6} signed tone /> },
-    { key: 'abs', header: 'Gross weight', unit: 'share of capital', numeric: true, optional: true, sort: (w) => Math.abs(w.weight), render: (w) => <Value value={Math.abs(w.weight)} digits={6} /> },
-    { key: 'sig', header: 'Signal', unit: 'rank', numeric: true, sort: (w) => w.signal ?? null, render: (w) => <Value value={w.signal ?? null} digits={6} signed /> },
+    { key: 'w', header: 'Weight', unit: 'share of capital', numeric: true, sort: (w) => w.weight, render: (w) => <Value value={w.weight} kind="weight" title={String(w.weight)} /> },
+    { key: 'abs', header: 'Gross weight', unit: 'share of capital', numeric: true, optional: true, sort: (w) => Math.abs(w.weight), render: (w) => <Value value={Math.abs(w.weight)} kind="magnitude" /> },
+    { key: 'sig', header: 'Signal', unit: 'rank', numeric: true, sort: (w) => w.signal ?? null, render: (w) => <Value value={w.signal ?? null} kind="score" /> },
     {
+      // Signed, because a hedge takes risk away; not coloured, because adding
+      // risk is not good news and taking it away is not bad news.
       key: 'rc', header: 'Risk share', unit: 'share of vol', numeric: true, sort: (w) => w.risk_share,
-      render: (w) => <Value value={w.risk_share} digits={4} title={w.risk_share === null ? 'Not available: the covariance could not describe this book' : undefined} />,
+      render: (w) => <Value value={w.risk_share} digits={4} signed title={w.risk_share === null ? 'Not available: the covariance could not describe this book' : undefined} />,
     },
     {
       key: 'ratio', header: 'Risk per unit weight', unit: 'ratio', numeric: true, optional: true,
@@ -179,9 +181,7 @@ export default function PortfolioWorkbench() {
   return (
     <>
       <ObjectHeader
-        glyph="B"
-        name="Book"
-        kind={[data.model_id ? modelName(data.model_id) : null, data.target ? targetName(data.target) : null].filter(Boolean).join(' · ') || 'Research allocation'}
+        subject={[data.model_id ? modelName(data.model_id) : null, data.target ? targetName(data.target) : null].filter(Boolean).join(' · ') || 'Research allocation'}
         state={data.status === 'ok' ? 'recorded' : 'unavailable'}
         detail={data.as_of ? `As of ${data.as_of}` : undefined}
         facts={[
@@ -223,8 +223,16 @@ export default function PortfolioWorkbench() {
           <Prose>
             <strong>{researchLabel(data.method ?? method)}</strong>
             {': '}
-            {methods.find((m) => m.name === (data.method ?? method))?.description}
+            <EngineText text={methods.find((m) => m.name === (data.method ?? method))?.description ?? ''} />
           </Prose>
+          {shorts.length && (data.method ?? method) !== 'mean_variance' ? (
+            <Prose size="tight">
+              In this book the allocator only sets how large each position is.
+              Whether a name is held long or short comes from the model&apos;s
+              ranking, and the book is then balanced to a net of zero, which is
+              why it holds {shorts.length} short{shorts.length === 1 ? '' : 's'}.
+            </Prose>
+          ) : null}
           <Prose size="tight">
             Changing the allocator rebuilds the book from the same signal. If the
             result stays poor across every construction, the construction is not
@@ -279,6 +287,7 @@ export default function PortfolioWorkbench() {
             unit="weight"
             bins={20}
             title=""
+            sided
             marks={[{ at: 0, label: '0', color: 'var(--rule-focus)' }]}
           />
           <p className="sys-caption">
@@ -295,7 +304,7 @@ export default function PortfolioWorkbench() {
                 <tr><td>Positions</td><td className="num"><Value value={weights.length} kind="count" /></td></tr>
                 <tr>
                   <td>Herfindahl</td>
-                  <td className="num"><Value value={herfindahl} digits={5} title="Sum of squared gross weight shares" /></td>
+                  <td className="num"><Value value={herfindahl} kind="share" digits={4} title="Sum of squared gross weight shares" /></td>
                 </tr>
                 <tr>
                   <td>Effective names</td>
@@ -303,7 +312,7 @@ export default function PortfolioWorkbench() {
                 </tr>
                 <tr>
                   <td>Top 5 share</td>
-                  <td className="num"><Value value={topFive} digits={4} /></td>
+                  <td className="num"><Value value={topFive} kind="share" /></td>
                 </tr>
               </tbody>
             </table>
@@ -325,14 +334,14 @@ export default function PortfolioWorkbench() {
                     <td style={{ width: '46%' }} title={k}>{researchLabel(k)}</td>
                     <td className="num" style={{ whiteSpace: 'normal', textAlign: 'left' }}>
                       {typeof v === 'number'
-                        ? <Value value={v} digits={2} />
-                        : <span className="sys-meta sys-meta--strong">{plainHead(String(v))}</span>}
+                        ? <Value value={v} kind={k.endsWith('_usd') ? 'currency' : undefined} digits={2} />
+                        : <span className="sys-meta sys-meta--strong"><EngineText text={plainHead(String(v))} /></span>}
                     </td>
                   </tr>
                 ))}
             </tbody>
           </table>
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-micro)', color: 'var(--ink-faint)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             This is an execution estimate for moving from cash into the displayed
             illustrative book. It is not subtracted from the rank series and is
             not presented as a gross-to-net return waterfall.
@@ -349,8 +358,9 @@ export default function PortfolioWorkbench() {
                     <td className="num">
                       <Value
                         value={typeof v === 'number' ? v : null}
-                        digits={k === 'total_bps' ? 2 : 4}
-                        unit={data.cost?.breakdown_units?.[k] === 'USD' ? 'USD' : (data.cost?.breakdown_units?.[k] ?? undefined)}
+                        kind={data.cost?.breakdown_units?.[k] === 'USD' ? 'currency' : undefined}
+                        digits={2}
+                        unit={data.cost?.breakdown_units?.[k] ?? undefined}
                       />
                     </td>
                   </tr>
@@ -374,7 +384,9 @@ export default function PortfolioWorkbench() {
                     <tr key={k}>
                       <td style={{ width: '52%' }} title={k}>{researchLabel(k)}</td>
                       <td className="num">
-                        {typeof v === 'number' ? <Value value={v} digits={4} /> : <span className="sys-meta sys-meta--strong">{typeof v === 'boolean' ? (v ? 'Yes' : 'No') : researchLabel(String(v))}</span>}
+                        {typeof v === 'number'
+                          ? <Value value={v} digits={k === 'effective_names' ? 2 : /exposure|weight/.test(k) ? 4 : Number.isInteger(v) ? 0 : 4} />
+                          : <span className="sys-meta sys-meta--strong">{typeof v === 'boolean' ? (v ? 'Yes' : 'No') : researchLabel(String(v))}</span>}
                       </td>
                     </tr>
                   ))}

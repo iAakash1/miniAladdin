@@ -97,7 +97,7 @@ function Record({ record }: { record: EvidenceRecord }) {
     <div className="ci__record" data-stale={record.stale ? 'true' : undefined}>
       <div className="ci__record-head">
         <code className="ci__id">{record.evidence_id}</code>
-        {record.stale ? <Status state="stale" label="STALE" /> : null}
+        {record.stale ? <Status state="stale" /> : null}
       </div>
       <table className="sys-table sys-table--compact ci__fields">
         <tbody>

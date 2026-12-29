@@ -41,13 +41,17 @@ export interface HeaderFact {
   method?: string
 }
 
+/**
+ * The summary strip under a workspace's title: what the page is about, its
+ * state, its headline figures and its actions. The page title already names
+ * the page, so this names its subject (the model and target a book was built
+ * from, the universe a factor run covered) and never repeats the title.
+ */
 export function ObjectHeader({
-  glyph, name, kind, state, detail, facts, actions, object,
+  subject, state, detail, facts, actions, object,
 }: {
-  /** One or two characters. The object kind's mark. */
-  glyph: string
-  name: string
-  kind?: string
+  /** What the page is about, in sentence case. */
+  subject: string
   state?: ResearchState
   detail?: ReactNode
   /** Up to six. More than that is a metric strip, not an identity. */
@@ -62,16 +66,14 @@ export function ObjectHeader({
   return (
     <header className="sys-object">
       <div className="sys-object-id">
-        <span className="sys-object-glyph" aria-hidden>{glyph}</span>
-        <div style={{ minWidth: 0 }}>
-          <h1 className="sys-object-name">{name}</h1>
+        <p className="sys-object-name">{subject}</p>
+        {state || detail ? (
           <div className="sys-object-sub">
-            {kind ? <span className="sys-label">{kind}</span> : null}
             {state ? <Status state={state} /> : null}
             {detail ? <span className="sys-meta">{detail}</span> : null}
           </div>
-          {object ? <Relations object={object} /> : null}
-        </div>
+        ) : null}
+        {object ? <Relations object={object} /> : null}
       </div>
 
       {facts?.length ? (

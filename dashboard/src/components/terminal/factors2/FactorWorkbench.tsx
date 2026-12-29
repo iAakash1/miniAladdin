@@ -195,9 +195,7 @@ export default function FactorWorkbench({ linked }: { linked?: string }) {
   return (
     <>
       <ObjectHeader
-        glyph="K"
-        name="Factors"
-        kind={lab.universe?.name ? `${plainWords(lab.universe.name)} universe` : 'factor laboratory'}
+        subject={lab.universe?.name ? `${plainWords(lab.universe.name)} universe` : 'Factor laboratory'}
         state={lab.status === 'STALE' || lab.degraded?.length ? 'stale' : 'recorded'}
         detail={lab.window ? `${lab.window.start} → ${lab.window.end}` : undefined}
         facts={[
@@ -217,13 +215,13 @@ export default function FactorWorkbench({ linked }: { linked?: string }) {
       />
 
       {lab.degraded?.length ? (
-        <Panel title="Partial results" state="stale">
+        <Panel title="Partial results" state="warning">
           <Prose>These estimators raised. What is shown below is real but incomplete.</Prose>
           <table className="sys-table sys-table--compact">
             <tbody>
               {lab.degraded.map((d) => (
                 <tr key={d.estimator}>
-                  <td style={{ fontFamily: 'var(--font-mono)' }}>{d.estimator}</td>
+                  <td className="sys-mono">{d.estimator}</td>
                   <td><span className="sys-meta sys-meta--strong"><EngineText text={d.reason} /></span></td>
                 </tr>
               ))}

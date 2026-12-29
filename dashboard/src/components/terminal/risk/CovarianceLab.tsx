@@ -155,9 +155,7 @@ export default function CovarianceLab() {
   return (
     <>
       <ObjectHeader
-        glyph="Σ"
-        name="Covariance"
-        kind="four estimators, one panel"
+        subject="Four estimators, one panel"
         state={rows.some((r) => !r.positive_semi_definite) ? 'blocked' : 'recorded'}
         // The spread is explained in the panel below when it is large enough
         // to matter; the header states it only when that panel is not shown.
@@ -178,8 +176,8 @@ export default function CovarianceLab() {
       />
 
       {spread !== null && spread > 0.02 ? (
-        <Panel title="The estimator is a choice" state="stale">
-          <Prose>
+        <Panel title="The estimator is a choice">
+          <Prose caution>
             Portfolio volatility moves by {(spread * 100).toFixed(1)}% across these
             four matrices, on identical returns and identical weights. Any single
             risk number quoted from this book carries that uncertainty and is not
@@ -190,12 +188,12 @@ export default function CovarianceLab() {
 
       {impossible.length ? (
         <Panel title="Impossible values" state="blocked">
-          <p style={{ margin: '0 0 var(--d-2)', fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)', maxWidth: '84ch' }}>
+          <Prose>
             A diversification ratio has a hard floor of 1: correlation can only
             push portfolio volatility below the weighted average of its parts,
             never above. A value under 1 is the matrix reporting that it is not a
             covariance matrix, and it looks like an ordinary number.
-          </p>
+          </Prose>
           <table className="sys-table sys-table--compact">
             <tbody>
               {impossible.map((r) => (

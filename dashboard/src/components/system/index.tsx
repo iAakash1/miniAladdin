@@ -133,11 +133,14 @@ export function Value({
 
   // One formatter for every figure in the product. A component that reaches
   // for toFixed is a component that will disagree with its neighbour.
+  // A figure that does not say what kind it is gets no sign and no colour
+  // unless the caller asks: a "+" or a green on a count, a share or a size
+  // claims a direction the figure does not have.
   const q = format(value, kind ?? 'ratio', {
     digits,
-    signed,
+    signed: signed ?? (kind ? undefined : false),
     unit,
-    tone,
+    tone: tone ?? (kind ? undefined : false),
   })
 
   if (q.absent) {
