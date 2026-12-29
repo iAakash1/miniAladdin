@@ -34,7 +34,7 @@ export const MEASURE_LABELS: Record<string, string> = {
   calmar: 'Calmar',
   ulcer_performance_index: 'Ulcer performance index',
   omega: 'Omega',
-  annualised_turnover: 'Annualised turnover',
+  annualised_turnover: 'Annualized turnover',
   capm_alpha: 'CAPM alpha',
   information_ratio: 'Information ratio',
   mean_ic: 'Mean IC',

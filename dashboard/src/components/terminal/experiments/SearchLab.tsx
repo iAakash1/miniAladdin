@@ -276,12 +276,12 @@ export default function SearchLab({ experimentId = 'EXP-007' }: { experimentId?:
                 substantially better than their validation folds. That is not a
                 fault in the search — a wide search is supposed to find the edges
                 of what the data supports — but it means the leaderboard below is
-                mostly a ranking of how well configurations memorised, and the
-                diagnosis column matters more than the coefficient column.
+                mostly a ranking of how well configurations memorized, and the
+                diagnosis column matters more than the rank IC column.
               </>
             ) : (
               <>
-                The diagnosis column matters more than the coefficient column. A
+                The diagnosis column matters more than the rank IC column. A
                 configuration that fit the training folds well and the validation
                 folds poorly sorts to the top of an IC ranking while being the
                 least trustworthy row in it.

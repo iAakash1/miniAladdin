@@ -163,7 +163,7 @@ export function signalSentence(verdict: string | null): string {
 }
 
 export const DISCLAIMER =
-  'An educational quantitative signal, not personalised investment advice.'
+  'An educational quantitative signal, not personalized investment advice.'
 
 /* ── why isn't this stronger ───────────────────────────────────────────────
  *

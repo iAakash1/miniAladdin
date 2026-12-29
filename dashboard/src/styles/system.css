@@ -1653,6 +1653,7 @@ tr[data-selected='true'] .sys-row-actions { opacity: 1; }
 .sys-related__link {
   display: inline-flex; align-items: baseline; gap: var(--d-2);
   color: inherit;
+  text-decoration: none;
   border-bottom: 1px solid transparent;
 }
 .sys-related__link:hover { border-bottom-color: var(--rule-strong); }

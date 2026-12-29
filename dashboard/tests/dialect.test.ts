@@ -14,6 +14,15 @@ import test from 'node:test'
 
 import { visibleStrings } from './visible-strings'
 
+/** Stems whose -ise ending is British: "memorise", "annualised", "stabilisation". */
+const ISE_STEMS = [
+  'memor', 'annual', 'emphas', 'synthes', 'random', 'regular', 'stabil', 'special', 'character', 'general',
+  'parameter', 'penal', 'final', 'capital', 'critic', 'apolog', 'token', 'neutral', 'harmon', 'legal', 'mobil',
+  'ideal', 'symbol', 'personal', 'digit', 'monet', 'amort', 'item', 'vector', 'serial', 'econom', 'subsid',
+  'jeopard', 'formal', 'global', 'local', 'margin', 'national', 'rational', 'central', 'util', 'scrutin',
+  'sanit', 'author', 'hypothes', 'theor', 'quant', 'discret', 'winsor', 'industrial', 'commercial', 'visual',
+]
+
 const BRITISH = new RegExp(
   '\\b(' + [
     'colour\\w*', 'behaviour\\w*', 'authoris\\w*', 'organis\\w*', 'summaris\\w*', 'recognis\\w*',
@@ -22,6 +31,14 @@ const BRITISH = new RegExp(
     'categoris\\w*', 'customis\\w*', 'minimis\\w*', 'maximis\\w*', 'utilis\\w*', 'neighbour\\w*', 'programme\\w*',
     'artefact\\w*', '(?:un)?labelled', 'modelling', 'travelled', 'signalling', 'ageing', 'judgement', 'whilst', 'amongst',
     'realised', 'realises', 'realising',
+    // -ise verbs and their nouns, matched on the verb's own endings so
+    // "specialist", "criticism" and "characteristic" are not caught.
+    '(?:' + ISE_STEMS.join('|') + ')is(?:e|ed|es|ing|ation|ations|er|ers)',
+    'labour\\w*', 'honour\\w*', 'rumour\\w*', 'endeavour\\w*', 'fibre', 'metres?', 'litres?', 'theatre\\w*', 'calibre',
+    'defence', 'offence', 'pretence', 'fulfil', 'fulfilment', 'enrolment', 'instalment', 'skilful', 'wilful',
+    'learnt', 'spelt', 'sceptic\\w*', 'cheque\\w*', 'tyres?', 'aluminium', 'jewellery', 'analogue',
+    'travelling', 'cancelling', 'labelling', 'modelled', 'signalled', 'fuelled', 'totalled', 'levelled',
+    'channelled', 'focussed', 'focussing', 'benefitted', 'equalled',
   ].join('|') + ')\\b', 'i',
 )
 

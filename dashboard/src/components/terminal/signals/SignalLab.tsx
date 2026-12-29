@@ -248,7 +248,7 @@ export default function SignalLab({ linked }: { linked?: string }) {
             </table>
             <p className="sys-caption">
               An information coefficient is a cross-sectional rank correlation. It
-              is not a return, and it does not become one by being annualised.
+              is not a return, and it does not become one by being annualized.
             </p>
           </Panel>
 

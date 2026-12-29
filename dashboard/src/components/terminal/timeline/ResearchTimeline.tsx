@@ -245,7 +245,7 @@ export default function ResearchTimeline() {
       >
         {byDay.length === 0 ? (
           <p className="sys-empty" style={{ padding: 'var(--d-3)' }}>
-            No events. Nothing recorded a timestamp for the selected kinds, and no event is synthesised to fill the gap.
+            No events. Nothing recorded a timestamp for the selected kinds, and no event is synthesized to fill the gap.
           </p>
         ) : (
           <div style={{ padding: 'var(--d-3)' }}>

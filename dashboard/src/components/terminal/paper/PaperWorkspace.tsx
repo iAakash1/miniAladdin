@@ -715,10 +715,10 @@ function Orders({
                       <button
                         type="button" className="sys-btn sys-btn--xs sys-btn--primary"
                         disabled={mine.at === 'working'}
-                        aria-label={`Confirm cancelling the ${o.symbol} order`}
+                        aria-label={`Confirm canceling the ${o.symbol} order`}
                         onClick={() => run(o.id)}
                       >
-                        {mine.at === 'working' ? 'Cancelling…' : 'Cancel order'}
+                        {mine.at === 'working' ? 'Canceling…' : 'Cancel order'}
                       </button>
                       <button
                         type="button" className="sys-btn sys-btn--xs"

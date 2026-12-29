@@ -266,8 +266,10 @@ export function Panel({
         <div className="sys-panel-head__end">
           {badge ? <Badge tone={badgeTone}>{badge}</Badge> : null}
           {/* The expected case says nothing; only a state that changes how
-              the panel should be read is shown. */}
-          {state && state !== 'live' && state !== 'waking' ? <Status state={state} /> : null}
+              the panel should be read is shown. Recorded is the expected case
+              of the research pages, where every panel reads a stored artifact,
+              and a chip saying so on each one is the same word down the page. */}
+          {state && state !== 'live' && state !== 'waking' && state !== 'recorded' ? <Status state={state} /> : null}
           {actions}
         </div>
       </header>

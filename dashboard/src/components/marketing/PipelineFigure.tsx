@@ -97,7 +97,7 @@ export default function PipelineFigure() {
       <ol className="lp-pipe__steps">
         <li><b>Providers answer</b><span>or say that they did not. A missing input stays missing.</span></li>
         <li><b>Evidence is reconciled</b><span>readings are compared across vendors, never averaged into one.</span></li>
-        <li><b>The engine sets the signal</b><span>deterministic factor math, a macro gate on momentum, itemised confidence.</span></li>
+        <li><b>The engine sets the signal</b><span>deterministic factor math, a macro gate on momentum, itemized confidence.</span></li>
         <li><b>The narrative cites</b><span>and is validated against the evidence. Failing sections are withheld.</span></li>
       </ol>
     </figure>

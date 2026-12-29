@@ -155,7 +155,7 @@ export default function Ideas() {
               : 'Nothing to list here right now.'}
           </p>
         )}
-        <p className="wl-note">{note} Not personalised advice.</p>
+        <p className="wl-note">{note} Not personalized advice.</p>
       </div>
     </Panel>
   )

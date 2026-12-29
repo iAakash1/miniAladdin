@@ -24,18 +24,25 @@ type State =
   | { status: 'ready'; relations: Relation[] }
   | { status: 'unavailable'; detail: string }
 
-export default function ExperimentRelations({ experimentId = 'EXP-006' }: { experimentId?: string }) {
-  const [state, setState] = useState<State>({ status: 'reading' })
+export default function ExperimentRelations({ experimentId, edges }: {
+  experimentId: string
+  /** The experiment's artifact when the page has already read it, so it is not read twice. */
+  edges?: ExperimentEdges
+}) {
+  const [fetched, setFetched] = useState<State>({ status: 'reading' })
 
   useEffect(() => {
+    if (edges) return
     let alive = true
     readResource<ExperimentEdges>(`/api/quant/experiments/${encodeURIComponent(experimentId)}`, 'artifact')
       .then((d) => {
-        if (alive) setState({ status: 'ready', relations: experimentRelations(d) })
+        if (alive) setFetched({ status: 'ready', relations: experimentRelations(d) })
       })
-      .catch((e: Error) => { if (alive) setState({ status: 'unavailable', detail: e.message }) })
+      .catch((e: Error) => { if (alive) setFetched({ status: 'unavailable', detail: e.message }) })
     return () => { alive = false }
-  }, [experimentId])
+  }, [experimentId, edges])
+
+  const state: State = edges ? { status: 'ready', relations: experimentRelations(edges) } : fetched
 
   return (
     <Panel
@@ -79,8 +86,7 @@ export default function ExperimentRelations({ experimentId = 'EXP-006' }: { expe
             ))}
           </ul>
           <Prose size="fine">
-            Each edge is named by the experiment&rsquo;s own recorded run. Nothing
-            here is connected because it seemed like it should be.
+            Every link here comes from the experiment&rsquo;s own recorded run; none is inferred.
           </Prose>
         </>
       )}

@@ -25,7 +25,7 @@ const STATUS_MAP: Record<string, ResearchState> = {
 const UNIT_LABEL: Record<string, string> = {
   return: 'a return, in the series’ own units',
   return_magnitude: 'a magnitude — reported positive, so no consumer renders a double negative',
-  annualised_volatility: 'an annualised volatility',
+  annualised_volatility: 'an annualized volatility',
   ratio: 'a ratio — dimensionless, so a percent sign would be wrong',
   other: 'unclassified',
 }
@@ -145,7 +145,7 @@ export default function MetricInspector() {
                     <td style={{ whiteSpace: 'normal' }}>{UNIT_LABEL[def.unit] ?? def.unit}</td>
                   </tr>
                   <tr>
-                    <td style={{ color: 'var(--ink-muted)' }}>Annualisation</td>
+                    <td style={{ color: 'var(--ink-muted)' }}>Annualization</td>
                     <td style={{ whiteSpace: 'normal' }}>{ANN_LABEL[def.annualisation] ?? def.annualisation}</td>
                   </tr>
                   <tr>

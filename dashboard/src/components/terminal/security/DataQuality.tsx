@@ -363,7 +363,7 @@ export default function DataQuality({ symbol }: { symbol: string }) {
             <Prose size="fine">
               A missing session is counted only inside the window every
               provider covers, so it is a session that vendor genuinely lacks
-              while others have it — not a vendor penalised for being asked for
+              while others have it — not a vendor penalized for being asked for
               a shorter history.
             </Prose>
           ) : null}

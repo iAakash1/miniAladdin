@@ -146,7 +146,7 @@ export const SEMANTICS: Record<Kind, Semantics> = {
     direction: 'lower-better', delta: 'absolute', scale: 'none',
   },
   volatility: {
-    label: 'annualised volatility', class: 'dispersion',
+    label: 'annualized volatility', class: 'dispersion',
     direction: 'neither', delta: 'absolute', scale: 'unit',
     zeroMeans: 'no variation in the sample, which usually means too few observations',
   },

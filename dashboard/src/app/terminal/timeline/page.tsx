@@ -24,7 +24,7 @@ export default function TimelinePage() {
           </Panel>
           <Panel title="Gaps are real">
             <p className="sys-prose sys-prose--tight">
-              Nothing is synthesised to fill a quiet stretch. Where the artifacts
+              Nothing is synthesized to fill a quiet stretch. Where the artifacts
               carry no event timestamp the event is absent, because an inferred
               timestamp on a research record is a fact the record does not
               contain — and a timeline that guesses is worse than one with holes.

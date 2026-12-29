@@ -147,8 +147,8 @@ export default function FactorDetail({
           state="experimental"
         >
           <Strip metrics={[
-            { label: 'Annualised return', value: n(portfolio.annualised_return), digits: 4, signed: true, tone: true },
-            { label: 'Annualised volatility', value: n(portfolio.annualised_volatility), digits: 4 },
+            { label: 'Annualized return', value: n(portfolio.annualised_return), digits: 4, signed: true, tone: true },
+            { label: 'Annualized volatility', value: n(portfolio.annualised_volatility), digits: 4 },
             { label: 'Sharpe', value: n(portfolio.sharpe), digits: 3, signed: true, tone: true , kind: 'sharpe', method: 'sharpe' },
             { label: 'Max drawdown', value: n(portfolio.max_drawdown), digits: 4, tone: true , kind: 'drawdown', method: 'max_drawdown' },
             { label: 'Hit rate', value: n(portfolio.hit_rate), digits: 3 },

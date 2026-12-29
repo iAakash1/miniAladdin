@@ -217,7 +217,7 @@ const FIELDS: Record<string, string> = {
   spread_source: 'Spread source',
   observations: 'Observations',
   alpha_per_period: 'Alpha per period',
-  alpha_annualised: 'Alpha, annualised',
+  alpha_annualised: 'Alpha, annualized',
   alpha_t_stat: 'Alpha t-stat',
   alpha_significant: 'Alpha significant',
   betas: 'Loading',

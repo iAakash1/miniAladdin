@@ -7,6 +7,8 @@
  * and a negative result stays visible.
  */
 
+import { plainWords } from '@/components/system/state-meaning'
+
 export interface HistoryRow {
   id: string
   status: 'COMPLETE' | 'PREREGISTERED_NOT_RUN' | 'PREPARED_NOT_RUN'
@@ -28,6 +30,17 @@ export interface HistoryPayload {
 }
 
 /** The label a reader sees for a row's run state. Not-run studies are never dressed as results. */
+/** Results whose keys do not read as words once re-cased. */
+const RESULT_WORDS: Record<string, string> = {
+  IMPROVES_ONLY_LINEAR: 'Improves linear model only',
+  ANALYST_NO_RELIABLE_VALUE: 'No reliable value',
+}
+
+/** A study's recorded result in words: NO_ORDERING_GAIN as "No ordering gain". */
+export function resultLabel(key: string): string {
+  return RESULT_WORDS[key] ?? plainWords(key)
+}
+
 export function runStateLabel(status: HistoryRow['status']): string {
   if (status === 'COMPLETE') return 'complete'
   if (status === 'PREREGISTERED_NOT_RUN') return 'preregistered · not run'

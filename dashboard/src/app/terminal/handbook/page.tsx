@@ -7,7 +7,7 @@ import StateKey from '@/components/system/StateKey'
 
 export const metadata: Metadata = {
   title: 'Handbook',
-  description: 'Every reported measure with its unit, annualisation, inputs and failure conditions, generated from the engine.',
+  description: 'Every reported measure with its unit, annualization, inputs and failure conditions, generated from the engine.',
 }
 
 export default async function HandbookPage({
@@ -30,7 +30,7 @@ export default async function HandbookPage({
           </Panel>
           <Panel title="Derived, not written">
             <p className="sys-prose sys-prose--tight">
-              Units, annualisation, inputs and applicability are read from the risk
+              Units, annualization, inputs and applicability are read from the risk
               engine&apos;s methodology table. A handbook maintained by hand is wrong
               the first time a convention changes, and a wrong handbook is worse
               than none.

@@ -28,7 +28,7 @@ export default function LabPage() {
             <Prose size="tight">
               A training IC of 0.19 against a validation IC of 0.03 is not a good
               model with a caveat. Roughly a sixth of the fit survived; the rest
-              was memorisation, and the validation figure is the model&apos;s real
+              was memorization, and the validation figure is the model&apos;s real
               signal.
             </Prose>
           </Panel>

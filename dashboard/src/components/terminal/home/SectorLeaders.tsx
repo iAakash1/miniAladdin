@@ -91,7 +91,7 @@ export default function SectorLeaders({
     >
       <Prose>
         One company per sector, ordered by the screener&apos;s deterministic
-        ranking, so one busy sector cannot fill the list. Not personalised advice.
+        ranking, so one busy sector cannot fill the list. Not personalized advice.
       </Prose>
       {answer === null ? (
         <StateBlock state="waking" title="Loading sector leaders" />

@@ -23,10 +23,12 @@ import { readerError } from '@/lib/failure'
 import { recordVisit } from '@/lib/research/history'
 import { TableSkeleton } from '@/components/system/composition'
 import ExperimentEvidence from './ExperimentEvidence'
+import ExperimentRelations from './ExperimentRelations'
+import type { ExperimentEdges } from '@/lib/research/relations'
 import { readResource } from '@/lib/resource'
 import { formatMoment } from '@/lib/quantity'
 import { plainHead } from '@/lib/researchLabels'
-import { runStateLabel, type HistoryPayload, type HistoryRow } from './ResearchHistory'
+import { resultLabel, runStateLabel, type HistoryPayload, type HistoryRow } from './ResearchHistory'
 import EngineText from '@/components/system/EngineText'
 
 export interface Row {
@@ -81,7 +83,7 @@ export function studyState(s: Study): { word: string; state: ResearchState } {
 
 /** The recorded result: the study's own classification, else the selection verdict. Never a pass by default. */
 export function studyResult(s: Study): { word: string; passed: boolean } | null {
-  if (s.hist?.status === 'COMPLETE') return { word: s.hist.result, passed: !s.hist.negative_or_inconclusive }
+  if (s.hist?.status === 'COMPLETE') return { word: resultLabel(s.hist.result), passed: !s.hist.negative_or_inconclusive }
   if (s.reg?.verdict) return { word: s.reg.verdict, passed: Boolean(s.reg.verdict_passed) }
   return null
 }
@@ -102,8 +104,12 @@ export function studyHoldout(s: Study): 'spent' | 'untouched' | null {
 export function studySummary(s: Study): string {
   const h = s.hist
   if (h) {
-    const title = /[.?!]$/.test(h.title) ? h.title : `${h.title}.`
-    return `${title} ${h.summary}${h.caveat ? ` Caveat: ${h.caveat.replace(/\.$/, '')}.` : ''}`
+    // A title that only restates the run state ("Preregistered; not run") is
+    // left to the State column beside it.
+    const letters = (t: string) => t.toLowerCase().replace(/[^a-z]/g, '')
+    const title = letters(h.title) === letters(runStateLabel(h.status)) ? ''
+      : /[.?!]$/.test(h.title) ? `${h.title} ` : `${h.title}. `
+    return `${title}${h.summary}${h.caveat ? ` Caveat: ${h.caveat.replace(/\.$/, '')}.` : ''}`
   }
   const reg = s.reg
   // A study whose results file is missing has no finding to show.
@@ -310,6 +316,9 @@ export default function ExperimentRegistry({ linked }: { linked?: string }) {
               </div>
             </Panel>
           ) : null}
+
+          {/* What this experiment is connected to, from the artifact read above. */}
+          <ExperimentRelations experimentId={selected} edges={detail.data as ExperimentEdges} />
         </>
       )}
     </>

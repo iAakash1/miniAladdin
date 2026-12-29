@@ -157,7 +157,7 @@ export default function ModelWorkbench() {
                 {retained === null
                   ? 'No training IC was recorded for this label, so the share of the fit that survived out of sample cannot be computed. Nothing is assumed in its place.'
                   : retained < 0.25
-                    ? `Roughly ${(retained * 100).toFixed(0)}% of the training fit survived out of sample. That is mostly memorisation, and the validation figure should be read as the model's real signal — not as a good result with a caveat.`
+                    ? `Roughly ${(retained * 100).toFixed(0)}% of the training fit survived out of sample. That is mostly memorization, and the validation figure should be read as the model's real signal — not as a good result with a caveat.`
                     : `Roughly ${(retained * 100).toFixed(0)}% of the training fit survived out of sample.`}
               </Prose>
               <table className="sys-table">

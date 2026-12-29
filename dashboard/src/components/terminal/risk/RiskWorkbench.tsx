@@ -242,7 +242,7 @@ function MetricTable({ keys, metrics }: { keys: string[]; metrics: Record<string
           const meth = m.methodology
           const title = [
             meth?.unit ? `unit: ${meth.unit}` : null,
-            meth?.annualisation ? `annualisation: ${meth.annualisation}` : null,
+            meth?.annualisation ? `annualization: ${meth.annualisation}` : null,
             meth?.frequency ? `frequency: ${meth.frequency}` : null,
             m.caveat,
           ].filter(Boolean).join(' · ')
@@ -352,7 +352,7 @@ export default function RiskWorkbench() {
         state={data.risk_contributions_unavailable ? 'blocked' : 'recorded'}
         detail={data.as_of ? `As of ${data.as_of}` : undefined}
         facts={[
-          { label: 'Volatility', value: metrics.volatility?.value ?? null, digits: 3, unit: 'ann.', title: 'Annualised standard deviation of the book return series' , kind: 'volatility', method: 'volatility' },
+          { label: 'Volatility', value: metrics.volatility?.value ?? null, digits: 3, unit: 'ann.', title: 'Annualized standard deviation of the book return series' , kind: 'volatility', method: 'volatility' },
           { label: 'CVaR 95', value: metrics.cvar_historical_95?.value ?? null, digits: 4, title: 'Mean loss beyond the empirical 95% quantile' , kind: 'magnitude', method: 'cvar_historical_95' },
           { label: 'EVaR 95', value: metrics.entropic_var_95?.value ?? null, digits: 4, title: 'Entropic bound; at or above CVaR by construction' , kind: 'magnitude', method: 'entropic_var_95' },
           { label: 'Max DD', value: metrics.max_drawdown?.value ?? null, digits: 3, tone: true, title: 'Worst peak-to-trough decline on the wealth path' , kind: 'drawdown', method: 'max_drawdown' },

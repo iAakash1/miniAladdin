@@ -314,7 +314,7 @@ export default function SpreadCurve({ experiment, model }: { experiment: string;
           />
           <p className="sys-caption">
             The first and last years are usually partial. They are shown as
-            recorded rather than annualised, since scaling a partial year to a
+            recorded rather than annualized, since scaling a partial year to a
             full one invents observations that were never made.
           </p>
         </Panel>

@@ -44,8 +44,8 @@ interface Book {
 }
 
 const UNIT_LABEL: Record<string, string> = {
-  annualised_return: 'Annualised return',
-  annualised_volatility: 'Annualised volatility',
+  annualised_return: 'Annualized return',
+  annualised_volatility: 'Annualized volatility',
   multiple: 'Multiple',
   probability: 'Probability',
   rank_correlation: 'Rank correlation',
@@ -82,7 +82,7 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
   const columns: DataColumn<Entry>[] = useMemo(() => [
     { key: 'name', header: 'Measure', width: '22%', sort: (e) => researchLabel(e.name), text: (e) => `${researchLabel(e.name)} ${e.name}`, render: (e) => <span title={e.name}>{researchLabel(e.name)}</span> },
     { key: 'unit', header: 'Unit', width: '12%', sort: (e) => e.unit, text: (e) => `${UNIT_LABEL[e.unit] ?? ''} ${e.unit}`, render: (e) => <span className="sys-meta sys-meta--strong">{UNIT_LABEL[e.unit] ?? e.unit}</span> },
-    { key: 'ann', header: 'Annualisation', width: '13%', sort: (e) => e.annualisation, text: (e) => `${ANN_LABEL[e.annualisation] ?? ''} ${e.annualisation}`, render: (e) => <span className="sys-meta sys-meta--strong">{ANN_LABEL[e.annualisation] ?? e.annualisation}</span> },
+    { key: 'ann', header: 'Annualization', width: '13%', sort: (e) => e.annualisation, text: (e) => `${ANN_LABEL[e.annualisation] ?? ''} ${e.annualisation}`, render: (e) => <span className="sys-meta sys-meta--strong">{ANN_LABEL[e.annualisation] ?? e.annualisation}</span> },
     { key: 'ret', header: 'Needs return units', width: '13%', sort: (e) => (e.return_units_required ? 1 : 0), render: (e) => <Status state={e.return_units_required ? 'blocked' : 'recorded'} label={e.return_units_required ? 'yes' : 'no'} /> },
     { key: 'purpose', header: 'Purpose', text: (e) => `${e.purpose ?? ''} ${e.fails_when ?? ''}`, render: (e) => <span style={{ fontSize: 'var(--t-meta)', color: 'var(--ink-muted)' }}>{e.purpose ?? '—'}</span> },
   ], [])
@@ -126,7 +126,7 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
           }}
         />
         {entry ? null : (
-          <p className="wl-note">Choose a measure to read its unit, how it is annualised, what it is computed from and what makes it fail.</p>
+          <p className="wl-note">Choose a measure to read its unit, how it is annualized, what it is computed from and what makes it fail.</p>
         )}
       </Panel>
 
@@ -137,7 +137,7 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
               <table className="sys-table sys-table--compact">
                 <tbody>
                   <tr><td>Unit</td><td className="num">{UNIT_LABEL[entry.unit] ?? entry.unit}</td></tr>
-                  <tr><td>Annualisation</td><td className="num">{ANN_LABEL[entry.annualisation] ?? entry.annualisation}</td></tr>
+                  <tr><td>Annualization</td><td className="num">{ANN_LABEL[entry.annualisation] ?? entry.annualisation}</td></tr>
                   <tr><td>Needs return units</td><td className="num">{entry.return_units_required ? 'Yes' : 'No'}</td></tr>
                   <tr><td>Minimum observations</td><td className="num"><Value value={entry.minimum_observations} kind="count" /></td></tr>
                   <tr><td>Inputs</td><td className="num">{entry.inputs.map((i) => i.replace(/_/g, ' ')).join(', ') || '—'}</td></tr>

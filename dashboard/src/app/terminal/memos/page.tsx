@@ -45,7 +45,7 @@ export default async function MemosPage({
             <p className="sys-prose sys-prose--tight">
               In this browser only. There is no memo backend, and presenting a
               local notebook as shared storage would be a claim the product
-              cannot honour. Clearing site data clears these.
+              cannot honor. Clearing site data clears these.
             </p>
           </Panel>
         </>

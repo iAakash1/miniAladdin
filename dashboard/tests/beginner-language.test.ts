@@ -43,9 +43,9 @@ test('an absent verdict is stated as absent rather than softened to hold', () =>
   assert.ok(!/hold/i.test(sentence))
 })
 
-test('the disclaimer names this as educational and not personalised', () => {
+test('the disclaimer names this as educational and not personalized', () => {
   assert.match(DISCLAIMER, /educational/i)
-  assert.match(DISCLAIMER, /not personalised investment advice/i)
+  assert.match(DISCLAIMER, /not personalized investment advice/i)
 })
 
 /* ── confidence is about evidence ──────────────────────────────────────── */

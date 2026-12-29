@@ -229,7 +229,7 @@ export default function MarketStats({ symbol }: { symbol: string }) {
     assumptions: ['Daily returns are independent — the √252 scaling assumes it, and returns are not.'],
     failsWhen: [
       'The window contains an earnings date or a shock, which raises the figure without the security having become permanently more volatile.',
-      'Annualising three months of data reports a yearly figure from about sixty-three observations.',
+      'Annualizing three months of data reports a yearly figure from about sixty-three observations.',
     ],
   })
   add('Maximum drawdown', pct(t.max_drawdown), 'percent', {
@@ -247,7 +247,7 @@ export default function MarketStats({ symbol }: { symbol: string }) {
       'Returns are normally distributed, which they are not.',
     ],
     failsWhen: [
-      `Annualised from ${WINDOW}, so the estimate is noisy — a Sharpe from sixty-three observations is not a Sharpe from a decade.`,
+      `Annualized from ${WINDOW}, so the estimate is noisy — a Sharpe from sixty-three observations is not a Sharpe from a decade.`,
     ],
   })
   add('Sortino', t.sortino_ratio ?? null, 'ratio', {
@@ -395,7 +395,7 @@ export default function MarketStats({ symbol }: { symbol: string }) {
           derived — this product&apos;s own arithmetic on {WINDOW}, each figure
           carrying its method and the conditions under which it should not be
           trusted. Returns are price returns and exclude dividends. The
-          annualised figures are annualised from three months, which is a noisy
+          annualized figures are annualized from three months, which is a noisy
           basis for a yearly number.
         </Prose>
       </div>

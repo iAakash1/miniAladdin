@@ -188,6 +188,9 @@ const SHORT_INITIALS = new Set(['USA', 'ABC', 'AOL', 'AFP', 'UPI', 'ANI', 'PTI',
 /** Initials of four letters or more that carry a vowel. */
 const LONG_INITIALS = new Set(['NYSE', 'NASA', 'IEEE', 'ESPN', 'AARP', 'OPEC', 'NATO', 'NASDAQ', 'CNET', 'IANS', 'TASS', 'WION'])
 
+/** A US broadcast call sign with its band: "WABC-TV", "KQED-FM". */
+const CALL_SIGN = /^[KW][A-Z]{2,3}-(?:TV|FM|AM|DT|LP)$/
+
 function isInitials(word: string): boolean {
   if (word.length <= 2) return !MINOR_WORDS.has(word) && !SHORT_WORDS.has(word)
   if (word.length === 3) return SHORT_INITIALS.has(word) || !/[AEIOUY]/.test(word)
@@ -215,7 +218,9 @@ export function publisherCase(name: string): string {
       const lead = first
       first = false
       if (!lead && MINOR_WORDS.has(w)) return w.toLowerCase()
-      return isInitials(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()
+      if (CALL_SIGN.test(w)) return w
+      // Each part of a hyphenated name on its own: "Coca-Cola", not "Coca-cola".
+      return w.split('-').map((part) => (isInitials(part) ? part : part.charAt(0) + part.slice(1).toLowerCase())).join('-')
     })
     .join('')
 }
