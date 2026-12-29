@@ -21,6 +21,7 @@ import { ordinal, fmtSigned } from '@/lib/format'
 import type { Analysis } from '@/lib/types'
 import { sourceName } from '@/lib/sources'
 import { companyNews, spokenList } from '@/lib/news/listings'
+import { engineVersion } from '@/lib/text'
 
 /** Height of the sticky tab bar the report scrolls beneath. */
 /** Where a section's heading settles: below the measured sticky bar. The
@@ -178,7 +179,7 @@ function PriceFigure({ a }: { a: Analysis }) {
 function runLine(a: Analysis): string {
   return [
     a.provenance?.generated_at ? `run ${new Date(a.provenance.generated_at).toUTCString().replace(' GMT', ' UTC')}` : null,
-    a.quant?.modelVersion ? `engine ${a.quant.modelVersion}` : null,
+    a.quant?.modelVersion ? `engine ${engineVersion(a.quant.modelVersion)}` : null,
     `${providerSet(a).length} providers`,
     a.elapsedSeconds !== null ? `${a.elapsedSeconds.toFixed(1)}s` : null,
   ].filter(Boolean).join(' · ')
@@ -282,7 +283,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
     ...(a.ratios || a.filings?.xbrl_trend?.length ? [{ id: 'fundamentals', label: 'Fundamentals' }] : []),
     ...(a.technicalIntelligence ? [{ id: 'technical', label: 'Technical state' }] : []),
     { id: 'macro', label: 'Macro context' },
-    ...(a.headlines.length ? [{ id: 'news', label: 'News and events' }] : []),
+    ...(stories.length ? [{ id: 'news', label: 'News and events' }] : []),
     ...(a.filings?.filings.length ? [{ id: 'primary', label: 'Primary sources' }] : []),
     { id: 'risks', label: 'Risks' },
     { id: 'conflicts', label: 'Evidence conflicts' },
@@ -426,7 +427,7 @@ export default function Report({ analysis: a }: { analysis: Analysis }) {
           {gen && ai?.macroReasoning ? <Written><p className="rp-prose">{ai.macroReasoning}<Cites ids={one('macro_reasoning')} index={index} symbol={a.ticker} /></p></Written> : null}
         </Section>
 
-        {a.headlines.length ? (
+        {stories.length ? (
           <Section id="news" title="News and events">
             {gen && ai?.newsReasoning ? <Written><p className="rp-prose">{ai.newsReasoning}<Cites ids={one('news_reasoning')} index={index} symbol={a.ticker} /></p></Written> : null}
             <Timeline items={stories.map((h) => newsItem(h, { linked: isPro }))} limit={8} />

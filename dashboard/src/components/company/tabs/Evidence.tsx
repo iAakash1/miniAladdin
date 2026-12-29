@@ -11,7 +11,7 @@ import DataQuality from '@/components/terminal/security/DataQuality'
 import ModelValidation from '@/components/terminal/security/ModelValidation'
 import { Badge, Grid, Panel, Status, type Tone } from '@/components/system'
 import { Segmented } from '@/components/system/composition'
-import EngineText from '@/components/system/EngineText'
+import EngineText, { engineSentence } from '@/components/system/EngineText'
 import { evidenceUnit, evidenceValue, plainWords } from '@/components/system/state-meaning'
 import { inputNote, sanitizeError } from '@/lib/providerHealth'
 import { outcomeLabel } from '@/lib/providerRegistry'
@@ -243,11 +243,18 @@ function Ledger({ a }: { a: Analysis }) {
                     <td className="num">{n ?? <span className="ev-dim">·</span>}</td>
                     <td className="ev-mono">{e.id}</td>
                     <td className="ev-dim ev-src">{sourceLabel(e.source)}</td>
-                    {/* A value that is a sentence (the engine's own summary) reads as one. */}
-                    <td className="num ev-value" title={`${evidenceValue(e.value)}${e.unit ? ` ${evidenceUnit(e.value, e.unit)}` : ''}`}>
-                      {typeof e.value === 'string' && /\s/.test(e.value) && e.value.length > 40 ? <EngineText text={e.value} /> : evidenceValue(e.value)}
-                      {e.unit ? ` ${evidenceUnit(e.value, e.unit)}` : ''}
-                    </td>
+                    {/* A sentence the engine wrote reads as one; a headline or any
+                        other quoted value keeps its publisher's spelling. */}
+                    {(() => {
+                      const prose = e.source === 'deterministic_engine' && typeof e.value === 'string' && /\s/.test(e.value)
+                      const unit = e.unit ? ` ${evidenceUnit(e.value, e.unit)}` : ''
+                      return (
+                        <td className="num ev-value" title={`${prose ? engineSentence(String(e.value)) : evidenceValue(e.value)}${unit}`}>
+                          {prose ? <EngineText text={String(e.value)} /> : evidenceValue(e.value)}
+                          {unit}
+                        </td>
+                      )
+                    })()}
                     {/* A date in figures; a value the engine computed in this run says so in words. */}
                     <td className={e.observed_at ? 'ev-dim ev-mono' : 'ev-dim ev-src'}>
                       {e.observed_at ? e.observed_at.slice(0, 10) : e.freshness === 'current_request' ? 'This run' : e.freshness ? plainWords(e.freshness) : '—'}

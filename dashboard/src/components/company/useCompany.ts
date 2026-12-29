@@ -9,6 +9,7 @@ import { shareResearch, type ResearchPayload } from '@/lib/research-cache'
 import { fetchIdentity, type SecurityIdentity } from '@/lib/security'
 import { rememberSymbol } from '@/lib/symbols'
 import type { Analysis, ChartSeries } from '@/lib/types'
+import { titleCase } from '@/lib/text'
 import { FREE_DAILY_LIMIT, bumpTodayCount, readTodayCount } from '@/lib/usage'
 
 export type ResearchRun =
@@ -85,6 +86,16 @@ export function useResearch(ticker: string, {
 }
 
 /** The company's name, from the symbol database (fast path). */
+/**
+ * The company's name as every company page shows it: the profile's name, then
+ * the symbol search's, then the analysis's own, title-cased so the search's
+ * capitals ("APPLE INC") never reach the header. Null until one is known.
+ */
+export function companyTitle(ticker: string, identity: SecurityIdentity | null, analysis: Analysis | null | undefined): string | null {
+  const named = analysis?.profile?.name ?? identity?.name ?? (analysis?.companyName && analysis.companyName !== ticker ? analysis.companyName : null) ?? null
+  return named ? titleCase(named, ticker) : null
+}
+
 export function useIdentity(ticker: string): SecurityIdentity | null {
   const [identity, setIdentity] = useState<{ for: string; value: SecurityIdentity | null } | null>(null)
   useEffect(() => {

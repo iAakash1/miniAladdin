@@ -201,6 +201,11 @@ function baselineName(rest: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** The scoring engine's version as a reader sees it: "scoring-v2.1" → "v2.1". */
+export function engineVersion(version: string): string {
+  return version.replace(/^scoring-/, '')
+}
+
 /** The version in a registry key, "lasso@2.0:fwd_rank_21" → "2.0". */
 export function versionOf(key: string): string | null {
   return key.match(/@([^:]+)/)?.[1] ?? null

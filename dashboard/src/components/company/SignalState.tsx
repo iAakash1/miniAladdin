@@ -20,6 +20,7 @@ import { formatMoment } from '@/lib/quantity'
 import { FREE_DAILY_LIMIT } from '@/lib/usage'
 import type { Analysis } from '@/lib/types'
 import { sourceName } from '@/lib/sources'
+import { engineVersion } from '@/lib/text'
 
 const GRADE_TONE: Record<string, Tone> = {
   STRONG: 'pass', ACCEPTABLE: 'info', WEAK: 'warn', INSUFFICIENT: 'fail',
@@ -232,7 +233,7 @@ export function SignalSource({ run }: { run: ResearchRun }) {
   return (
     <div className="sig-source">
       <p className="sys-meta">
-        Set by the deterministic engine{a?.quant?.modelVersion ? ` ${a.quant.modelVersion}` : ''}, not by a language model
+        Set by the deterministic engine{a?.quant?.modelVersion ? ` ${engineVersion(a.quant.modelVersion)}` : ''}, not by a language model
         {a && computed !== '—' ? ` · computed ${computed}` : ''}
         {' · '}
         <Link href="/terminal/methodology" className="sys-meta sys-meta--strong">How it is computed →</Link>

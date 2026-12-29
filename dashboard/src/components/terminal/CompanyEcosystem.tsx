@@ -79,7 +79,9 @@ export function cleanSentence(statement: string, pageTitle = ''): string {
   text = text
     .replace(/(^|\s)#{1,6}\s+/g, '$1')
     .replace(/^[\s|:\u2013-]+/, '')
-    .replace(/^(?:[A-Z]{3,}\s+){2,}/, '')
+    // A shouted kicker ("DEEP DIVE ANALYSIS") goes only when a sentence
+    // starts after it; "SEC EDGAR filings show..." is a sentence already.
+    .replace(/^(?:[A-Z]{3,}\s+){2,}(?=[A-Z](?:[a-z]|\s))/, '')
     .replace(/^\$[A-Z]{1,5}\s*\([^)]*\)\s*/, '')
     .trim()
   // Page furniture rather than a sentence: navigation trails joined with
@@ -102,9 +104,10 @@ export function byArticle(claims: KnowledgeClaim[]) {
     const text = cleanSentence(claim.statement, source?.title)
     if (!text) continue
     const group = groups.get(key) ?? { key, ...splitTitle(source?.title || 'Unattributed page', source?.url), url: source?.url ?? null, sentences: [] }
-    // A piece that starts in lower case was cut from the sentence before it:
-    // rejoined when that one stopped on an abbreviation, left out otherwise.
-    if (/^[a-z]/.test(text)) {
+    // A piece whose first word is all lower case was cut from the sentence
+    // before it: rejoined when that one stopped on an abbreviation, left out
+    // otherwise. "iPhone", "iPad" and "eBay" start sentences of their own.
+    if (/^[a-z]+(?=[\s,;:.]|$)/.test(text)) {
       const last = group.sentences.length - 1
       if (last < 0 || !ABBREVIATION.test(group.sentences[last])) continue
       group.sentences[last] = `${group.sentences[last]} ${text}`

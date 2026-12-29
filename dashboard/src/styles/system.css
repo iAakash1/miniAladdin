@@ -4053,7 +4053,8 @@ a.nw-story--lead:hover { background: none; }
 .nw-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 500 var(--t-body) / 1.45 var(--font-sans); color: var(--ink); }
 .nw-title--lead { -webkit-line-clamp: 4; font: 600 var(--t-title) / 1.35 var(--font-sans); letter-spacing: var(--tracking-display); }
 .nw-story--lead .nw-story__text { transition: opacity var(--t-fast) var(--ease); }
-.nw-story__text[data-pending] { visibility: hidden; opacity: 0; }
+/* Faded, not hidden, so a screen reader still has the link's name. */
+.nw-story__text[data-pending] { opacity: 0; }
 .nw-listings { padding: var(--d-3) var(--d-4); border-top: 1px solid var(--rule); }
 .nw-listings > summary { width: fit-content; }
 .nw-listings > .wl-note { margin: var(--d-2) 0 var(--d-1); padding: 0; border-top: 0; }

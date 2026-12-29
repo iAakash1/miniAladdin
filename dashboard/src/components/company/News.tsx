@@ -156,7 +156,11 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
       title="Company news"
       subtitle={(
         <>
-          {stories.length ? `${stories.length} ${stories.length === 1 ? 'story' : 'stories'}` : 'No stories'}
+          {stories.length
+            ? `${stories.length} ${stories.length === 1 ? 'story' : 'stories'}`
+            : listings.length
+              ? `${listings.length} package-registry ${listings.length === 1 ? 'listing' : 'listings'}`
+              : 'No stories'}
           {stream?.providers.length ? ` from ${spokenList(stream.providers.map((p) => sourceName(p)))}` : ''}
           {stream?.corroborated ? ` · ${stream.corroborated} carried by more than one` : ''}
           {stream?.sentiment?.scored ? ` · tone scored on ${stream.sentiment.scored} by ${toneBy}` : ''}
@@ -169,9 +173,10 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
     >
       {stories.length && categories.length ? (
         <p className="nw-cats sys-meta">
-          {/* The topics are counted by the engine over everything returned,
-              listings included, so the line says so when that differs. */}
-          {listings.length ? `Across all ${headlines.length} items returned: ` : null}
+          {/* The engine counts topics over everything returned, listings
+              included, and an item can fall under more than one; with a total
+              beside the counts, the line says both. */}
+          {listings.length ? `Topics across all ${headlines.length} items returned, some under more than one: ` : null}
           {categories.map(([label, n], i) => (
             <span key={label}>{i ? ' · ' : ''}{label.toLowerCase()} <b className="sys-num">{n}</b></span>
           ))}
@@ -200,7 +205,7 @@ export default function News({ headlines, stream, status = 'ok', failed = [], is
             {listings.length} package-registry {listings.length === 1 ? 'listing' : 'listings'}
           </summary>
           <p className="wl-note">
-            The news vendors returned {listings.length === 1 ? 'this as a story' : 'these as stories'} about the ticker. {listings.length === 1 ? 'It is' : 'They are'} not
+            The news vendors returned {listings.length === 1 ? 'this' : 'these'} for the ticker. {listings.length === 1 ? 'It is' : 'They are'} not
             news about the company.
           </p>
           <div className="nw-list">

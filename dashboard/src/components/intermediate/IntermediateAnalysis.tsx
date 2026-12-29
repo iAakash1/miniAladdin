@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import AskOmniSignal from '@/components/beginner/AskOmniSignal'
 import StockActions from '@/components/beginner/StockActions'
@@ -16,6 +16,7 @@ import WhatIfLab from '@/components/whatif/WhatIfLab'
 import { fetchAnalysis, normalizeAnalysis } from '@/lib/api'
 import { signalBoundary, whyNotStronger } from '@/lib/beginner'
 import type { Analysis, QuantFactor } from '@/lib/types'
+import { engineVersion } from '@/lib/text'
 
 type Load =
   | { kind: 'loading' }
@@ -63,17 +64,29 @@ function FactorList({ factors, direction }: { factors: QuantFactor[]; direction:
 }
 
 /** The same decision surface as Advanced, with research detail between plain and dense. */
-export default function IntermediateAnalysis({ ticker, named = false }: {
+export default function IntermediateAnalysis({ ticker, named = false, onAnalysis }: {
   ticker: string
   /** The page header already carries the company's name, so the strip does not repeat it. */
   named?: boolean
+  /** Hands the loaded analysis to the page, so its header names the company
+   *  as the full company page does. */
+  onAnalysis?: (analysis: Analysis) => void
 }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
+  // The latest callback, read when the analysis lands, so a page passing a
+  // new function each render does not refetch the analysis.
+  const reportAnalysis = useRef(onAnalysis)
+  useEffect(() => { reportAnalysis.current = onAnalysis })
 
   useEffect(() => {
     let live = true
     fetchAnalysis(ticker, false)
-      .then((raw) => { if (live) setLoad({ kind: 'ready', analysis: normalizeAnalysis(raw) }) })
+      .then((raw) => {
+        if (!live) return
+        const analysis = normalizeAnalysis(raw)
+        setLoad({ kind: 'ready', analysis })
+        reportAnalysis.current?.(analysis)
+      })
       .catch((error: Error) => { if (live) setLoad({ kind: 'error', detail: error.message }) })
     return () => { live = false }
   }, [ticker])
@@ -103,12 +116,12 @@ export default function IntermediateAnalysis({ ticker, named = false }: {
         ...(named ? [] : [{ label: 'Company', value: a.companyName || ticker }]),
         { label: 'Sector', value: a.sector ?? null },
         { label: 'Price', value: a.price === null ? null : `$${a.price.toFixed(2)}` },
-        { label: '5-session return', value: a.return5d === null ? null : a.return5d * 100, kind: 'percent', digits: 2 },
-        { label: '21-session return', value: a.return21d === null ? null : a.return21d * 100, kind: 'percent', digits: 2 },
+        { label: '5-session return', value: a.return5d === null ? null : a.return5d * 100, kind: 'percent', digits: 2, signed: true, tone: true },
+        { label: '21-session return', value: a.return21d === null ? null : a.return21d * 100, kind: 'percent', digits: 2, signed: true, tone: true },
         { label: 'Volatility', value: a.volatility === null ? null : a.volatility * 100, kind: 'percent' },
       ]} />
 
-      <Panel title="Signal and risk" subtitle={q?.modelVersion ?? 'Production scoring engine'}>
+      <Panel title="Signal and risk" subtitle={q?.modelVersion ? `Scoring engine ${engineVersion(q.modelVersion)}` : 'Production scoring engine'}>
         <p className="bg__verdict">
           <SignalWord signal={a.riskAdjusted} />
         </p>

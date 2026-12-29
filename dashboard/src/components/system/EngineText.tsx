@@ -29,14 +29,20 @@ const RAW_FLOAT = /-?\b\d+\.\d{5,}\b/g
 const COUNTED_PLURAL = /\b(\d[\d,]*)((?:\s+[A-Za-z-]+){0,2}?\s+)([A-Za-z]+)\(s\)/g
 const OPTIONAL_PLURAL = /\b([A-Za-z]+)\(s\)/g
 
-export default function EngineText({ text }: { text: string }) {
-  const sentence = capitalised(text
+/** The sentence as EngineText shows it, as plain text: for a title
+ *  attribute or anything else that has to say exactly what the cell says. */
+export function engineSentence(text: string): string {
+  return capitalised(text
     .replace(SHOUTED, (word) => word.toLowerCase())
     .replace(LEVEL, 'low')
     .replace(RAW_FLOAT, (n) => Number(n).toFixed(4))
     .replace(COUNTED_PLURAL, (_, n: string, between: string, noun: string) =>
       `${n}${between}${noun}${Number(n.replace(/,/g, '')) === 1 ? '' : 's'}`)
     .replace(OPTIONAL_PLURAL, '$1s'))
+}
+
+export default function EngineText({ text }: { text: string }) {
+  const sentence = engineSentence(text)
   return (
     <>
       {sentence.split('`').map((part, i) => (i % 2

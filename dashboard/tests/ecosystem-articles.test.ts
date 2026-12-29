@@ -48,6 +48,21 @@ test('a sentence split after an abbreviation is rejoined, a stray fragment left 
   ])
 })
 
+test('a sentence that opens with a brand or an acronym is kept whole', () => {
+  const claim = (id: string, statement: string) => ({ id, statement, confidence: 1, evidence: [{ id, excerpt: '', source: { provider: 'web', title: 'Page | Example', url: 'https://a.test/1' } }] })
+  const [group] = byArticle([
+    claim('1', 'The devices are designed and sold by Apple Inc.'),
+    claim('2', 'iPad sales fell for a third quarter in a row.'),
+    claim('3', 'iPhone revenue rose 6% from a year earlier, led by the Pro models.'),
+  ])
+  assert.deepEqual(group.sentences, [
+    'The devices are designed and sold by Apple Inc.',
+    'iPad sales fell for a third quarter in a row.',
+    'iPhone revenue rose 6% from a year earlier, led by the Pro models.',
+  ])
+  assert.equal(cleanSentence('SEC EDGAR filings show Apple bought back $25 billion of stock.'), 'SEC EDGAR filings show Apple bought back $25 billion of stock.')
+})
+
 test('claims from the same page are listed once under it, in order', () => {
   const claim = (id: string, statement: string, url: string, title: string) => ({ id, statement, confidence: 1, evidence: [{ id, excerpt: '', source: { provider: 'web', title, url } }] })
   const groups = byArticle([

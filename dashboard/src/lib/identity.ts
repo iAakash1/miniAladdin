@@ -183,7 +183,7 @@ export function sourceLabel(name?: string | null, url?: string | null): string {
 const MINOR_WORDS = new Set(['A', 'AN', 'AND', 'AT', 'BY', 'FOR', 'IN', 'OF', 'ON', 'THE', 'TO'])
 const SHORT_WORDS = new Set(['NEW', 'DAY', 'TOP', 'BIG', 'OUR', 'ONE', 'NOW', 'LE', 'LA', 'DE', 'EL'])
 /** Initials of four letters or more that carry a vowel. */
-const LONG_INITIALS = new Set(['NYSE', 'NASA', 'IEEE', 'ESPN', 'AARP', 'OPEC', 'NATO', 'NASDAQ'])
+const LONG_INITIALS = new Set(['NYSE', 'NASA', 'IEEE', 'ESPN', 'AARP', 'OPEC', 'NATO', 'NASDAQ', 'CNET', 'IANS', 'TASS', 'WION'])
 
 function isInitials(word: string): boolean {
   return (word.length <= 3 && !MINOR_WORDS.has(word) && !SHORT_WORDS.has(word))
@@ -195,10 +195,13 @@ function isInitials(word: string): boolean {
  * ordinary title case ("Europe Says", "USA Today"). Initials stay as sent:
  * a word of three letters or fewer that is not a common word, a word with no
  * vowel, or a known longer set ("NASA"). A name made only of initials
- * ("CNBC", "BBC") is left alone.
+ * ("CNBC", "BBC") is left alone, and so is a single word of four letters or
+ * fewer ("CNET", a call sign like "KTLA"), which is far more often initials
+ * than a word.
  */
 export function publisherCase(name: string): string {
   if (/[a-z]/.test(name) || !/[A-Z]/.test(name)) return name
+  if (/^\s*[A-Z]{1,4}\s*$/.test(name)) return name
   const words = name.split(/(\s+)/)
   if (words.every((w) => !/[A-Z]/.test(w) || isInitials(w))) return name
   let first = true

@@ -8,7 +8,7 @@ import { CompanyActions, CompanySubtitle } from './CompanyHeader'
 import { NarrativeProvider, useNarrative } from './Depth'
 import SignalState, { SignalSource } from './SignalState'
 import { verdictWord } from './derive'
-import { useIdentity, useResearch, type ResearchRun } from './useCompany'
+import { companyTitle, useIdentity, useResearch, type ResearchRun } from './useCompany'
 import Evidence from './tabs/Evidence'
 import Overview from './tabs/Overview'
 import Report from './tabs/Report'
@@ -28,7 +28,6 @@ import { fetchPaperStatus } from '@/lib/paper'
 import { readResource } from '@/lib/resource'
 import { publishStickyInset, workspaceRoot } from '@/lib/section-nav'
 import { format } from '@/lib/quantity'
-import { titleCase } from '@/lib/text'
 import { useQuotes } from '@/lib/use-quotes'
 
 export const TABS = [
@@ -156,8 +155,7 @@ export default function CompanyWorkspace({ ticker }: { ticker: string }) {
   const profile = analysis?.profile
   // The symbol search answers first, in capitals ("APPLE INC"); the title must
   // not shout and then change when the analysis arrives.
-  const named = profile?.name ?? identity?.name ?? (analysis?.companyName !== ticker ? analysis?.companyName : null) ?? null
-  const name = named ? titleCase(named, ticker) : null
+  const name = companyTitle(ticker, identity, analysis)
   // With no run coming, its panels are one sentence rather than loading for good.
   const noRun: ReactNode = run.status === 'limited' || run.status === 'error'
     ? <Awaiting run={run} tab="overview" label="Analysis" what="signal, its reasons and the company figures" />

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { uncertaintyBreakdown, fmtSigned } from '@/lib/format'
 import { FACTOR_NAMES } from '@/lib/factorGlossary'
 import type { Analysis } from '@/lib/types'
+import { engineVersion } from '@/lib/text'
 
 function ScorePill({ label, value }: { label: string; value: number | null }) {
   if (value === null) {
@@ -69,7 +70,7 @@ export default function QuantPanel({ analysis }: { analysis: Analysis }) {
   return (
     <Panel
       title="Score decomposition"
-      subtitle={<span className="num">{quant.modelVersion} · composite {fmtSigned(quant.rawScore, 3)} · risk score {quant.riskScore}/100</span>}
+      subtitle={<span className="num">{engineVersion(quant.modelVersion)} · composite {fmtSigned(quant.rawScore, 3)} · risk score {quant.riskScore}/100</span>}
       actions={quant.regimes.length ? (
         <>{quant.regimes.map((regime) => <Badge key={regime} tone="warn">{regime.replace(/_/g, ' ')}</Badge>)}</>
       ) : undefined}

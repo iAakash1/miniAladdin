@@ -16,7 +16,7 @@
  * than a probability of loss.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Panel, Prose, StateBlock, Strip } from '@/components/system'
 import { plainWords } from '@/components/system/state-meaning'
@@ -41,19 +41,29 @@ type Load =
   | { kind: 'error'; detail: string }
   | { kind: 'ready'; analysis: Analysis }
 
-export default function BeginnerAnalysis({ ticker, named = false }: {
+export default function BeginnerAnalysis({ ticker, named = false, onAnalysis }: {
   ticker: string
   /** The page header already carries the company's name, so the strip does not repeat it. */
   named?: boolean
+  /** Hands the loaded analysis to the page, so its header names the company
+   *  as the full company page does. */
+  onAnalysis?: (analysis: Analysis) => void
 }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
+  // The latest callback, read when the analysis lands, so a page passing a
+  // new function each render does not refetch the analysis.
+  const reportAnalysis = useRef(onAnalysis)
+  useEffect(() => { reportAnalysis.current = onAnalysis })
 
   useEffect(() => {
     let live = true
     void (async () => {
       try {
         const raw = await fetchAnalysis(ticker, false)
-        if (live) setLoad({ kind: 'ready', analysis: normalizeAnalysis(raw) })
+        if (!live) return
+        const analysis = normalizeAnalysis(raw)
+        setLoad({ kind: 'ready', analysis })
+        reportAnalysis.current?.(analysis)
       } catch (e) {
         if (live) setLoad({ kind: 'error', detail: (e as Error).message })
       }
@@ -100,6 +110,8 @@ export default function BeginnerAnalysis({ ticker, named = false }: {
             value: a.return5d === null ? null : a.return5d * 100,
             kind: 'percent',
             digits: 2,
+            signed: true,
+            tone: true,
           },
           { label: 'Sector', value: a.sector ?? dash },
         ]}
@@ -109,7 +121,8 @@ export default function BeginnerAnalysis({ ticker, named = false }: {
         <p className="bg__verdict">
           <SignalWord signal={a.riskAdjusted} />
         </p>
-        <Prose>{signalSentence(a.riskAdjusted)}</Prose>
+        {/* The word above is the signal; the sentence is for when there is none. */}
+        {a.riskAdjusted ? null : <Prose>{signalSentence(null)}</Prose>}
         <DecisionQualityLine quality={a.decisionQuality} />
         <Prose>{DISCLAIMER}</Prose>
 
