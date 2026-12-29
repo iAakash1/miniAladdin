@@ -93,7 +93,7 @@ export default function MetricInspector() {
               {def.purpose}
             </p>
           ) : (
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               {current.measure
                 ? 'The handbook has no entry for this measure. No definition is shown in place of one.'
                 : 'This figure is not one of the engine’s registered measures, so it has no handbook entry.'}
@@ -232,7 +232,7 @@ export default function MetricInspector() {
               {def.fails_when}
             </p>
           ) : (
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+            <p className="sys-prose sys-prose--tight">
               No failure conditions are recorded for this figure. That is an absence
               in the handbook, not a claim that none exist.
             </p>
@@ -242,7 +242,7 @@ export default function MetricInspector() {
         {current.note ? (
           <section>
             <div className="sys-label" style={{ marginBottom: 'var(--d-2)' }}>In this context</div>
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               {current.note}
             </p>
           </section>

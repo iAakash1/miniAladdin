@@ -160,7 +160,7 @@ export default function RegimePerformance({
             model that only worked in the dominant regime look like one that worked
             everywhere.
           </Prose>
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-faint)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             A null IC means the regime had too few dated observations to compute
             one. It is not a zero.
           </p>

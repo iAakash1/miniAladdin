@@ -339,7 +339,7 @@ export default function EvidenceChain({ linked }: { linked?: string }) {
                 detail="Either every threshold was met, or none was evaluated. The registry does not distinguish those, so this is not on its own evidence of clearance."
               />
             )}
-            <p style={{ marginTop: 'var(--d-3)', marginBottom: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-faint)', lineHeight: 'var(--lh-body)', maxWidth: '80ch' }}>
+            <p className="sys-caption">
               A gate with no recorded value counts as unmet. Absent evidence is not
               passing evidence, and treating it as such is how an unmeasured model
               reaches production.

@@ -19,12 +19,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               Which entities are linked to which, by what kind of relationship, and where that link came from.
             </p>
           </Panel>
           <Panel title="An edge is a claim">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               Every edge carries a provider and a confidence. A relationship asserted by one vendor and unconfirmed by another is drawn, but it is not the same fact as one both agree on.
             </p>
           </Panel>

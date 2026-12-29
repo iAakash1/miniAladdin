@@ -139,7 +139,7 @@ export default function ValidationLadder() {
             ? ' Nothing has been promoted past experimental. That is not a display problem — it is the state of the research, and the gate matrix shows which threshold is holding.'
             : ''}
         </Prose>
-        <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-faint)', lineHeight: 'var(--lh-body)' }}>
+        <p className="sys-caption">
           An empty rung is drawn empty. A ladder that filled itself to look
           healthy would be the exact failure this product exists to avoid.
         </p>

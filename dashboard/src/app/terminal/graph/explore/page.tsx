@@ -15,12 +15,12 @@ export default function Page() {
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               What sits one, two or three hops from a given entity, and by which relationships.
             </p>
           </Panel>
           <Panel title="Distance is not influence">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               Hop count measures how the graph was assembled, not how much one company affects another. A close neighbor may matter less than a distant one.
             </p>
           </Panel>

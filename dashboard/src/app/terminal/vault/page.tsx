@@ -15,12 +15,12 @@ export default function Page() {
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               What you researched before. Reopen any report exactly as it was, or compare two runs to see which factors moved the signal.
             </p>
           </Panel>
           <Panel title="Where this is kept">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               Every finished analysis is saved to your account on the server, so it is there on any device you sign in to. Nothing here is shared with anyone else.
             </p>
           </Panel>

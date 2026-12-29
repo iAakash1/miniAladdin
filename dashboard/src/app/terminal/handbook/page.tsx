@@ -24,12 +24,12 @@ export default async function HandbookPage({
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               How a number was computed, in what unit, and what would make it wrong.
             </p>
           </Panel>
           <Panel title="Derived, not written">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               Units, annualisation, inputs and applicability are read from the risk
               engine&apos;s methodology table. A handbook maintained by hand is wrong
               the first time a convention changes, and a wrong handbook is worse
@@ -37,7 +37,7 @@ export default async function HandbookPage({
             </p>
           </Panel>
           <Panel title="Fails when">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               The field that earns its place. A list of assumptions helps only a
               reader who is told what breaks them.
             </p>

@@ -22,27 +22,27 @@ export default async function MemosPage({
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               What you decided, why, and which objects would have to change for
               the decision to change.
             </p>
           </Panel>
           <Panel title="Evidence before conclusion">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               The four fields are in the order a claim has to be made. A memo that
               states its conclusion first is an opinion looking for support, and
               the form is arranged to make that awkward.
             </p>
           </Panel>
           <Panel title="Nothing is generated">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               Every word here is yours. The product does not write research
               conclusions, and a memo that appeared without an author would be
               exactly the kind of confident text this system exists to avoid.
             </p>
           </Panel>
           <Panel title="Where these are stored">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               In this browser only. There is no memo backend, and presenting a
               local notebook as shared storage would be a claim the product
               cannot honour. Clearing site data clears these.

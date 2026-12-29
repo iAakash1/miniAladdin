@@ -238,7 +238,7 @@ export default function Calibration({ symbol }: { symbol: string }) {
           <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)', maxWidth: '78ch' }}>
             {data.psi_note ?? 'Whether the scores being produced now come from the same distribution the engine was validated on.'}
           </p>
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-faint)', lineHeight: 'var(--lh-body)' }}>
+          <p className="sys-caption">
             Below 0.1 is conventionally read as no material shift, 0.1 to 0.25 as
             moderate, above 0.25 as major. A model can be perfectly calibrated on a
             population it no longer sees.
@@ -290,7 +290,7 @@ export default function Calibration({ symbol }: { symbol: string }) {
             </Section>
           </Grid>
           </div>
-          <p style={{ margin: 'var(--d-3) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '86ch' }}>
+          <p className="sys-caption">
             One name, before transaction costs, with{' '}
             {n(data.time_invested_pct) !== null ? `${((data.time_invested_pct as number) * 100).toFixed(0)}% of the period invested` : 'an unrecorded time in market'}.
             A single-name curve is a diagnostic of the scoring engine, not evidence

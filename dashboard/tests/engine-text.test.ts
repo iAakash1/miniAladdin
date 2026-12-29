@@ -41,6 +41,12 @@ test('shouted caveats and verdicts read as ordinary words', () => {
   assert.equal(html('Signal survives significance but NOT costs'), 'Signal survives significance but not costs')
 })
 
+test('an optional plural agrees with the count in front of it', () => {
+  assert.equal(html('the best of 1029 zero-skill configuration(s), scaled'), 'The best of 1029 zero-skill configurations, scaled')
+  assert.equal(html('execution lag 1 rebalance period(s).'), 'Execution lag 1 rebalance period.')
+  assert.equal(html('21 symbol(s) skipped'), '21 symbols skipped')
+})
+
 test('LOW is lowered as a level but kept as a ticker', () => {
   assert.equal(html('The engine returns a Buy with LOW risk'), 'The engine returns a Buy with low risk')
   assert.equal(html('Volatility is LOW this quarter'), 'Volatility is low this quarter')

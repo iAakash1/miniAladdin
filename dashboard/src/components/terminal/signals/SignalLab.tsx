@@ -28,7 +28,7 @@ import { readResource } from '@/lib/resource'
 import { sourceName } from '@/lib/sources'
 import { researchLabel } from '@/lib/researchLabels'
 import EngineText from '@/components/system/EngineText'
-import { modelName } from '@/lib/text'
+import { modelName, targetName } from '@/lib/text'
 
 interface Finalist {
   config_id: string
@@ -120,7 +120,7 @@ export default function SignalLab({ linked }: { linked?: string }) {
   const columns: DataColumn<Finalist>[] = useMemo(() => [
     { key: 'id', header: 'Config', width: '20%', sort: (f) => f.config_id, text: (f) => f.config_id, render: (f) => <span className="sys-mono">{f.config_id}</span> },
     { key: 'family', header: 'Family', width: '18%', sort: (f) => f.family ?? null, text: (f) => (f.family ? `${modelName(f.family)} ${f.family}` : ''), render: (f) => (f.family ? <span title={f.family}>{modelName(f.family)}</span> : '—') },
-    { key: 'arm', header: 'Arm', width: '14%', sort: (f) => f.arm ?? null, text: (f) => f.arm ?? '', render: (f) => <span className="sys-meta sys-meta--strong">{f.arm ?? '—'}</span> },
+    { key: 'arm', header: 'Arm', width: '14%', sort: (f) => f.arm ?? null, text: (f) => f.arm ?? '', render: (f) => <span className="sys-mono">{f.arm ?? '—'}</span> },
     { key: 'stage', header: 'Stage', width: '16%', sort: (f) => f.stage ?? null, text: (f) => f.stage ?? '', render: (f) => <Status state="recorded" label={f.stage ?? 'recorded'} /> },
     {
       key: 'ic', header: 'Mean IC', unit: 'rank corr.', numeric: true,
@@ -241,12 +241,12 @@ export default function SignalLab({ linked }: { linked?: string }) {
           <Panel title="Signal quality" subtitle="Rank units" state="recorded">
             <table className="sys-table">
               <tbody>
-                <tr><td>Target</td><td className="num">{econ?.target ?? '—'}</td></tr>
+                <tr><td>Target</td><td className="num" title={econ?.target ?? undefined}>{econ?.target ? targetName(econ.target) : '—'}</td></tr>
                 <tr><td>Features</td><td className="num"><Value value={num(econ?.feature_count)} kind="count" /></td></tr>
                 <tr><td>Mean IC</td><td className="num"><Value value={num(econ?.mean_ic)} digits={4} signed tone /></td></tr>
               </tbody>
             </table>
-            <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-micro)', color: 'var(--ink-faint)', lineHeight: 'var(--lh-body)' }}>
+            <p className="sys-caption">
               An information coefficient is a cross-sectional rank correlation. It
               is not a return, and it does not become one by being annualised.
             </p>
@@ -276,7 +276,7 @@ export default function SignalLab({ linked }: { linked?: string }) {
               detail="The deflation needs the trial-Sharpe dispersion. Where the search did not record it, no probability is reported rather than one computed from a substitute."
             />}
             {dsr?.note ? (
-              <p className="sys-caption">{dsr.note}</p>
+              <p className="sys-caption"><EngineText text={dsr.note} /></p>
             ) : null}
           </Panel>
 

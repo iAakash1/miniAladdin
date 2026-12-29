@@ -24,11 +24,19 @@ const LEVEL = /\bLOW\b(?=\s+(?:risk|volatility|confidence|conviction|uncertainty
  *  to the four places every other figure on the page carries. */
 const RAW_FLOAT = /-?\b\d+\.\d{5,}\b/g
 
+/** "1029 zero-skill configuration(s)" and "1 rebalance period(s)": the count
+ *  is right there, so the noun can agree with it. */
+const COUNTED_PLURAL = /\b(\d[\d,]*)((?:\s+[A-Za-z-]+){0,2}?\s+)([A-Za-z]+)\(s\)/g
+const OPTIONAL_PLURAL = /\b([A-Za-z]+)\(s\)/g
+
 export default function EngineText({ text }: { text: string }) {
   const sentence = capitalised(text
     .replace(SHOUTED, (word) => word.toLowerCase())
     .replace(LEVEL, 'low')
-    .replace(RAW_FLOAT, (n) => Number(n).toFixed(4)))
+    .replace(RAW_FLOAT, (n) => Number(n).toFixed(4))
+    .replace(COUNTED_PLURAL, (_, n: string, between: string, noun: string) =>
+      `${n}${between}${noun}${Number(n.replace(/,/g, '')) === 1 ? '' : 's'}`)
+    .replace(OPTIONAL_PLURAL, '$1s'))
   return (
     <>
       {sentence.split('`').map((part, i) => (i % 2

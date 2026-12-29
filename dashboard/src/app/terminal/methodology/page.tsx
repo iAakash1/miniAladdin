@@ -16,12 +16,12 @@ export default function Page() {
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               How a signal is made, step by step, and where each kind of data comes from.
             </p>
           </Panel>
           <Panel title="Written by hand">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               This page is written by hand, so it leaves out weights and cut points, which change
               when the engine is retuned. The Handbook tab is generated from the engine, one
               measure at a time.

@@ -221,7 +221,7 @@ export default function SignalDiagnostics({ experiment, model }: { experiment: s
           zeroLine
           height={230}
         />
-        <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '86ch' }}>
+        <p className="sys-caption">
           The smoothing window is one block length, the shortest average that does
           not mix observations sharing a label window.
         </p>

@@ -17,13 +17,13 @@ export default function TimelinePage() {
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               What has happened in the research program recently, and in what
               order.
             </p>
           </Panel>
           <Panel title="Gaps are real">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               Nothing is synthesised to fill a quiet stretch. Where the artifacts
               carry no event timestamp the event is absent, because an inferred
               timestamp on a research record is a fact the record does not

@@ -323,7 +323,7 @@ export default function FactorWorkbench({ linked }: { linked?: string }) {
               note: `naive ${f.naive_t_stat.toFixed(2)} → corrected ${f.t_stat.toFixed(2)} at ${f.newey_west_lags} lags`,
             }))}
         />
-        <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '86ch' }}>
+        <p className="sys-caption">
           Every factor here is measured on the same overlapping label, so a large
           inflation is not a property of the factor — it is the correction the
           uncorrected statistic never applied. Reading a naive t on any of these
@@ -350,7 +350,7 @@ export default function FactorWorkbench({ linked }: { linked?: string }) {
               {r.assessment}
             </p>
             {coverageThin ? (
-              <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)', maxWidth: '84ch' }}>
+              <p className="sys-caption">
                 Coverage is below the threshold at which an independence claim can be
                 supported. A pair that was never observed together enters the
                 eigenvalue calculation as zero correlation, which understates

@@ -198,7 +198,7 @@ export default function CommandCenter() {
               <StateBlock state="candidate" title="Every gate passed" detail={selection.verdict.note} />
             )}
             {selection.verdict.note ? (
-              <p style={{ marginTop: 'var(--d-3)', marginBottom: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '82ch' }}>
+              <p className="sys-caption">
                 <EngineText text={selection.verdict.note} />
               </p>
             ) : null}
@@ -274,7 +274,7 @@ export default function CommandCenter() {
           <Link href="/terminal/provenance" className="sys-btn">Where a prediction came from</Link>
           <Link href="/terminal/memos" className="sys-btn">Write it down</Link>
         </div>
-        <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-micro)', color: 'var(--ink-faint)' }}>
+        <p className="sys-caption">
           Press <Shortcut k="K" /> to search every object, or ? for the keyboard map.
         </p>
       </Panel>
@@ -284,7 +284,7 @@ export default function CommandCenter() {
           <ul style={{ margin: 0, paddingLeft: 'var(--d-4)', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)' }}>
             {errors.map((e) => <li key={e}>{e}</li>)}
           </ul>
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-faint)' }}>
+          <p className="sys-caption">
             Nothing is shown in place of these. A surface that failed to load is not a surface with no data.
           </p>
         </Panel>

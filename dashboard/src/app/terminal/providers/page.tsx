@@ -17,13 +17,13 @@ export default function ProvidersPage() {
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               Which vendor can supply which capability, and which of them are
               currently answering.
             </p>
           </Panel>
           <Panel title="Configured is not healthy">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               A key being present says nothing about whether the vendor accepts
               it. Healthy means it answered inside the health window; a vendor
               nothing has asked is idle, and one not asked recently is stale.
@@ -32,7 +32,7 @@ export default function ProvidersPage() {
             </p>
           </Panel>
           <Panel title="Introspected">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               The registry is built on the server from the vendor clients
               themselves and the provider catalog, so a newly added provider
               appears without anyone editing a list on this page.

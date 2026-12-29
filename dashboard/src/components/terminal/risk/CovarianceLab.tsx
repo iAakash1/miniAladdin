@@ -243,7 +243,7 @@ export default function CovarianceLab() {
             values={data.correlation.values}
             unit="correlation"
           />
-          <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '84ch' }}>
+          <p className="sys-caption">
             A hatched cell is a pair that was never observed together. It is left
             unmeasured rather than shaded as zero, because an unobserved pair is
             not an uncorrelated one.

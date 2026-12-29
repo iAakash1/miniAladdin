@@ -22,13 +22,13 @@ export default async function RelationshipsPage({
       context={
         <>
           <Panel title="What this answers">
-            <p style={{ margin: 0, fontSize: 'var(--t-body)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose">
               What a company connects to — its industry, its peers, the entities
               around it — and how strongly each connection is asserted.
             </p>
           </Panel>
           <Panel title="Assertions, not measurements">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               Every edge is a provider&apos;s claim carrying a confidence and a
               validity window. A relationship asserted at 0.5 by one source is not
               the same claim as one at 0.95 from three, so both travel with the
@@ -36,7 +36,7 @@ export default async function RelationshipsPage({
             </p>
           </Panel>
           <Panel title="Why rings, not physics">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', lineHeight: 'var(--lh-body)', color: 'var(--ink-muted)' }}>
+            <p className="sys-prose sys-prose--tight">
               The layout is radial by hop distance. A force simulation looks
               impressive and draws the same graph differently every time, so
               nothing can be remembered or pointed at. Here position carries

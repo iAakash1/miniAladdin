@@ -98,7 +98,7 @@ export default function ResearchContext({ experiment = 'EXP-006' }: { experiment
                 }))}
             />
             {dominant ? (
-              <p style={{ margin: 'var(--d-2) 0 0', fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '78ch' }}>
+              <p className="sys-caption">
                 {share(dominant[1], 0)}{total > 0 ? '%' : ''} of the sample sits in{' '}
                 {dominant[0].replace(/_/g, ' ')}. Whatever the aggregate statistics say,
                 the other regimes are thinly tested — the rarest here has{' '}
@@ -138,7 +138,7 @@ export default function ResearchContext({ experiment = 'EXP-006' }: { experiment
 
         {exitShare !== null ? (
           <Section title="Why this matters">
-            <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)', maxWidth: '78ch' }}>
+            <p className="sys-prose sys-prose--tight">
               {(exitShare * 100).toFixed(0)}% of every name that has ever been a member
               has since left it. That churn is the evidence the universe is
               point-in-time: it contains the companies that failed, not only the ones

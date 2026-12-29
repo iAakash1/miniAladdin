@@ -362,12 +362,12 @@ export default function DataWorkbench({ dataset, feature }: { dataset?: string; 
                 {selectedDataset.description ?? '—'}
               </Prose>
               {selectedDataset.point_in_time_note ? (
-                <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+                <p className="sys-prose sys-prose--tight">
                   <strong style={{ color: 'var(--ink)' }}>Point in time: </strong>{selectedDataset.point_in_time_note}
                 </p>
               ) : null}
               {selectedDataset.survivorship_note ? (
-                <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+                <p className="sys-prose sys-prose--tight">
                   <strong style={{ color: 'var(--ink)' }}>Survivorship: </strong>{selectedDataset.survivorship_note}
                 </p>
               ) : null}
@@ -407,7 +407,7 @@ export default function DataWorkbench({ dataset, feature }: { dataset?: string; 
                 }}>{selectedFeature.formula}</pre>
               ) : null}
               {selectedFeature.rationale ? (
-                <p style={{ margin: 0, fontSize: 'var(--t-meta)', color: 'var(--ink-muted)', lineHeight: 'var(--lh-body)' }}>
+                <p className="sys-prose sys-prose--tight">
                   {selectedFeature.rationale}
                 </p>
               ) : null}
