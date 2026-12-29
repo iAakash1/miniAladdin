@@ -89,7 +89,9 @@ export default function Handbook({ initialMeasure }: { initialMeasure?: string }
 
   if (error) {
     return (
-      <StateBlock state="unavailable" title="The handbook could not be read" detail={`${readerError(error)}.`} />
+      <Panel title="Measures" state="unavailable">
+        <StateBlock state="unavailable" title="The handbook could not be read" detail={`${readerError(error)}.`} />
+      </Panel>
     )
   }
   if (!book) {

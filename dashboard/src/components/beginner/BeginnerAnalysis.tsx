@@ -71,11 +71,20 @@ export default function BeginnerAnalysis({ ticker, named = false, onAnalysis }: 
     return () => { live = false }
   }, [ticker])
 
+  // Waiting and failing are said in the panel the signal will fill.
   if (load.kind === 'loading') {
-    return <StateBlock state="waking" title={`Analyzing ${ticker}`} detail="Prices, fundamentals, news and the economy" />
+    return (
+      <Panel title="What OmniSignal currently thinks" state="waking">
+        <StateBlock state="waking" title={`Analyzing ${ticker}`} detail="Prices, fundamentals, news and the economy" />
+      </Panel>
+    )
   }
   if (load.kind === 'error') {
-    return <StateBlock state="unavailable" title={`${ticker} could not be analyzed`} detail={load.detail} />
+    return (
+      <Panel title="What OmniSignal currently thinks" state="unavailable">
+        <StateBlock state="unavailable" title={`${ticker} could not be analyzed`} detail={load.detail} />
+      </Panel>
+    )
   }
 
   const a = load.analysis

@@ -168,11 +168,13 @@ export default function MarketWorkspace() {
 
   if (error) {
     return (
-      <StateBlock
-        state="unavailable"
-        title="Market data could not be read"
-        detail={`${readerError(error)}. Nothing is shown in its place — an unreachable feed is not a flat market.`}
-      />
+      <Panel title="Market map" state="unavailable">
+        <StateBlock
+          state="unavailable"
+          title="Market data could not be read"
+          detail={`${readerError(error)}. Nothing is shown in its place — an unreachable feed is not a flat market.`}
+        />
+      </Panel>
     )
   }
   if (!data) {

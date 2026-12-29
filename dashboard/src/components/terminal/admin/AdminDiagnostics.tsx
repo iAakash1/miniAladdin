@@ -89,28 +89,40 @@ export default function AdminDiagnostics() {
     }
   }, [])
 
+  // Waiting, refused and failed are said inside the panel the figures would
+  // fill, so the page keeps one frame whatever the answer.
   if (load.kind === 'loading') {
-    return <StateBlock state="waking" title="Reading operational state" detail="This takes one request" />
+    return (
+      <Panel title="Diagnostics" state="waking">
+        <StateBlock state="waking" title="Reading operational state" detail="This takes one request" />
+      </Panel>
+    )
   }
 
   if (load.kind === 'forbidden') {
     return (
-      <StateBlock
-        state="blocked"
-        title="This account is not an operator"
-        detail="The check is made on the server."
-      >
-        <Prose>
-          Diagnostics are gated on the backend, not on whether the link was
-          drawn. This account is signed in and refused, which is the same
-          answer it would get by requesting the path directly.
-        </Prose>
-      </StateBlock>
+      <Panel title="Diagnostics" state="blocked">
+        <StateBlock
+          state="blocked"
+          title="This account is not an operator"
+          detail="The check is made on the server."
+        >
+          <Prose>
+            Diagnostics are gated on the backend, not on whether the link was
+            drawn. This account is signed in and refused, which is the same
+            answer it would get by requesting the path directly.
+          </Prose>
+        </StateBlock>
+      </Panel>
     )
   }
 
   if (load.kind === 'error') {
-    return <StateBlock state="unavailable" title="Diagnostics unavailable" detail={load.detail} />
+    return (
+      <Panel title="Diagnostics" state="unavailable">
+        <StateBlock state="unavailable" title="The operational state could not be read" detail={load.detail} />
+      </Panel>
+    )
   }
 
   const d = load.data
@@ -164,11 +176,11 @@ export default function AdminDiagnostics() {
           </tbody>
         </table>
         {versionMismatch ? (
-          <p className="sys-empty" style={{ padding: 'var(--d-3)', borderTop: '1px solid var(--rule)' }}>
+          <p className="wl-note">
             <Status state="blocked" label="Version mismatch" /> The frontend, backend and inference service are not running the same repository revision.
           </p>
         ) : knownCommits.length < 3 ? (
-          <p className="sys-empty" style={{ padding: 'var(--d-3)', borderTop: '1px solid var(--rule)' }}>
+          <p className="wl-note">
             At least one service did not report a deployment SHA, so equality cannot be established.
           </p>
         ) : null}
@@ -187,7 +199,7 @@ export default function AdminDiagnostics() {
           </tbody>
         </table>
         {!d.paper_trading.enabled && d.paper_trading.reason ? (
-          <p className="sys-empty" style={{ padding: 'var(--d-3)', borderTop: '1px solid var(--rule)' }}>{d.paper_trading.reason}</p>
+          <p className="wl-note">{d.paper_trading.reason}</p>
         ) : null}
       </Panel>
 

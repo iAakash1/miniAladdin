@@ -237,21 +237,23 @@ export default function PortfolioView() {
 
   /* ── store not ready yet: loading / unreachable ── */
   if (lists.length === 0 && (wlStatus === 'idle' || wlStatus === 'loading')) {
-    return <StateBlock state="waking" title="Loading your watchlists" />
+    return <Panel title="Watchlists" state="waking"><StateBlock state="waking" title="Loading your watchlists" /></Panel>
   }
   if (lists.length === 0 && wlStatus === 'error') {
     return (
-      <StateBlock
-        state="unavailable"
-        title="Watchlists could not be loaded"
-        detail="The server did not answer. Your lists are saved there and are safe."
-      >
-        <span>
-          <button type="button" className="sys-btn" onClick={() => refreshWatchlists()}>
-            Try again
-          </button>
-        </span>
-      </StateBlock>
+      <Panel title="Watchlists" state="unavailable">
+        <StateBlock
+          state="unavailable"
+          title="Watchlists could not be loaded"
+          detail="The server did not answer. Your lists are saved there and are safe."
+        >
+          <span>
+            <button type="button" className="sys-btn" onClick={() => refreshWatchlists()}>
+              Try again
+            </button>
+          </span>
+        </StateBlock>
+      </Panel>
     )
   }
 

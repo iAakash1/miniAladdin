@@ -81,10 +81,18 @@ export default function SystemHealthBoard({ compact = false }: { compact?: boole
   }, [])
 
   if (failed) {
-    return <StateBlock state="unavailable" title="System health unavailable" detail="The canonical component report could not be read." />
+    return (
+      <Panel title="System state" state="unavailable">
+        <StateBlock state="unavailable" title="The component report could not be read" detail="No component is described as ready without it." />
+      </Panel>
+    )
   }
   if (!health) {
-    return <StateBlock state="waking" title="Reading system state" detail="Registries, providers, graph and governance" />
+    return (
+      <Panel title="System state" state="waking">
+        <StateBlock state="waking" title="Reading system state" detail="Registries, providers, graph and governance" />
+      </Panel>
+    )
   }
 
   if (compact) {

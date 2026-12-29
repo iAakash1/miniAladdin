@@ -20,6 +20,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 
 import { Panel, StateBlock, Status, Strip, type ResearchState } from '@/components/system'
+import { targetName } from '@/lib/text'
 import { Segmented, StripSkeleton, TableSkeleton } from '@/components/system/composition'
 import EngineText from '@/components/system/EngineText'
 import SeeAlso from '@/components/system/SeeAlso'
@@ -72,7 +73,7 @@ function Records({ events, target }: { events: Event[]; target?: string }) {
   const shown = all ? events : events.slice(0, 6)
   return (
     <p className="tl-records">
-      {target ? <span className="tl-target">{target}</span> : null}
+      {target ? <span className="tl-target" title={target}>{targetName(target)}</span> : null}
       {shown.map((e, i) => (
         <Fragment key={`${e.id}-${i}`}>
           {i ? ', ' : null}
@@ -206,7 +207,13 @@ export default function ResearchTimeline() {
 
   const present = useMemo(() => [...new Set(events.map((e) => e.kind))], [events])
 
-  if (error) return <StateBlock state="unavailable" title="The registry could not be read" detail={`${readerError(error)}.`} />
+  if (error) {
+    return (
+      <Panel title="Events" state="unavailable">
+        <StateBlock state="unavailable" title="The registry could not be read" detail={`${readerError(error)}.`} />
+      </Panel>
+    )
+  }
   if (!entries) {
     return (
       <>
@@ -244,11 +251,11 @@ export default function ResearchTimeline() {
         ) : undefined}
       >
         {byDay.length === 0 ? (
-          <p className="sys-empty" style={{ padding: 'var(--d-3)' }}>
+          <p className="sys-empty" style={{ padding: 'var(--d-3) var(--d-4)' }}>
             No events. Nothing recorded a timestamp for the selected kinds, and no event is synthesized to fill the gap.
           </p>
         ) : (
-          <div style={{ padding: 'var(--d-3)' }}>
+          <div style={{ padding: 'var(--d-3) var(--d-4)' }}>
             {byDay.map(([day, list]) => (
               <section key={day} style={{ marginBottom: 'var(--d-4)' }}>
                 <div className="sys-label" style={{ marginBottom: 'var(--d-2)', position: 'sticky', top: 0, background: 'var(--p-panel)', paddingBottom: 2 }}>
@@ -293,7 +300,7 @@ export default function ResearchTimeline() {
                                 which set it, and never for a registration. */}
                             {one && b.what === 'updated' ? <Status state={one.state} /> : null}
                           </div>
-                          {targets.length === 1 && targets[0] ? <p className="lin-detail">Target <span className="sys-mono">{targets[0]}</span></p> : null}
+                          {targets.length === 1 && targets[0] ? <p className="lin-detail">Target <span title={targets[0]}>{targetName(targets[0])}</span></p> : null}
                           {b.detail ? <p className="lin-detail"><EngineText text={plainHead(b.detail)} /></p> : null}
                           {one ? null : targets.length === 1 ? <Records events={b.events} /> : targets.map((t) => (
                             <Records key={t} target={t || 'No target'} events={b.events.filter((e) => (e.target ?? '') === t)} />

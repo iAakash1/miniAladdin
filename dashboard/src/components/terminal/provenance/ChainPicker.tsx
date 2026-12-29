@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-import { StateBlock } from '@/components/system'
+import { Panel, StateBlock } from '@/components/system'
 import { Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/system/composition'
 import { readResource } from '@/lib/resource'
 import { modelName, targetName } from '@/lib/text'
@@ -65,29 +65,35 @@ export default function ChainPicker({ label, model }: { label: string; model: st
 
   if (state.status === 'failed') {
     return (
-      <StateBlock
-        state="unavailable"
-        title="The registry could not be read"
-        detail={`${state.detail}. The chain below still loads for the address given; only the picker is unavailable.`}
-      />
+      <Panel title="Model and target" state="unavailable">
+        <StateBlock
+          state="unavailable"
+          title="The registry could not be read"
+          detail={`${state.detail}. The chain below still loads for the address given; only the picker is unavailable.`}
+        />
+      </Panel>
     )
   }
   if (state.status === 'malformed') {
     return (
-      <StateBlock
-        state="unavailable"
-        title="The registry responded without a leaderboard"
-        detail="The response arrived but did not carry the field this picker reads. That is a different failure from an empty registry, and no list is shown in its place."
-      />
+      <Panel title="Model and target" state="unavailable">
+        <StateBlock
+          state="unavailable"
+          title="The registry responded without a leaderboard"
+          detail="The response arrived but did not carry the field this picker reads. That is a different failure from an empty registry, and no list is shown in its place."
+        />
+      </Panel>
     )
   }
   if (rows && !rows.length) {
     return (
-      <StateBlock
-        state="recorded"
-        title="No models are registered"
-        detail="The registry was read and holds no entries. That is a measured emptiness, not a failure to look."
-      />
+      <Panel title="Model and target" state="recorded">
+        <StateBlock
+          state="recorded"
+          title="No models are registered"
+          detail="The registry was read and holds no entries. That is a measured emptiness, not a failure to look."
+        />
+      </Panel>
     )
   }
 

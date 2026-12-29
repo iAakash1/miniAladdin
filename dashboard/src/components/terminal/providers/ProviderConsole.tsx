@@ -450,29 +450,37 @@ export default function ProviderConsole() {
     opener.current?.focus()
   }, [])
 
+  // Waiting, refused and failed are said inside the catalog's own panel, so
+  // the page keeps its frame whatever the registry answers.
   if (load.kind === 'loading') {
-    return <StateBlock state="waking" title="Reading the provider registry" />
+    return <Panel title="Catalog" state="waking"><StateBlock state="waking" title="Reading the provider registry" /></Panel>
   }
   if (load.kind === 'forbidden') {
     return (
-      <StateBlock state="blocked" title="Provider diagnostics are not available to this account" detail="Sign in again, or ask the operator for access. Nothing is described as healthy without being read." />
+      <Panel title="Catalog" state="blocked">
+        <StateBlock state="blocked" title="Provider diagnostics are not available to this account" detail="Sign in again, or ask the operator for access. Nothing is described as healthy without being read." />
+      </Panel>
     )
   }
   if (load.kind === 'unreadable') {
     return (
-      <StateBlock state="unavailable" title="The provider registry answered with something unreadable" detail="This usually means the backend is older than this page or a proxy answered instead. No provider is shown rather than a guessed list." />
+      <Panel title="Catalog" state="unavailable">
+        <StateBlock state="unavailable" title="The provider registry answered with something unreadable" detail="This usually means the backend is older than this page or a proxy answered instead. No provider is shown rather than a guessed list." />
+      </Panel>
     )
   }
   if (load.kind === 'failed' || !reg) {
     const status = load.kind === 'failed' ? load.status : null
     return (
-      <StateBlock
-        state="unavailable"
-        title="The provider registry could not be read"
-        detail={`${status ? `The backend answered ${status}. ` : 'The request did not complete. '}No vendor is described as healthy on the strength of a failed request.`}
-      >
-        <button type="button" className="sys-btn" onClick={() => void refresh()}>Try again</button>
-      </StateBlock>
+      <Panel title="Catalog" state="unavailable">
+        <StateBlock
+          state="unavailable"
+          title="The provider registry could not be read"
+          detail={`${status ? `The backend answered ${status}. ` : 'The request did not complete. '}No vendor is described as healthy on the strength of a failed request.`}
+        >
+          <button type="button" className="sys-btn" onClick={() => void refresh()}>Try again</button>
+        </StateBlock>
+      </Panel>
     )
   }
 
