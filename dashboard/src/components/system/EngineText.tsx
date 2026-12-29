@@ -9,7 +9,7 @@ const IDENT = /((?:\b[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_-]+\.[a-z]{1,5}\b|\b[a-z][a-z
 
 /** States the engine writes in capitals for emphasis. Inside a sentence they
  *  read as shouting, so they are set in lower case like any other word. */
-const SHOUTED = /\b(DEVELOPMENT|PRODUCTION|CANDIDATE|UNQUANTIFIED|PARTIAL|EXPERIMENTAL|VALIDATED|INVALID|FAILED|RANK|RETURN)\b/g
+const SHOUTED = /\b(DEVELOPMENT|PRODUCTION|CANDIDATE|UNQUANTIFIED|PARTIAL|EXPERIMENTAL|VALIDATED|INVALID|FAILED|RANK|RETURN|STABLE|ELEVATED|STRESSED|CRISIS|NEUTRAL|BULLISH|BEARISH|POSITIVE|NEGATIVE|MODERATE|HIGH|LOW|BUY|SELL|HOLD|STRONG|WEAK|COMPLETE|PENDING|READY|DEGRADED|BLOCKED|MISSING|STALE)\b/g
 
 /**
  * A sentence the engine wrote, as a person reads it: a capital at the front

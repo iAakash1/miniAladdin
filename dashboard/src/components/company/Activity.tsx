@@ -140,7 +140,12 @@ export function Activity({ a, limit = 12, linked = false }: { a: Analysis; limit
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['key']>('all')
   const [more, setMore] = useState(false)
   const shown = items.filter((i) => matches(i, filter))
-  const count = (key: (typeof FILTERS)[number]['key']) => items.filter((i) => matches(i, key)).length
+  // Runs that changed nothing fold into one line; the count is still of runs.
+  const count = (key: (typeof FILTERS)[number]['key']) => {
+    const lines = items.filter((i) => matches(i, key))
+    if (key !== 'all' && key !== 'research') return lines.length
+    return lines.filter((i) => i.kind !== 'research').length + runs.length
+  }
   const tabs = useRef<Array<HTMLButtonElement | null>>([])
   const choose = (key: (typeof FILTERS)[number]['key']) => { setFilter(key); setMore(false) }
   const move = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {

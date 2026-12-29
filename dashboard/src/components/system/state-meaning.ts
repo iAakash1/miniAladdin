@@ -95,3 +95,21 @@ export function plainWords(text: string): string {
   }
   return words.join('')
 }
+
+/**
+ * An evidence value as the ledger, the report and the citation titles all
+ * print it: Yes or No for a flag, a code such as STRONG_BUY in words, a dash
+ * for nothing recorded, and any other value as recorded.
+ */
+export function evidenceValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (typeof value === 'string' && /^[A-Z][A-Z_]*$/.test(value)) return plainWords(value)
+  return String(value)
+}
+
+/** An evidence unit that agrees with its figure: "1 point", "-13 points". */
+export function evidenceUnit(value: unknown, unit: string | null | undefined): string {
+  if (!unit) return ''
+  return Math.abs(Number(value)) === 1 && /^points$/i.test(unit) ? unit.slice(0, -1) : unit
+}

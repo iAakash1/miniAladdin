@@ -533,26 +533,27 @@ export default function DataQuality({ symbol }: { symbol: string }) {
           ) : null}
 
           {typeof consensus?.consensus === 'number' ? (
-            <Prose size="fine">
+            <p className="wl-note">
               The run also carries a single consensus figure of{' '}
               {format(consensus.consensus, 'currency').text} and does not
               record how it was chosen. It is shown here rather than in the
               price above the chart, and it is not used to compute anything:
               an unlabeled aggregation of readings on different bases is not
               a price this product is willing to assert.
-            </Prose>
+            </p>
           ) : null}
         </div>
       ) : null}
 
-      <Prose size="fine">
+      {/* A footnote on the panel's own inset, like every other panel's. */}
+      <p className="wl-note">
         Every count here was counted, not scored. This panel adds no grade of
         its own: coverage, agreement and freshness have different causes and
         different remedies, so they are kept apart here rather than folded
         into one number. Agreement between providers is evidence that a
         figure was recorded consistently; it is not evidence that it is right,
         and vendors sharing an upstream source can agree in error.
-      </Prose>
+      </p>
     </Panel>
   )
 }

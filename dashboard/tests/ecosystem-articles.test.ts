@@ -7,6 +7,11 @@ test('a page title splits into the headline and its publisher', () => {
   assert.deepEqual(splitTitle("In the AI era, Apple's strengths may become its constraints | Reuters"), { title: "In the AI era, Apple's strengths may become its constraints", publisher: 'Reuters' })
   assert.deepEqual(splitTitle('Apple Q4 Review - Bloomberg'), { title: 'Apple Q4 Review', publisher: 'Bloomberg' })
   assert.deepEqual(splitTitle('Plain headline'), { title: 'Plain headline', publisher: null })
+  // The last separator wins, so a headline with its own dash keeps it.
+  assert.deepEqual(splitTitle('Apple - the next decade - Bloomberg', 'https://www.bloomberg.com/a'), { title: 'Apple - the next decade', publisher: 'Bloomberg' })
+  // A dash tail that does not name the page's site is part of the headline.
+  assert.deepEqual(splitTitle('Apple - the next decade', 'https://www.bloomberg.com/a'), { title: 'Apple - the next decade', publisher: null })
+  assert.deepEqual(splitTitle('Deep Dive | MoatMap', 'https://example.org/x'), { title: 'Deep Dive', publisher: 'MoatMap' })
 })
 
 test('a lifted sentence loses the page title, markdown marks and page furniture', () => {
@@ -14,6 +19,33 @@ test('a lifted sentence loses the page title, markdown marks and page furniture'
   assert.equal(cleanSentence('(AAPL): Deep Dive Research Report Technology sector | Nasdaq: AAPL |'), '')
   assert.equal(cleanSentence('November 4, 2026 · 40 min read Apple Inc.'), '')
   assert.equal(cleanSentence('Too short.'), '')
+  // Lines that are headings, labels and dates go; the prose stays.
+  assert.equal(cleanSentence('Morningstar\nTable of Contents\nAhead of Earnings, Is Apple Stock a Buy?', 'Ahead of Earnings, Is Apple Stock a Buy? | Morningstar'), '')
+  assert.equal(
+    cleanSentence('Apple Risks Losing the AI Agent War With an Outdated Playbook\nAlso: The company prepares new iPhones for early 2027.'),
+    'Also: The company prepares new iPhones for early 2027.',
+  )
+  assert.equal(
+    cleanSentence("(AAPL) \n\nBy A Writer\n\nDec 4, 2026\n\n# The Bottom Line\n\n$AAPL ( \u25bc 1.77% ) Apple is one of the greatest businesses ever built."),
+    'Apple is one of the greatest businesses ever built.',
+  )
+  assert.equal(cleanSentence('DEEP DIVE A long report on how Apple designs its devices.'), 'A long report on how Apple designs its devices.')
+  // Cut short by the page: said so.
+  assert.equal(cleanSentence('At about $350 you are paying for perfection plus a premium, betting the AI narrative deliv'), 'At about $350 you are paying for perfection plus a premium, betting the AI narrative deliv\u2026')
+})
+
+test('a sentence split after an abbreviation is rejoined, a stray fragment left out', () => {
+  const claim = (id: string, statement: string) => ({ id, statement, confidence: 1, evidence: [{ id, excerpt: '', source: { provider: 'web', title: 'Page | Example', url: 'https://a.test/1' } }] })
+  const [group] = byArticle([
+    claim('1', 'It left the company open to antitrust pressure in the U.S.'),
+    claim('2', 'and abroad, including new European rules on competition.'),
+    claim('3', 'Apple sells to consumers and businesses around the world...'),
+    claim('4', 'is trading near the top of its recent range.'),
+  ])
+  assert.deepEqual(group.sentences, [
+    'It left the company open to antitrust pressure in the U.S. and abroad, including new European rules on competition.',
+    'Apple sells to consumers and businesses around the world...',
+  ])
 })
 
 test('claims from the same page are listed once under it, in order', () => {

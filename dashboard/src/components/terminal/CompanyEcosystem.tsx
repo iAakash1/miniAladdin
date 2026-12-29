@@ -17,28 +17,80 @@ function plural(word: string): string {
   return `${word}s`
 }
 
-/** "Title | Publisher" or "Title - Publisher" split in two; a title without
- *  a publisher tail is returned whole. */
-export function splitTitle(raw: string): { title: string; publisher: string | null } {
-  const m = raw.trim().match(/^(.+?)\s+[|\u2013-]\s+([^|\u2013]{2,40})$/)
-  return m ? { title: m[1].trim(), publisher: m[2].trim() } : { title: raw.trim(), publisher: null }
+/** True when a name reads like the site at `url`: "Reuters" for reuters.com. */
+function namesHost(name: string, url: string): boolean {
+  let host = ''
+  try { host = new URL(url).hostname.replace(/^www\./, '').toLowerCase() } catch { return false }
+  const compact = name.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const site = host.split('.')[0]
+  return compact.length > 1 && (host.replace(/[^a-z0-9]/g, '').includes(compact) || compact.includes(site))
+}
+
+/**
+ * "Title | Publisher" or "Title - Publisher" split in two, at the last
+ * separator, so a headline with a dash of its own keeps it. A dash is also
+ * how headlines run on ("Apple - the next decade"), so with the page's
+ * address at hand a dash tail counts as the publisher only when it names
+ * that site. A title without a publisher tail is returned whole.
+ */
+export function splitTitle(raw: string, url?: string | null): { title: string; publisher: string | null } {
+  const text = raw.trim()
+  const m = text.match(/^(.+)\s+([|\u2013-])\s+([^|\u2013]{2,40})$/)
+  if (!m) return { title: text, publisher: null }
+  if (m[2] !== '|' && url && !namesHost(m[3], url)) return { title: text, publisher: null }
+  return { title: m[1].trim(), publisher: m[3].trim() }
+}
+
+/** Ends like a sentence: a full stop, question or exclamation mark, or an ellipsis, perhaps inside a quote. */
+const ENDS = /[.!?\u2026]["\u201d')\]]?$/
+
+/**
+ * One line of a page that is its furniture rather than its prose: a heading
+ * (marked, or in title case with no full stop), the page's own title or
+ * publisher, a byline, a date, a label of a few words.
+ */
+function isFurniture(line: string, title: string, headline: string, publisher: string | null): boolean {
+  const text = line.trim()
+  if (!text || /^#{1,6}\s/.test(text)) return true
+  if (text === title || text === headline || text === publisher) return true
+  const words = text.split(/\s+/)
+  if (ENDS.test(text)) return false
+  if (words.length < 6) return true
+  return words.filter((w) => /^[A-Z0-9$(]/.test(w)).length / words.length > 0.6
 }
 
 /**
  * A sentence lifted from a web page, without what came with it: the page's
- * own title repeated in front, markdown heading marks, runs of whitespace.
+ * headings, title, byline and dates on lines of their own, its title repeated
+ * in front, markdown marks, a shouted label or a price quote leading in, and
+ * invisible characters. A sentence the page cut short ends with an ellipsis.
  */
 export function cleanSentence(statement: string, pageTitle = ''): string {
-  let text = statement.replace(/\s+/g, ' ').trim()
   const title = pageTitle.replace(/\s+/g, ' ').trim()
+  const { title: headline, publisher } = splitTitle(title)
+  let text = statement
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .split(/\n+/)
+    .filter((line) => !isFurniture(line.replace(/\s+/g, ' '), title, headline, publisher))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
   if (title && text.startsWith(title)) text = text.slice(title.length).trim()
-  text = text.replace(/(^|\s)#{1,6}\s+/g, '$1').replace(/^[\s|:\u2013-]+/, '').trim()
+  text = text
+    .replace(/(^|\s)#{1,6}\s+/g, '$1')
+    .replace(/^[\s|:\u2013-]+/, '')
+    .replace(/^(?:[A-Z]{3,}\s+){2,}/, '')
+    .replace(/^\$[A-Z]{1,5}\s*\([^)]*\)\s*/, '')
+    .trim()
   // Page furniture rather than a sentence: navigation trails joined with
   // bars, reading-time bylines, fragments too short to say anything.
   const bars = (text.match(/\s\|\s|\|$/g) ?? []).length
   if (bars >= 2 || /\b\d+\s+min read\b/i.test(text) || text.length < 24) return ''
-  return text
+  return ENDS.test(text) ? text : `${text}\u2026`
 }
+
+/** Ends on an abbreviation ("the U.S.", "Apple Inc."), where a sentence splitter wrongly stops. */
+const ABBREVIATION = /(?:\b(?:[A-Z]\.){2,}|\b(?:Inc|Corp|Co|Ltd|No|Mr|Ms|Mrs|Dr|St|vs|Jr|Sr)\.)$/
 
 /** The claims grouped under the page each came from, in first-seen order, so
  *  a page's link is shown once rather than under every sentence it gave. */
@@ -49,8 +101,16 @@ export function byArticle(claims: KnowledgeClaim[]) {
     const key = source?.url || source?.title || claim.id
     const text = cleanSentence(claim.statement, source?.title)
     if (!text) continue
-    const group = groups.get(key) ?? { key, ...splitTitle(source?.title || 'Unattributed page'), url: source?.url ?? null, sentences: [] }
-    group.sentences.push(text)
+    const group = groups.get(key) ?? { key, ...splitTitle(source?.title || 'Unattributed page', source?.url), url: source?.url ?? null, sentences: [] }
+    // A piece that starts in lower case was cut from the sentence before it:
+    // rejoined when that one stopped on an abbreviation, left out otherwise.
+    if (/^[a-z]/.test(text)) {
+      const last = group.sentences.length - 1
+      if (last < 0 || !ABBREVIATION.test(group.sentences[last])) continue
+      group.sentences[last] = `${group.sentences[last]} ${text}`
+    } else {
+      group.sentences.push(text)
+    }
     groups.set(key, group)
   }
   return [...groups.values()]
@@ -109,7 +169,14 @@ export default function CompanyEcosystem({ ticker, actions }: { ticker: string; 
     )
   }
   const down = unavailableSources(data)
-  const articles = byArticle(data.claims)
+  // An identifier mapping is not a sentence from a web page; it is shown with
+  // the company's relationships, and a claim it cannot be read from stays here.
+  const identifiers = data.claims.flatMap((claim) => {
+    const figi = claim.evidence[0]?.source.provider === 'openfigi' ? claim.statement.match(/\bcomposite FIGI ([A-Z0-9]{12})\b/)?.[1] : undefined
+    return figi ? [{ id: claim.id, figi, url: claim.evidence[0]?.source.url ?? null }] : []
+  })
+  const articles = byArticle(data.claims.filter((claim) => !identifiers.some((i) => i.id === claim.id)))
+  const sentences = articles.reduce((n, a) => n + a.sentences.length, 0)
   if (data.ecosystem.length === 0 && data.timeline.length === 0 && data.findings.length === 0 && data.claims.length === 0) {
     // On its own tab an empty answer is said, so the tab is not a blank page.
     return actions ? (
@@ -132,7 +199,7 @@ export default function CompanyEcosystem({ ticker, actions }: { ticker: string; 
         </p>
       )}
 
-      {data.ecosystem.length > 0 && (
+      {(data.ecosystem.length > 0 || identifiers.length > 0) && (
         <div className="eco-groups">
           {data.ecosystem.map((group) => {
             const roles = group.members.map((member) => [...new Set(member.edges.map((edge) => edgeRole(edge, member.type)))].join(' · '))
@@ -171,6 +238,22 @@ export default function CompanyEcosystem({ ticker, actions }: { ticker: string; 
               </div>
             )
           })}
+          {identifiers.length > 0 && (
+            <div className="eco-group">
+              <p className="eco-group__head">
+                <span className="eco-group__name">Identifiers</span>
+                <span className="sys-num">{identifiers.length}</span>
+                <span className="eco-group__note">from {sourceName('openfigi')}</span>
+              </p>
+              <div className="eco-chips">
+                {identifiers.map((i) => (
+                  <span key={i.id} className="eco-chip">
+                    Composite FIGI <span className="sys-mono">{i.figi}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -197,9 +280,9 @@ export default function CompanyEcosystem({ ticker, actions }: { ticker: string; 
         <details className="disclosure eco-fold">
           <summary>
             <span className="eco-fold__title">Web research</span>
-            <span className="sys-num">{articles.reduce((n, a) => n + a.sentences.length, 0)}</span>
+            <span className="sys-num">{sentences}</span>
             <span className="eco-fold__note">
-              sentences from {articles.length} {articles.length === 1 ? 'article' : 'articles'}, each under the page it came from
+              {sentences === 1 ? 'sentence' : 'sentences'} from {articles.length} {articles.length === 1 ? 'page' : 'pages'}
             </span>
           </summary>
           <div className="eco-articles">

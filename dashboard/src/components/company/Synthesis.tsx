@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 
 import { DepthControl, DepthStatus } from './Depth'
 import { Panel } from '@/components/system'
+import { evidenceUnit, evidenceValue } from '@/components/system/state-meaning'
 import { companyHref } from '@/lib/context-commands'
 import type { AiAnalysis, AiEvidenceItem, Analysis } from '@/lib/types'
 import { sourceName } from '@/lib/sources'
@@ -122,7 +123,7 @@ export function Cites({ ids, index, symbol, linked = true }: {
       {ids.map((id) => {
         const n = index.number(id)
         const item = index.items.find((x) => x.id === id)?.item
-        const title = item ? `${id} · ${sourceLabel(item.source)} · ${String(item.value)}` : id
+        const title = item ? `${id} · ${sourceLabel(item.source)} · ${evidenceValue(item.value)}${item.unit ? ` ${evidenceUnit(item.value, item.unit)}` : ''}` : id
         return linked ? (
           <a key={id} href={`${companyHref(symbol, 'evidence')}#ledger`} className="cite__ref" title={title}>{n ?? '?'}</a>
         ) : (
